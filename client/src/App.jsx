@@ -436,7 +436,7 @@ function App() {
         <div className="container">
           <h1 className="brand">Caden Dengel</h1>
           <div className="controls">
-            <a className="resume-link" href="/img/Caden_Dengel_Resume.pdf" download="Caden_Dengel_Resume.pdf">Download Resume</a>
+            <a className="resume-link" href="/img/Caden_Dengel_Resume.pdf" download="Caden_Dengel_Resume.pdf"><span className="resume-link-extra">Download </span>Resume</a>
             <button 
               className="theme-toggle" 
               onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')}
