@@ -259,11 +259,11 @@ function App() {
     const pageLoadGuardKey = '__cadendengelPortfolioRawLoadCounted__';
     const sessionTimestampStorageKey = '__cadendengelPortfolioSessionTimestamp__';
     const sessionWindowMs = 30 * 60 * 1000;
-    const counterApiBase = '/api/counter';
+    const counterBase = '/api/counter';
 
     const requestCounter = async (counterName, shouldIncrement) => {
       const counterPath = shouldIncrement ? `${counterName}/up` : `${counterName}/`;
-      const endpoint = `${counterApiBase}/v1/${counterNamespace}/${counterPath}`;
+      const endpoint = `${counterBase}/v1/${counterNamespace}/${counterPath}`;
 
       const attemptRequest = async (url) => {
         const response = await fetch(url, {
@@ -284,7 +284,7 @@ function App() {
     };
 
     const parseCounterValue = (counterResponse) => {
-      const rawValue = counterResponse?.value ?? counterResponse?.data ?? counterResponse?.count;
+      const rawValue = counterResponse?.value;
       const parsedValue = Number.parseInt(String(rawValue ?? ''), 10);
       return Number.isFinite(parsedValue) ? parsedValue : null;
     };
