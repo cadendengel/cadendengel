@@ -11,6 +11,8 @@ Parameters:
 Resources:
   CounterTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       TableName: cadendengel-portfolio-counters
       BillingMode: PAY_PER_REQUEST
@@ -59,32 +61,12 @@ Resources:
         - DynamoDBCrudPolicy:
             TableName: !Ref CounterTable
       Events:
-        CounterRoot:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref CounterProxyApi
-            Path: /api/counter
-            Method: GET
         CounterProxyGet:
           Type: HttpApi
           Properties:
             ApiId: !Ref CounterProxyApi
             Path: /api/counter/{proxy+}
             Method: GET
-        CounterProxyOptions:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref CounterProxyApi
-            Path: /api/counter/{proxy+}
-            Method: OPTIONS
-
-  CounterProxyInvokePermission:
-    Type: AWS::Lambda::Permission
-    Properties:
-      FunctionName: !Ref CounterProxyFunction
-      Action: lambda:InvokeFunction
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CounterProxyApi}/*/*
 
 Outputs:
   CounterProxyApiUrl:
