@@ -29,13 +29,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" />
 
     <!-- Apply saved/system theme before first paint to avoid a light-mode flash -->
-    <script>
-      try {
-        document.documentElement.setAttribute('data-theme',
-          localStorage.getItem('theme') ||
-          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
 
     <title>Caden Dengel - Software Engineer &amp; QA</title>
   </head>
