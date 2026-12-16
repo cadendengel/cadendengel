@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CounterProxyLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-2:271995868497:log-group:/aws/lambda/cadendengel-counter-proxy",
+        "arn:aws:logs:us-east-2:271995868497:log-group:/aws/lambda/cadendengel-counter-proxy:*"
+      ]
+    },
+    {
+      "Sid": "CounterProxyTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:BatchGetItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:DescribeTable",
+        "dynamodb:ConditionCheckItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-2:271995868497:table/cadendengel-portfolio-counters",
+        "arn:aws:dynamodb:us-east-2:271995868497:table/cadendengel-portfolio-counters/index/*"
+      ]
+    }
+  ]
+}
