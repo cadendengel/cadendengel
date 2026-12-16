@@ -14,7 +14,9 @@ const projects = [
     role: 'I set up the MongoDB backend and its hosting. I built login and sessions with salted password hashing. I also added message editing, live user status, and auto-reconnect, plus the backend tests.',
     demoLink: 'https://fibersync-fd2e2.web.app/',
     repoLink: 'https://github.com/cadendengel/FiberSync/',
-    image: '/img/fibersync-preview.jpg'
+    image: '/img/fibersync-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 477
   },
   {
     id: 'meal-prep-pantry',
@@ -26,7 +28,9 @@ const projects = [
     challenge: 'Nutrition labels come in a lot of layouts, and OCR text comes out messy. Getting the right numbers out of all of them took a lot of parser work.',
     demoLink: 'https://meal-prep-pantry.vercel.app/',
     repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
-    image: '/img/meal-prep-pantry-preview.jpg'
+    image: '/img/meal-prep-pantry-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 446
   },
   {
     id: 'visionary',
@@ -38,7 +42,9 @@ const projects = [
     challenge: 'Detection had to stay fast while the servos moved. If it lagged, the laser ended up behind the target.',
     role: 'I worked on the hardware side of the build. It was a four-person team project.',
     repoLink: 'https://github.com/CSC121-TXST/CS4398-Grp3-Visionary',
-    image: '/img/visionary-preview.jpg'
+    image: '/img/visionary-preview.jpg',
+    imageWidth: 720,
+    imageHeight: 812
   },
   {
     id: 'pricewatch',
@@ -48,7 +54,9 @@ const projects = [
     tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts'],
     keyFeatures: ['Quick check every hour, full sweep once a day', 'Checks Slickdeals and eBay, plus retailers on the daily sweep', 'Throws out broken and bid-only listings', 'Live dashboard'],
     challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the dashboard only shows stuff worth buying.",
-    image: '/img/pricewatch-preview.jpg'
+    image: '/img/pricewatch-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 310
   },
   {
     id: 'sonar',
@@ -476,7 +484,7 @@ function App() {
 
             <div className="hero-image">
               <div className="hero-image-shell">
-                <img src="/img/Profile_Picture.jpg" alt="Caden Dengel professional headshot" loading="eager" />
+                <img src="/img/Profile_Picture.jpg" width="800" height="1202" alt="Caden Dengel professional headshot" loading="eager" />
               </div>
             </div>
           </div>
@@ -517,7 +525,7 @@ function App() {
               <article key={p.id} id={`project-${p.id}`} className="project-card" onClick={() => openProjectDetails(p)}>
                 <div className="project-image-wrap">
                   {p.image
-                    ? <img src={p.image} alt={`${p.title} screenshot`} loading="lazy" onError={(e) => e.target.style.display = 'none'} />
+                    ? <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={`${p.title} screenshot`} loading="lazy" onError={(e) => e.target.style.display = 'none'} />
                     : <span className="project-image-placeholder">{p.title}</span>}
                   <div className="project-image-overlay">
                     <span>Project Preview</span>
