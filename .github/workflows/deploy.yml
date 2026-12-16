@@ -11,7 +11,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+      counter_proxy: ${{ steps.filter.outputs.counter_proxy }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # A manual run deploys both jobs, so the filter only runs on push.
+      - name: Detect changed paths
+        id: filter
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            site:
+              - 'client/**'
+              - '.github/workflows/deploy.yml'
+            counter_proxy:
+              - 'infrastructure/counter-proxy/**'
+              - '.github/workflows/deploy.yml'
+
   deploy:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -64,6 +92,8 @@ jobs:
         run: aws cloudfront create-invalidation --distribution-id EEFOQLPBESWP --paths "/*"
 
   deploy-counter-proxy:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.counter_proxy == 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
