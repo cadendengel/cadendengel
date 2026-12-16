@@ -27,3 +27,4 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: node --check ../infrastructure/counter-proxy/index.mjs
+      - run: node ../infrastructure/cloudfront/www-redirect.test.mjs
