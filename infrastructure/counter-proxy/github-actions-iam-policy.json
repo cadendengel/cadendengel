@@ -44,7 +44,6 @@
       "Sid": "CreateResourcesViaCloudFormation",
       "Effect": "Allow",
       "Action": [
-        "lambda:*",
         "apigateway:*",
         "logs:*",
         "dynamodb:CreateTable",
@@ -52,19 +51,58 @@
         "dynamodb:DeleteTable",
         "dynamodb:DescribeTable",
         "dynamodb:TagResource",
-        "dynamodb:UntagResource",
+        "dynamodb:UntagResource"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CounterProxyLambdaFunction",
+      "Effect": "Allow",
+      "Action": "lambda:*",
+      "Resource": [
+        "arn:aws:lambda:us-east-2:271995868497:function:cadendengel-counter-proxy",
+        "arn:aws:lambda:us-east-2:271995868497:function:cadendengel-counter-proxy:*"
+      ]
+    },
+    {
+      "Sid": "CounterProxyRoleWritesWithBoundary",
+      "Effect": "Allow",
+      "Action": [
         "iam:CreateRole",
-        "iam:DeleteRole",
-        "iam:GetRole",
         "iam:PutRolePolicy",
         "iam:DeleteRolePolicy",
         "iam:AttachRolePolicy",
         "iam:DetachRolePolicy",
-        "iam:PassRole",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": "arn:aws:iam::271995868497:role/cadendengel-counter-proxy-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::271995868497:policy/cadendengel-counter-proxy-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "CounterProxyRoleManage",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:DeleteRole",
         "iam:TagRole",
         "iam:UntagRole"
       ],
-      "Resource": "*"
+      "Resource": "arn:aws:iam::271995868497:role/cadendengel-counter-proxy-*"
+    },
+    {
+      "Sid": "CounterProxyPassRoleToLambda",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::271995868497:role/cadendengel-counter-proxy-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
     },
     {
       "Sid": "CloudFrontInvalidation",
