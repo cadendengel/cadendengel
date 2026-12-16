@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import './App.css'
 
 const projects = [
@@ -505,7 +506,7 @@ function App() {
           </div>
         </section>
 
-        {selectedProject && (
+        {selectedProject && createPortal(
           <div className="modal-overlay" onClick={closeProjectDetails}>
             <div
               className="modal-panel"
@@ -560,7 +561,8 @@ function App() {
                 </div>
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         <section className="about">
