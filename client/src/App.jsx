@@ -141,9 +141,36 @@ const smoothScrollTo = (element, fixedDuration) => new Promise((resolve) => {
   window.requestAnimationFrame(step);
 });
 
-const getInitialTheme = () =>
-  localStorage.getItem('theme') ||
-  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+// Web Storage throws SecurityError (even on property access) when a browser blocks site storage.
+const safeGetItem = (storageName, key) => {
+  try {
+    return window[storageName].getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+const safeSetItem = (storageName, key, value) => {
+  try {
+    window[storageName].setItem(key, value);
+  } catch {
+    // Storage is blocked or full: carry on without persisting.
+  }
+};
+
+const safeRemoveItem = (storageName, key) => {
+  try {
+    window[storageName].removeItem(key);
+  } catch {
+    // Storage is blocked: nothing to remove.
+  }
+};
+
+const getInitialTheme = () => {
+  const storedTheme = safeGetItem('localStorage', 'theme');
+  if (storedTheme === 'light' || storedTheme === 'dark') return storedTheme;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
 
 function App() {
   const [theme, setTheme] = useState(getInitialTheme);
@@ -268,7 +295,7 @@ function App() {
 
       const now = Date.now();
       const previousSessionTimestamp = Number.parseInt(
-        String(sessionStorage.getItem(sessionTimestampStorageKey) ?? ''),
+        String(safeGetItem('sessionStorage', sessionTimestampStorageKey) ?? ''),
         10
       );
       const hasActiveSession = Number.isFinite(previousSessionTimestamp)
@@ -279,7 +306,7 @@ function App() {
         window[pageLoadGuardKey] = true;
       }
 
-      sessionStorage.setItem(sessionTimestampStorageKey, String(now));
+      safeSetItem('sessionStorage', sessionTimestampStorageKey, String(now));
 
       try {
         const [rawPageLoadResult, uniqueSessionResult] = await Promise.all([
@@ -307,7 +334,7 @@ function App() {
         }
 
         if (shouldIncrementUniqueSession) {
-          sessionStorage.removeItem(sessionTimestampStorageKey);
+          safeRemoveItem('sessionStorage', sessionTimestampStorageKey);
         }
 
         if (isMounted) {
@@ -332,7 +359,7 @@ function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
+    safeSetItem('localStorage', 'theme', theme);
   }, [theme]);
 
   useEffect(() => {
