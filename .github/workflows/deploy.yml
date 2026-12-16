@@ -87,6 +87,9 @@ jobs:
           role-to-assume: arn:aws:iam::271995868497:role/TrustPolicy_cadendengel
           aws-region: us-east-2
 
+      - name: Check counter proxy syntax
+        run: node --check infrastructure/counter-proxy/index.mjs
+
       - name: Build counter proxy
         run: sam build -t infrastructure/counter-proxy/template.yaml
 
