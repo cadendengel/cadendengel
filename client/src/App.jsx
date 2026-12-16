@@ -259,11 +259,11 @@ function App() {
     const pageLoadGuardKey = '__cadendengelPortfolioRawLoadCounted__';
     const sessionTimestampStorageKey = '__cadendengelPortfolioSessionTimestamp__';
     const sessionWindowMs = 30 * 60 * 1000;
-    const counterBase = '/api/counter';
+    const counterApiBase = '/api/counter';
 
     const requestCounter = async (counterName, shouldIncrement) => {
       const counterPath = shouldIncrement ? `${counterName}/up` : `${counterName}/`;
-      const endpoint = `${counterBase}/v1/${counterNamespace}/${counterPath}`;
+      const endpoint = `${counterApiBase}/v1/${counterNamespace}/${counterPath}`;
 
       const attemptRequest = async (url) => {
         const response = await fetch(url, {
