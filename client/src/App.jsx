@@ -310,7 +310,7 @@ function App() {
       safeSetItem('sessionStorage', sessionTimestampStorageKey, String(now));
 
       try {
-        const [rawPageLoadResult, uniqueSessionResult] = await Promise.all([
+        const [rawPageLoadSettled, uniqueSessionSettled] = await Promise.allSettled([
           shouldIncrementRawLoad
             ? requestCounter(rawPageLoadCounterName, true)
             : requestCounter(rawPageLoadCounterName, false),
@@ -319,30 +319,26 @@ function App() {
             : requestCounter(uniqueSessionCounterName, false),
         ]);
 
-        if (isMounted) {
-          const parsedRawPageLoadCount = parseCounterValue(rawPageLoadResult);
-          const parsedUniqueSessionCount = parseCounterValue(uniqueSessionResult);
-          const shouldShowFallbackSnapshot = parsedRawPageLoadCount === null || parsedUniqueSessionCount === null;
+        const rawPageLoadFailed = rawPageLoadSettled.status === 'rejected';
+        const uniqueSessionFailed = uniqueSessionSettled.status === 'rejected';
 
-          setRawPageLoadCount(parsedRawPageLoadCount);
-          setUniqueSessionCount(parsedUniqueSessionCount);
-          setTrafficUpdatedAt(shouldShowFallbackSnapshot ? '' : new Date().toLocaleString());
-          setShowTrafficFallback(shouldShowFallbackSnapshot);
-        }
-      } catch {
-        if (shouldIncrementRawLoad) {
+        if (shouldIncrementRawLoad && rawPageLoadFailed) {
           delete window[pageLoadGuardKey];
         }
 
-        if (shouldIncrementUniqueSession) {
+        if (shouldIncrementUniqueSession && uniqueSessionFailed) {
           safeRemoveItem('sessionStorage', sessionTimestampStorageKey);
         }
 
         if (isMounted) {
-          setRawPageLoadCount(null);
-          setUniqueSessionCount(null);
-          setTrafficUpdatedAt('');
-          setShowTrafficFallback(true);
+          const parsedRawPageLoadCount = rawPageLoadFailed ? null : parseCounterValue(rawPageLoadSettled.value);
+          const parsedUniqueSessionCount = uniqueSessionFailed ? null : parseCounterValue(uniqueSessionSettled.value);
+          const shouldShowFallbackSnapshot = parsedRawPageLoadCount === null || parsedUniqueSessionCount === null;
+
+          setRawPageLoadCount(shouldShowFallbackSnapshot ? null : parsedRawPageLoadCount);
+          setUniqueSessionCount(shouldShowFallbackSnapshot ? null : parsedUniqueSessionCount);
+          setTrafficUpdatedAt(shouldShowFallbackSnapshot ? '' : new Date().toLocaleString());
+          setShowTrafficFallback(shouldShowFallbackSnapshot);
         }
       } finally {
         if (isMounted) {
