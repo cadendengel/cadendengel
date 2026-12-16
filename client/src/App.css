@@ -67,7 +67,7 @@ main > section + section::before,
 }
 
 .education-highlight strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -99,7 +99,7 @@ main > section + section::before,
 .skill-category h4 {
   margin: 0 0 0.875rem 0;
   font-size: 1.1rem;
-  color: var(--accent);
+  color: var(--accent-text);
   border-bottom: 2px solid var(--accent);
   padding-bottom: 0.5rem;
 }
@@ -136,7 +136,7 @@ main > section + section::before,
   content: "•";
   position: absolute;
   left: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -147,7 +147,7 @@ main > section + section::before,
 
 .then-now-highlight {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 [data-theme="dark"] .then-now-highlight {
@@ -268,8 +268,8 @@ main > section + section::before,
   align-self: flex-start;
   margin-top: 0.5rem;
   background: transparent;
-  border: 1px solid var(--accent);
-  color: var(--accent);
+  border: 1px solid var(--accent-text);
+  color: var(--accent-text);
   padding: 0.4rem 0.85rem;
   border-radius: 6px;
   font-size: 0.85rem;
@@ -367,7 +367,7 @@ main > section + section::before,
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .modal-challenge {
@@ -429,7 +429,7 @@ main > section + section::before,
   content: "•";
   position: absolute;
   left: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -530,7 +530,7 @@ main > section + section::before,
   font-size: 1.6rem;
   line-height: 1.1;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .traffic-value-neutral {
@@ -559,7 +559,7 @@ main > section + section::before,
 }
 
 .education-highlight strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Footer Enhancement */
@@ -606,7 +606,7 @@ main > section + section::before,
 }
 
 .then-now-project a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 [data-theme="dark"] .then-now-project a:hover {
@@ -645,7 +645,7 @@ main > section + section::before,
   padding: 0.55rem 0.9rem;
   white-space: nowrap;
   background: var(--card);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.9rem;
   font-weight: 600;
   border-radius: 8px;
