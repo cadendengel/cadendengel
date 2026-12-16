@@ -9,9 +9,12 @@
 
     <!-- Apply saved/system theme before first paint to avoid a light-mode flash -->
     <script>
+      var theme = null;
+      // Blocked storage throws: keep it apart so the system preference still applies
+      try { theme = localStorage.getItem('theme'); } catch (e) {}
       try {
         document.documentElement.setAttribute('data-theme',
-          localStorage.getItem('theme') ||
+          theme ||
           (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
       } catch (e) {}
     </script>
