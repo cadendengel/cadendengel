@@ -46,6 +46,9 @@ main > section + section::before,
 
 .about-content {
   max-width: 800px;
+  width: auto;
+  margin: 0;
+  text-align: left;
 }
 
 .about-content p {
@@ -58,29 +61,9 @@ main > section + section::before,
   margin-bottom: 1.5rem;
 }
 
-.education-highlight {
-  background: var(--card);
-  padding: 1.25rem;
-  border-radius: 8px;
-  border-left: 4px solid var(--accent);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.education-highlight strong {
-  color: var(--accent);
-  font-weight: 700;
-}
-
 /* Skills Section Styles */
 .skills {
   padding: 2.5rem 0;
-}
-
-.skills-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.5rem;
-  margin-top: 1.5rem;
 }
 
 .skill-category {
@@ -154,35 +137,9 @@ main > section + section::before,
   color: var(--link);
 }
 
-.skill-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.skill-tag {
-  background: var(--bg);
-  color: var(--text);
-  padding: 0.4rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  transition: all 0.2s ease;
-}
-
-[data-theme="dark"] .skill-tag {
-  background: var(--card);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-.skill-tag:hover {
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border-color: var(--accent);
-}
-
 /* Enhanced Project Card Styles */
 .project-card {
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   flex: 1 1 320px;
@@ -477,13 +434,6 @@ main > section + section::before,
   align-items: start;
 }
 
-.about-content {
-  max-width: 800px;
-  width: auto;
-  margin: 0;
-  text-align: left;
-}
-
 .traffic-card {
   background: var(--card);
   border: 1px solid rgba(0, 0, 0, 0.08);
@@ -549,23 +499,14 @@ main > section + section::before,
   color: var(--muted);
 }
 
-.education-highlight {
-  background: var(--card);
-  padding: 1rem;
-  border-radius: 8px;
-  border-left: 4px solid var(--accent);
-  margin-bottom: 1.25rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-.education-highlight strong {
-  color: var(--accent);
-}
-
 /* Footer Enhancement */
 .footer-content {
+  display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .footer-location {
@@ -575,7 +516,6 @@ main > section + section::before,
 
 /* Responsive Adjustments */
 @media (max-width: 800px) {
-  .skills-grid,
   .then-now-grid {
     grid-template-columns: 1fr;
   }
@@ -623,12 +563,6 @@ main > section + section::before,
   font-size: 1.6rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-}
-
-
-
-.project-card {
-  cursor: pointer;
 }
 
 /* "Get In Touch" email nudge: a small card above the footer email */
