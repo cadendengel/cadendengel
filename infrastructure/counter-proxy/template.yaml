@@ -47,6 +47,7 @@ Resources:
         Variables:
           ALLOWED_ORIGIN: !Ref AllowedOrigin
           COUNTER_TABLE_NAME: !Ref CounterTable
+      PermissionsBoundary: !Sub arn:aws:iam::${AWS::AccountId}:policy/cadendengel-counter-proxy-boundary
       Policies:
         - AWSLambdaBasicExecutionRole
         - DynamoDBCrudPolicy:
