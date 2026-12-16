@@ -1,5 +1,5 @@
-# Checks every pull request: the site lints and builds, and the counter proxy parses. The deploy
-# (deploy.yml) runs only on main, after the merge.
+# Checks every pull request: the site lints and builds, and the counter proxy parses and passes its
+# tests. The deploy (deploy.yml) runs only on main, after the merge.
 name: CI
 
 on:
@@ -27,3 +27,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: node --check ../infrastructure/counter-proxy/index.mjs
+      - run: npm ci
+        working-directory: infrastructure/counter-proxy
+      - run: npm test
+        working-directory: infrastructure/counter-proxy
