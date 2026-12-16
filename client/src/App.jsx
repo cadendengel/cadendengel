@@ -69,15 +69,6 @@ const projects = [
     role: 'I tested a lot of different models locally to find one that would work on encrypted data. We ended up going with logistic regression.',
     repoLink: 'https://github.com/A-J21/Healthcare-Security-Analysis-MLE-Extension'
   },
-  {
-    id: 'eng3303proj4',
-    title: 'GitHub Accessibility Redesign',
-    summary: "Rebuilt a GitHub repo page so it's easier to use with a keyboard or a screen reader.",
-    tech: ['HTML', 'CSS', 'JavaScript', 'AWS S3', 'Web Accessibility'],
-    keyFeatures: ['Full keyboard navigation', 'ARIA labels for screen readers', 'Better color contrast', 'Semantic HTML'],
-    challenge: "You can't tell if a page works with a screen reader until you use one. Testing with assistive tech is what showed the real problems.",
-    demoLink: 'https://eng3303proj4.s3.us-east-2.amazonaws.com/src/index.html'
-  },
 ];
 
 const featuredProjects = projects.filter((project) => project.featured);
@@ -266,22 +257,18 @@ function App() {
       const counterPath = shouldIncrement ? `${counterName}/up` : `${counterName}/`;
       const endpoint = `${counterApiBase}/v1/${counterNamespace}/${counterPath}`;
 
-      const attemptRequest = async (url) => {
-        const response = await fetch(url, {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-          },
-        });
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+        },
+      });
 
-        if (!response.ok) {
-          throw new Error(`Counter request failed: ${response.status}`);
-        }
+      if (!response.ok) {
+        throw new Error(`Counter request failed: ${response.status}`);
+      }
 
-        return response.json();
-      };
-
-      return attemptRequest(endpoint);
+      return response.json();
     };
 
     const parseCounterValue = (counterResponse) => {
