@@ -121,6 +121,7 @@ p{margin-top:1.6rem;line-height:1.6}
 .socials{margin-top:.9rem;color:var(--muted)}
 
 .hero-image {
+  transform: translateY(calc(var(--hero-scroll) * -28px));
   transition: transform 0.18s linear;
 }
 

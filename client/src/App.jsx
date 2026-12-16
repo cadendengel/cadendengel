@@ -182,7 +182,7 @@ function App() {
   const [isTrafficLoading, setIsTrafficLoading] = useState(true);
   const [showTrafficFallback, setShowTrafficFallback] = useState(false);
   const [trafficUpdatedAt, setTrafficUpdatedAt] = useState('');
-  const [heroScrollProgress, setHeroScrollProgress] = useState(0);
+  const heroRef = useRef(null);
   const modalPanelRef = useRef(null);
   const modalCloseRef = useRef(null);
   const lastFocusedElementRef = useRef(null);
@@ -368,7 +368,7 @@ function App() {
 
     const updateScrollProgress = () => {
       const progress = Math.min(window.scrollY / 420, 1);
-      setHeroScrollProgress(progress);
+      heroRef.current?.style.setProperty('--hero-scroll', String(progress));
       frameId = null;
     };
 
@@ -449,7 +449,7 @@ function App() {
       </header>
 
       <main id="main-content">
-        <section className="hero" style={{ '--hero-scroll': heroScrollProgress }}>
+        <section className="hero" ref={heroRef}>
           <div className="container hero-grid">
             <div className="hero-text">
               <p className="hero-kicker">Software Engineer &amp; QA</p>
@@ -474,7 +474,7 @@ function App() {
               </p>
             </div>
 
-            <div className="hero-image" style={{ transform: `translateY(${heroScrollProgress * -28}px)` }}>
+            <div className="hero-image">
               <div className="hero-image-shell">
                 <img src="/img/Profile_Picture.jpg" alt="Caden Dengel professional headshot" loading="eager" />
               </div>
