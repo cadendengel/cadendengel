@@ -26,4 +26,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      - run: npm test
       - run: node --check ../infrastructure/counter-proxy/index.mjs
