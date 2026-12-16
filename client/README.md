@@ -16,14 +16,14 @@ My personal portfolio website showcasing my web development projects, technical 
 - Lazy loading
 - SEO-optimized with meta tags and Open Graph
 - Professional project showcase
-- Skills section with categorized technical abilities
+- How I Work section comparing "Where I started" with "What I do now"
 
 ## Development
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
-- npm or yarn
+- Node.js 20.19+ or 22.12+ (Vite 8's supported range; CI uses Node 22)
+- npm
 
 ### Installation
 
@@ -58,13 +58,10 @@ client/
 
 ## Deployment
 
-This site can be deployed to any static hosting service:
+The site is served from S3 behind CloudFront at cadendengel.com. Every merge to `main` runs the GitHub Actions workflow `.github/workflows/deploy.yml` ("Deploy Vite site to S3"):
 
-- Vercel
-- Netlify
-- Firebase Hosting
-- AWS S3 + CloudFront
-- GitHub Pages
+- The `deploy` job builds `client/`, syncs `dist/` to S3 and invalidates the CloudFront cache.
+- The `deploy-counter-proxy` job runs `sam build` and `sam deploy` for `infrastructure/counter-proxy/template.yaml`.
 
 ### Counter API Proxy Requirement
 
@@ -86,24 +83,14 @@ S3 static website hosting alone cannot proxy `/api/counter/*`.
 
 This repo includes a Lambda proxy at `infrastructure/counter-proxy/index.mjs` and a SAM template at `infrastructure/counter-proxy/template.yaml`.
 
-1. Install the AWS SAM CLI.
-2. From repo root, build and deploy:
+CI deploys the stack (`cadendengel-counter-proxy`) on every merge to `main`; nobody runs `sam deploy` by hand.
 
-```bash
-sam build -t infrastructure/counter-proxy/template.yaml
-sam deploy \
-	--stack-name cadendengel-counter-proxy \
-	--resolve-s3 \
-	--capabilities CAPABILITY_IAM \
-	--parameter-overrides AllowedOrigin=https://cadendengel.com
-```
+One-time CloudFront setup, using the `CounterProxyApiUrl` output of the stack:
 
-3. After deploy, copy the `CounterProxyApiUrl` output.
-4. In CloudFront:
-	 - Add an origin pointing to your API Gateway domain (the host part of `CounterProxyApiUrl`).
-	 - Add behavior `/api/counter/*` to that origin.
-	 - Set viewer protocol policy to `Redirect HTTP to HTTPS`.
-	 - Disable caching for this behavior (Managed-CachingDisabled recommended).
+- Add an origin pointing to the API Gateway domain (the host part of `CounterProxyApiUrl`).
+- Add behavior `/api/counter/*` to that origin.
+- Set viewer protocol policy to `Redirect HTTP to HTTPS`.
+- Disable caching for this behavior (Managed-CachingDisabled recommended).
 
 Once that is live, browser calls to `/api/counter/...` stay same-origin and no longer hit CORS blocks.
 
