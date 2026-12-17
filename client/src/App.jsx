@@ -287,7 +287,7 @@ function App() {
     };
 
     const parseCounterValue = (counterResponse) => {
-      const rawValue = counterResponse?.value ?? counterResponse?.data ?? counterResponse?.count;
+      const rawValue = counterResponse?.value;
       const parsedValue = Number.parseInt(String(rawValue ?? ''), 10);
       return Number.isFinite(parsedValue) ? parsedValue : null;
     };

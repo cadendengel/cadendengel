@@ -67,8 +67,8 @@ The site is served from S3 behind CloudFront at cadendengel.com. Every merge to 
 
 Traffic counters are requested from `/api/counter/...` on the same origin to avoid browser CORS errors.
 
-- Development is already handled by Vite proxy in `vite.config.js`.
-- Production must configure a reverse proxy/edge function so `/api/counter/*` forwards to `https://api.counterapi.dev/*`.
+- In production, CloudFront routes `/api/counter/*` to the API Gateway + Lambda in `infrastructure/counter-proxy/`, which keeps the counts in DynamoDB (no third-party service).
+- Local dev and preview use a small Vite plugin in `vite.config.js` that answers every `/api/counter/*` request with `{"value": 0}` and makes no network call.
 
 #### AWS S3 Hosting
 
@@ -76,12 +76,12 @@ S3 static website hosting alone cannot proxy `/api/counter/*`.
 
 - Put CloudFront in front of your S3 bucket.
 - Add a behavior for path pattern `/api/counter/*`.
-- Route that behavior to a backend that can proxy to `https://api.counterapi.dev/*` (for example API Gateway + Lambda, or a custom origin that performs the forward).
+- Route that behavior to the API Gateway + Lambda from `infrastructure/counter-proxy/` (deployed below).
 - Keep your site assets (`/*`) routed to the S3 origin.
 
 #### Deploy Included Lambda Proxy (SAM)
 
-This repo includes a Lambda proxy at `infrastructure/counter-proxy/index.mjs` and a SAM template at `infrastructure/counter-proxy/template.yaml`.
+This repo includes the counter Lambda at `infrastructure/counter-proxy/index.mjs` and a SAM template at `infrastructure/counter-proxy/template.yaml`.
 
 CI deploys the stack (`cadendengel-counter-proxy`) on every merge to `main`; nobody runs `sam deploy` by hand.
 
