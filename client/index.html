@@ -14,7 +14,9 @@
     <meta property="og:url" content="https://cadendengel.com/" />
     <meta property="og:title" content="Caden Dengel - Software Engineer &amp; QA" />
     <meta property="og:description" content="Software engineer focused on QA and AI agents. Projects and contact info." />
-    <meta property="og:image" content="https://cadendengel.com/img/Profile_Picture.jpg" />
+    <meta property="og:image" content="https://cadendengel.com/img/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Caden Dengel headshot" />
     
     <!-- Twitter -->
@@ -22,20 +24,15 @@
     <meta name="twitter:url" content="https://cadendengel.com/" />
     <meta name="twitter:title" content="Caden Dengel - Software Engineer &amp; QA" />
     <meta name="twitter:description" content="Software engineer focused on QA and AI agents. Projects and contact info." />
-    <meta name="twitter:image" content="https://cadendengel.com/img/Profile_Picture.jpg" />
+    <meta name="twitter:image" content="https://cadendengel.com/img/og-image.jpg" />
     
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" /></noscript>
 
     <!-- Apply saved/system theme before first paint to avoid a light-mode flash -->
-    <script>
-      try {
-        document.documentElement.setAttribute('data-theme',
-          localStorage.getItem('theme') ||
-          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
 
     <title>Caden Dengel - Software Engineer &amp; QA</title>
   </head>
