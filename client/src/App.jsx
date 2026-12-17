@@ -14,7 +14,9 @@ const projects = [
     role: 'I set up the MongoDB backend and its hosting. I built login and sessions with salted password hashing. I also added message editing, live user status, and auto-reconnect, plus the backend tests.',
     demoLink: 'https://fibersync-fd2e2.web.app/',
     repoLink: 'https://github.com/cadendengel/FiberSync/',
-    image: '/img/fibersync-preview.jpg'
+    image: '/img/fibersync-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 477
   },
   {
     id: 'meal-prep-pantry',
@@ -26,7 +28,9 @@ const projects = [
     challenge: 'Nutrition labels come in a lot of layouts, and OCR text comes out messy. Getting the right numbers out of all of them took a lot of parser work.',
     demoLink: 'https://meal-prep-pantry.vercel.app/',
     repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
-    image: '/img/meal-prep-pantry-preview.jpg'
+    image: '/img/meal-prep-pantry-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 446
   },
   {
     id: 'visionary',
@@ -38,7 +42,9 @@ const projects = [
     challenge: 'Detection had to stay fast while the servos moved. If it lagged, the laser ended up behind the target.',
     role: 'I worked on the hardware side of the build. It was a four-person team project.',
     repoLink: 'https://github.com/CSC121-TXST/CS4398-Grp3-Visionary',
-    image: '/img/visionary-preview.jpg'
+    image: '/img/visionary-preview.jpg',
+    imageWidth: 720,
+    imageHeight: 812
   },
   {
     id: 'pricewatch',
@@ -48,7 +54,9 @@ const projects = [
     tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts'],
     keyFeatures: ['Quick check every hour, full sweep once a day', 'Checks Slickdeals and eBay, plus retailers on the daily sweep', 'Throws out broken and bid-only listings', 'Live dashboard'],
     challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the dashboard only shows stuff worth buying.",
-    image: '/img/pricewatch-preview.jpg'
+    image: '/img/pricewatch-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 310
   },
   {
     id: 'sonar',
@@ -68,15 +76,6 @@ const projects = [
     challenge: 'Encrypted data limits what a model can do. New datasets had to be normalized first, and the model had to stay simple enough to run on encrypted values.',
     role: 'I tested a lot of different models locally to find one that would work on encrypted data. We ended up going with logistic regression.',
     repoLink: 'https://github.com/A-J21/Healthcare-Security-Analysis-MLE-Extension'
-  },
-  {
-    id: 'eng3303proj4',
-    title: 'GitHub Accessibility Redesign',
-    summary: "Rebuilt a GitHub repo page so it's easier to use with a keyboard or a screen reader.",
-    tech: ['HTML', 'CSS', 'JavaScript', 'AWS S3', 'Web Accessibility'],
-    keyFeatures: ['Full keyboard navigation', 'ARIA labels for screen readers', 'Better color contrast', 'Semantic HTML'],
-    challenge: "You can't tell if a page works with a screen reader until you use one. Testing with assistive tech is what showed the real problems.",
-    demoLink: 'https://eng3303proj4.s3.us-east-2.amazonaws.com/src/index.html'
   },
 ];
 
@@ -117,8 +116,15 @@ const smoothScrollTo = (element, fixedDuration) => new Promise((resolve) => {
 
   const startY = window.scrollY;
   const maxY = document.documentElement.scrollHeight - window.innerHeight;
-  const targetY = Math.min(element.getBoundingClientRect().top + startY, maxY);
+  const headerHeight = document.querySelector('.site-header')?.getBoundingClientRect().height ?? 0;
+  const targetY = Math.max(Math.min(element.getBoundingClientRect().top + startY - headerHeight, maxY), 0);
   const distance = targetY - startY;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo(0, targetY);
+    resolve();
+    return;
+  }
 
   if (Math.abs(distance) < 2) {
     window.scrollTo(0, targetY);
@@ -182,13 +188,13 @@ function App() {
   const [isTrafficLoading, setIsTrafficLoading] = useState(true);
   const [showTrafficFallback, setShowTrafficFallback] = useState(false);
   const [trafficUpdatedAt, setTrafficUpdatedAt] = useState('');
-  const [heroScrollProgress, setHeroScrollProgress] = useState(0);
+  const heroRef = useRef(null);
   const modalPanelRef = useRef(null);
   const modalCloseRef = useRef(null);
   const lastFocusedElementRef = useRef(null);
   const uniqueTechCount = new Set(projects.flatMap((project) => project.tech)).size;
   const portfolioSnapshot = [
-    { label: 'Projects', value: projects.length.toLocaleString() },
+    { label: 'Projects', value: featuredProjects.length.toLocaleString() },
     { label: 'Technologies Used', value: uniqueTechCount.toLocaleString() },
   ];
 
@@ -266,22 +272,18 @@ function App() {
       const counterPath = shouldIncrement ? `${counterName}/up` : `${counterName}/`;
       const endpoint = `${counterApiBase}/v1/${counterNamespace}/${counterPath}`;
 
-      const attemptRequest = async (url) => {
-        const response = await fetch(url, {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-          },
-        });
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+        },
+      });
 
-        if (!response.ok) {
-          throw new Error(`Counter request failed: ${response.status}`);
-        }
+      if (!response.ok) {
+        throw new Error(`Counter request failed: ${response.status}`);
+      }
 
-        return response.json();
-      };
-
-      return attemptRequest(endpoint);
+      return response.json();
     };
 
     const parseCounterValue = (counterResponse) => {
@@ -310,7 +312,7 @@ function App() {
       safeSetItem('sessionStorage', sessionTimestampStorageKey, String(now));
 
       try {
-        const [rawPageLoadResult, uniqueSessionResult] = await Promise.all([
+        const [rawPageLoadSettled, uniqueSessionSettled] = await Promise.allSettled([
           shouldIncrementRawLoad
             ? requestCounter(rawPageLoadCounterName, true)
             : requestCounter(rawPageLoadCounterName, false),
@@ -319,30 +321,26 @@ function App() {
             : requestCounter(uniqueSessionCounterName, false),
         ]);
 
-        if (isMounted) {
-          const parsedRawPageLoadCount = parseCounterValue(rawPageLoadResult);
-          const parsedUniqueSessionCount = parseCounterValue(uniqueSessionResult);
-          const shouldShowFallbackSnapshot = parsedRawPageLoadCount === null || parsedUniqueSessionCount === null;
+        const rawPageLoadFailed = rawPageLoadSettled.status === 'rejected';
+        const uniqueSessionFailed = uniqueSessionSettled.status === 'rejected';
 
-          setRawPageLoadCount(parsedRawPageLoadCount);
-          setUniqueSessionCount(parsedUniqueSessionCount);
-          setTrafficUpdatedAt(shouldShowFallbackSnapshot ? '' : new Date().toLocaleString());
-          setShowTrafficFallback(shouldShowFallbackSnapshot);
-        }
-      } catch {
-        if (shouldIncrementRawLoad) {
+        if (shouldIncrementRawLoad && rawPageLoadFailed) {
           delete window[pageLoadGuardKey];
         }
 
-        if (shouldIncrementUniqueSession) {
+        if (shouldIncrementUniqueSession && uniqueSessionFailed) {
           safeRemoveItem('sessionStorage', sessionTimestampStorageKey);
         }
 
         if (isMounted) {
-          setRawPageLoadCount(null);
-          setUniqueSessionCount(null);
-          setTrafficUpdatedAt('');
-          setShowTrafficFallback(true);
+          const parsedRawPageLoadCount = rawPageLoadFailed ? null : parseCounterValue(rawPageLoadSettled.value);
+          const parsedUniqueSessionCount = uniqueSessionFailed ? null : parseCounterValue(uniqueSessionSettled.value);
+          const shouldShowFallbackSnapshot = parsedRawPageLoadCount === null || parsedUniqueSessionCount === null;
+
+          setRawPageLoadCount(shouldShowFallbackSnapshot ? null : parsedRawPageLoadCount);
+          setUniqueSessionCount(shouldShowFallbackSnapshot ? null : parsedUniqueSessionCount);
+          setTrafficUpdatedAt(shouldShowFallbackSnapshot ? '' : new Date().toLocaleString());
+          setShowTrafficFallback(shouldShowFallbackSnapshot);
         }
       } finally {
         if (isMounted) {
@@ -368,7 +366,7 @@ function App() {
 
     const updateScrollProgress = () => {
       const progress = Math.min(window.scrollY / 420, 1);
-      setHeroScrollProgress(progress);
+      heroRef.current?.style.setProperty('--hero-scroll', String(progress));
       frameId = null;
     };
 
@@ -390,7 +388,8 @@ function App() {
 
   const handleViewWorkClick = (e) => {
     e.preventDefault();
-    smoothScrollTo(document.getElementById('projects'));
+    // Target the heading, not the section: the section's padding and the h3's margin sit above it
+    smoothScrollTo(document.querySelector('#projects h3') ?? document.getElementById('projects'));
   };
 
   const handleGetInTouchClick = async (e) => {
@@ -449,7 +448,7 @@ function App() {
       </header>
 
       <main id="main-content">
-        <section className="hero" style={{ '--hero-scroll': heroScrollProgress }}>
+        <section className="hero" ref={heroRef}>
           <div className="container hero-grid">
             <div className="hero-text">
               <p className="hero-kicker">Software Engineer &amp; QA</p>
@@ -474,9 +473,9 @@ function App() {
               </p>
             </div>
 
-            <div className="hero-image" style={{ transform: `translateY(${heroScrollProgress * -28}px)` }}>
+            <div className="hero-image">
               <div className="hero-image-shell">
-                <img src="/img/Profile_Picture.jpg" alt="Caden Dengel professional headshot" loading="eager" />
+                <img src="/img/Profile_Picture.jpg" width="800" height="1202" alt="Caden Dengel professional headshot" loading="eager" />
               </div>
             </div>
           </div>
@@ -517,7 +516,7 @@ function App() {
               <article key={p.id} id={`project-${p.id}`} className="project-card" onClick={() => openProjectDetails(p)}>
                 <div className="project-image-wrap">
                   {p.image
-                    ? <img src={p.image} alt={`${p.title} screenshot`} loading="lazy" onError={(e) => e.target.style.display = 'none'} />
+                    ? <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={`${p.title} screenshot`} loading="lazy" onError={(e) => e.target.style.display = 'none'} />
                     : <span className="project-image-placeholder">{p.title}</span>}
                   <div className="project-image-overlay">
                     <span>Project Preview</span>

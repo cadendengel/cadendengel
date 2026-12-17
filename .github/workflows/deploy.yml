@@ -5,8 +5,41 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+# One deploy at a time: a running deploy is never cancelled; a newer run waits.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+      counter_proxy: ${{ steps.filter.outputs.counter_proxy }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # A manual run deploys both jobs, so the filter only runs on push.
+      - name: Detect changed paths
+        id: filter
+        if: github.event_name == 'push'
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            site:
+              - 'client/**'
+              - '.github/workflows/deploy.yml'
+            counter_proxy:
+              - 'infrastructure/counter-proxy/**'
+              - '.github/workflows/deploy.yml'
+
   deploy:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -29,6 +62,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Build
         run: npm run build
@@ -56,6 +92,8 @@ jobs:
         run: aws cloudfront create-invalidation --distribution-id EEFOQLPBESWP --paths "/*"
 
   deploy-counter-proxy:
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.counter_proxy == 'true'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -79,6 +117,9 @@ jobs:
           role-to-assume: arn:aws:iam::271995868497:role/TrustPolicy_cadendengel
           aws-region: us-east-2
 
+      - name: Check counter proxy syntax
+        run: node --check infrastructure/counter-proxy/index.mjs
+
       - name: Build counter proxy
         run: sam build -t infrastructure/counter-proxy/template.yaml
 
@@ -87,8 +128,8 @@ jobs:
           sam deploy \
             --template-file .aws-sam/build/template.yaml \
             --stack-name cadendengel-counter-proxy \
-            --s3-bucket cadendengel \
-            --s3-prefix sam-artifacts/counter-proxy \
+            --s3-bucket cadendengel-sam-artifacts \
+            --s3-prefix counter-proxy \
             --capabilities CAPABILITY_IAM \
             --parameter-overrides AllowedOrigin=https://cadendengel.com \
             --region us-east-2 \
