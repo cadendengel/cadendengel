@@ -35,4 +35,7 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     counterStub(),
   ],
+  test: {
+    environment: 'jsdom',
+  },
 })

@@ -63,6 +63,15 @@ body{
 .resume-link{background:transparent;border:1px solid var(--accent);padding:.45rem .65rem;border-radius:6px;color:var(--accent);text-decoration:none}
 .theme-toggle{padding:.45rem .6rem;border-radius:6px;border:1px solid var(--muted);background:transparent;cursor:pointer;color:var(--text)}
 
+@media (max-width:480px){
+  .resume-link-extra{display:none}
+  .brand,.resume-link,.theme-toggle{white-space:nowrap}
+  .site-header .container{padding:.5rem var(--gutter);gap:.5rem}
+  .brand{font-size:1rem}
+  .controls{gap:.4rem}
+  .resume-link,.theme-toggle{padding:.35rem .45rem;font-size:.85rem}
+}
+
 .site-header,
 .project-card,
 .primary-btn,
@@ -121,6 +130,7 @@ p{margin-top:1.6rem;line-height:1.6}
 .socials{margin-top:.9rem;color:var(--muted)}
 
 .hero-image {
+  transform: translateY(calc(var(--hero-scroll) * -28px));
   transition: transform 0.18s linear;
 }
 

@@ -40,7 +40,7 @@ const resolveProxyPath = (event) => {
   return stripApiPrefix(rawPath);
 };
 
-const parseCounterRoute = (counterPath) => {
+export const parseCounterRoute = (counterPath) => {
   const parts = counterPath.split('/').filter(Boolean);
   if (parts.length < 3 || parts[0] !== 'v1') {
     return null;
