@@ -116,8 +116,15 @@ const smoothScrollTo = (element, fixedDuration) => new Promise((resolve) => {
 
   const startY = window.scrollY;
   const maxY = document.documentElement.scrollHeight - window.innerHeight;
-  const targetY = Math.min(element.getBoundingClientRect().top + startY, maxY);
+  const headerHeight = document.querySelector('.site-header')?.getBoundingClientRect().height ?? 0;
+  const targetY = Math.max(Math.min(element.getBoundingClientRect().top + startY - headerHeight, maxY), 0);
   const distance = targetY - startY;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo(0, targetY);
+    resolve();
+    return;
+  }
 
   if (Math.abs(distance) < 2) {
     window.scrollTo(0, targetY);
@@ -381,7 +388,8 @@ function App() {
 
   const handleViewWorkClick = (e) => {
     e.preventDefault();
-    smoothScrollTo(document.getElementById('projects'));
+    // Target the heading, not the section: the section's padding and the h3's margin sit above it
+    smoothScrollTo(document.querySelector('#projects h3') ?? document.getElementById('projects'));
   };
 
   const handleGetInTouchClick = async (e) => {
