@@ -397,7 +397,8 @@ function App() {
 
   const handleViewWorkClick = (e) => {
     e.preventDefault();
-    smoothScrollTo(document.getElementById('projects'));
+    // Target the heading, not the section: the section's padding and the h3's margin sit above it
+    smoothScrollTo(document.querySelector('#projects h3') ?? document.getElementById('projects'));
   };
 
   const handleGetInTouchClick = async (e) => {
