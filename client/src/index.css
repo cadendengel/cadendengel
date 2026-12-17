@@ -5,6 +5,7 @@
   --muted: #6b5a50;
   --accent: #501214; /* maroon */
   --accent-contrast: #ffffff;
+  --accent-text: var(--accent); /* accent for text and outlines */
   --card: #ffffff;
   --glass: rgba(255,255,255,0.6);
 
@@ -20,6 +21,7 @@
   --muted: #bdb6b0;
   --accent: #992b2b; /* slightly brighter maroon in dark mode */
   --accent-contrast: #ffffff;
+  --accent-text: #e07a7a; /* passes WCAG AA on the dark backgrounds */
   --card: #0f1112;
   --glass: rgba(255,255,255,0.03);
   --link: #59b6d1; /* lighter link in dark mode */
@@ -60,7 +62,7 @@ body{
 .site-header .container{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--gutter) + 0.25rem)}
 .brand{margin:0;font-size:1.1rem;font-weight:700}
 .controls{display:flex;gap:.75rem;align-items:center}
-.resume-link{background:transparent;border:1px solid var(--accent);padding:.45rem .65rem;border-radius:6px;color:var(--accent);text-decoration:none}
+.resume-link{background:transparent;border:1px solid var(--accent-text);padding:.45rem .65rem;border-radius:6px;color:var(--accent-text);text-decoration:none}
 .theme-toggle{padding:.45rem .6rem;border-radius:6px;border:1px solid var(--muted);background:transparent;cursor:pointer;color:var(--text)}
 
 @media (max-width:480px){
@@ -99,7 +101,7 @@ body{
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .hero-headline{
@@ -113,7 +115,7 @@ body{
 }
 
 .hero-headline span {
-  color: var(--accent);
+  color: var(--accent-text);
   text-shadow: 0 10px 24px rgba(80, 18, 20, 0.18);
 }
 
@@ -209,7 +211,7 @@ p{margin-top:1.6rem;line-height:1.6}
 .footer-content{display:flex;align-items:center;justify-content:center;gap:1.25rem;flex-wrap:wrap}
 .footer-contact{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.8rem}
 .footer-label{font-weight:700;letter-spacing:.02em;text-transform:uppercase;font-size:.75rem;color:var(--muted)}
-.footer-email{font-size:.9rem;font-weight:700;color:var(--accent);text-decoration:underline}
+.footer-email{font-size:.9rem;font-weight:700;color:var(--accent-text);text-decoration:underline}
 
 /* Global link styles — replace browser blues with theme-friendly color */
 a{color:var(--link);text-decoration:none}
