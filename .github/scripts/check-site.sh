@@ -15,10 +15,18 @@ url="$1"
 tmpfile="$(mktemp)"
 trap 'rm -f "$tmpfile"' EXIT
 
-status="$(curl --silent --show-error --location --max-time 20 --retry 2 \
+# --fail makes curl treat a 4xx/5xx answer as an error, so --retry-all-errors retries it too
+# (without it curl retries only 408, 429, 500, 502, 503, 504, 522 and 524).
+# On the final failure curl exits non-zero but still prints the last status code.
+rc=0
+status="$(curl --silent --show-error --fail --location --max-time 20 --retry 2 \
   --retry-delay "${RETRY_DELAY:-60}" --retry-all-errors \
-  --output "$tmpfile" --write-out '%{http_code}' "$url")" || status="curl-failed"
+  --output "$tmpfile" --write-out '%{http_code}' "$url")" || rc=$?
 
+if [ -z "$status" ] || [ "$status" = "000" ]; then
+  echo "FAIL $url gave no HTTP answer (curl exit $rc), expected 200" >&2
+  exit 1
+fi
 if [ "$status" != "200" ]; then
   echo "FAIL $url answered $status, expected 200" >&2
   exit 1
