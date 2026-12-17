@@ -313,12 +313,8 @@ function App() {
 
       try {
         const [rawPageLoadSettled, uniqueSessionSettled] = await Promise.allSettled([
-          shouldIncrementRawLoad
-            ? requestCounter(rawPageLoadCounterName, true)
-            : requestCounter(rawPageLoadCounterName, false),
-          shouldIncrementUniqueSession
-            ? requestCounter(uniqueSessionCounterName, true)
-            : requestCounter(uniqueSessionCounterName, false),
+          requestCounter(rawPageLoadCounterName, shouldIncrementRawLoad),
+          requestCounter(uniqueSessionCounterName, shouldIncrementUniqueSession),
         ]);
 
         const rawPageLoadFailed = rawPageLoadSettled.status === 'rejected';
