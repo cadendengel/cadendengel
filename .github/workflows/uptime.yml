@@ -1,0 +1,27 @@
+# Requests the live site every 10 minutes and fails when it does not answer 200 with the site's title.
+# A failed scheduled run emails the repo owner (GitHub's default notification).
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        url: [https://cadendengel.com/, https://www.cadendengel.com/]
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/scripts/check-site.sh "${{ matrix.url }}"
