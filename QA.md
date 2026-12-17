@@ -10,8 +10,10 @@ when you are done.
 - Check every changed section at 390 px (phone), 360 px (small phone) and 1280 px (desktop), in
   the light and the dark theme (the theme toggle; the choice is kept in localStorage, so clear it
   for a fresh visit).
-- The visit counter calls the deployed Lambda: locally it may fail or count; never call it in a
-  loop, and test the page with it failing.
+- Locally (dev and preview) the visit counter is served by a stub in `client/vite.config.js` that
+  always returns 0 and makes no network call. Production is a Lambda + DynamoDB behind CloudFront
+  and is never called from QA. To test the failure path, block requests to `/api/counter` in the
+  browser's DevTools and reload.
 - Links: open each changed link and check where it goes; never submit a form or send an email.
 
 ## Tests
