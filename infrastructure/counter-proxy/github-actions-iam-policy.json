@@ -27,7 +27,7 @@
       "Resource": "arn:aws:cloudformation:us-east-2:aws:transform/Serverless-2016-10-31"
     },
     {
-      "Sid": "CounterProxyArtifactsBucket",
+      "Sid": "WebsiteBucket",
       "Effect": "Allow",
       "Action": [
         "s3:ListBucket",
@@ -38,6 +38,20 @@
       "Resource": [
         "arn:aws:s3:::cadendengel",
         "arn:aws:s3:::cadendengel/*"
+      ]
+    },
+    {
+      "Sid": "CounterProxySamArtifactsBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload"
+      ],
+      "Resource": [
+        "arn:aws:s3:::cadendengel-sam-artifacts",
+        "arn:aws:s3:::cadendengel-sam-artifacts/*"
       ]
     },
     {
