@@ -1,5 +1,10 @@
 # Revision history
 
+## 2026-12-17 · FAC-254 · round 1
+**Found:** check-site.sh failed a 403, 404 or 501 on the first request instead of retrying it (a 403 then 200 ended in FAIL), contrary to AC-5 and the README.
+**Root cause:** curl's --retry-all-errors only retries what curl counts as an error; without --fail an HTTP 4xx/5xx is a success to curl, so only its built-in transient codes were retried.
+**Fix:** added --fail to the curl call and capture its exit code instead of overwriting the status, so the FAIL line still names the last status (or says there was no HTTP answer).
+
 ## 2026-12-16 · FAC-199 · round 1
 **Found:** with site storage blocked and the system set to dark, /404.html rendered light (AC-4).
 **Root cause:** the pre-paint script read localStorage and fell back to prefers-color-scheme inside one try, so a throwing storage read skipped the system fallback too.
