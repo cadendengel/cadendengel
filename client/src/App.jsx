@@ -187,7 +187,7 @@ function App() {
   const lastFocusedElementRef = useRef(null);
   const uniqueTechCount = new Set(projects.flatMap((project) => project.tech)).size;
   const portfolioSnapshot = [
-    { label: 'Projects', value: projects.length.toLocaleString() },
+    { label: 'Projects', value: featuredProjects.length.toLocaleString() },
     { label: 'Technologies Used', value: uniqueTechCount.toLocaleString() },
   ];
 
