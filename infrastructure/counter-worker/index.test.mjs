@@ -224,3 +224,43 @@ describe('SQL on real SQLite', () => {
     db.close();
   });
 });
+
+describe('README switch-over SQL', () => {
+  // The runbook's --command "..." lines, with the placeholders a person fills in replaced by numbers
+  const readme = readFileSync(new URL('./README.md', import.meta.url), 'utf8');
+  const commands = [...readme.matchAll(/--command "([^"]*)"/g)].map((m) => m[1]);
+  const fill = (sql, values) => Object.entries(values).reduce((out, [name, n]) => out.replaceAll(name, String(n)), sql);
+  const seedSql = commands.find((c) => c.includes('INSERT INTO counters'));
+  const topUpSql = commands.find((c) => c.includes('UPDATE counters'));
+
+  test('the seed and top-up statements run after schema.sql and add up to the final value', async () => {
+    assert.ok(seedSql && topUpSql, 'README has a seed and a top-up --command');
+    const { DatabaseSync } = await import('node:sqlite');
+    const db = new DatabaseSync(':memory:');
+    db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+    const value = (id) => db.prepare(READ_SQL).get(id).value;
+
+    db.exec(fill(seedSql, { SEED_PAGE_LOADS: 100, SEED_SESSIONS: 40 }));
+    assert.equal(value(PAGE_LOADS), 100);
+    assert.equal(value(UNIQUE_SESSIONS), 40);
+
+    // Visitors counted on the Worker after the swap are kept by the top-up
+    db.prepare(INCREMENT_SQL).get(PAGE_LOADS, new Date().toISOString());
+    db.exec(fill(topUpSql, { DIFF_PAGE_LOADS: 3, DIFF_SESSIONS: 0 }));
+    assert.equal(value(PAGE_LOADS), 104);
+    assert.equal(value(UNIQUE_SESSIONS), 40);
+
+    // Seeding again on an existing row overwrites the value (ON CONFLICT ... DO UPDATE)
+    db.exec(fill(seedSql, { SEED_PAGE_LOADS: 7, SEED_SESSIONS: 5 }));
+    assert.equal(value(PAGE_LOADS), 7);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM counters').get().n, 2);
+    assert.match(db.prepare('SELECT updated_at FROM counters WHERE id = ?').get(PAGE_LOADS).updated_at, /^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
+    db.close();
+  });
+
+  test('no read in the runbook uses /up', () => {
+    const reads = readme.split('\n').filter((line) => line.includes('curl'));
+    assert.ok(reads.length >= 8);
+    assert.deepEqual(reads.filter((line) => /\/up\b/.test(line)), []);
+  });
+});
