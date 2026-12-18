@@ -17,13 +17,12 @@ jobs:
       contents: read
     outputs:
       site: ${{ steps.filter.outputs.site }}
-      counter_proxy: ${{ steps.filter.outputs.counter_proxy }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      # A manual run deploys both jobs, so the filter only runs on push.
+      # A manual run deploys the site, so the filter only runs on push.
       - name: Detect changed paths
         id: filter
         if: github.event_name == 'push'
@@ -32,9 +31,6 @@ jobs:
           filters: |
             site:
               - 'client/**'
-              - '.github/workflows/deploy.yml'
-            counter_proxy:
-              - 'infrastructure/counter-proxy/**'
               - '.github/workflows/deploy.yml'
 
   deploy:
@@ -99,56 +95,3 @@ jobs:
       # A "/*" wildcard counts as one path toward the 1,000 free invalidation paths per month.
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id EEFOQLPBESWP --paths "/*"
-
-  deploy-counter-proxy:
-    needs: changes
-    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.counter_proxy == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Setup Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: Setup SAM
-        uses: aws-actions/setup-sam@v2
-
-      - name: Check counter proxy syntax
-        run: node --check infrastructure/counter-proxy/index.mjs
-
-      - name: Install counter proxy dependencies
-        run: npm ci
-        working-directory: infrastructure/counter-proxy
-
-      - name: Test counter proxy
-        run: npm test
-        working-directory: infrastructure/counter-proxy
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v5
-        with:
-          role-to-assume: arn:aws:iam::271995868497:role/TrustPolicy_cadendengel
-          aws-region: us-east-2
-
-      - name: Build counter proxy
-        run: sam build -t infrastructure/counter-proxy/template.yaml
-
-      - name: Deploy counter proxy stack
-        run: |
-          sam deploy \
-            --template-file .aws-sam/build/template.yaml \
-            --stack-name cadendengel-counter-proxy \
-            --s3-bucket cadendengel-sam-artifacts \
-            --s3-prefix counter-proxy \
-            --capabilities CAPABILITY_IAM \
-            --parameter-overrides AllowedOrigin=https://cadendengel.com \
-            --region us-east-2 \
-            --no-confirm-changeset \
-            --no-fail-on-empty-changeset

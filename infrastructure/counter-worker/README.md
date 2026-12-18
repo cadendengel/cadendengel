@@ -1,7 +1,7 @@
 # Counter Worker
 
 A Cloudflare Worker that serves the site's two visit counters from a D1 table. It answers the same
-API as the Lambda in `infrastructure/counter-proxy/` (API Gateway + DynamoDB) and is meant to replace
+API as the earlier AWS Lambda counter proxy (API Gateway + DynamoDB) and is meant to replace
 it. Production's `/api/counter/*` moves to it when a person follows the [Switch-over](#switch-over)
 section below; until then the AWS stack keeps serving.
 
@@ -177,7 +177,8 @@ counts a visit and would push the seed and final values off by one.
       curl -s https://cadendengel.com/api/counter/v1/cadendengel-portfolio/website-unique-sessions/
       ```
 
-   Only now may the AWS stack be deleted, and that is a later card's job.
+   Only now may the AWS stack be deleted: see
+   [Remove the AWS counter stack](../github-actions/IAM.md#remove-the-aws-counter-stack).
 
 9. **Check.**
    - Load https://cadendengel.com in a browser. The About section shows the **Website Traffic**
