@@ -7,6 +7,9 @@
 // CloudFront Developer Guide page flat-rate-pricing-plan (read 2026-12-18). Account-level
 // requirements the config cannot show are not checked here.
 
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
 const MAX_CACHE_BEHAVIORS = 5;
 
 // AWS lists are {Quantity, Items}, and Items is left out when Quantity is 0.
@@ -143,4 +146,44 @@ export function checkFreePlanEligibility(config) {
   }
 
   return results;
+}
+
+function main(file) {
+  if (!file) {
+    console.error('usage: node infrastructure/cloudfront/free-plan-check.mjs FILE');
+    return 2;
+  }
+  let text;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch (error) {
+    console.error(`cannot read ${file}: ${error.code ?? error.message}`);
+    return 2;
+  }
+  let config;
+  try {
+    config = JSON.parse(text);
+  } catch (error) {
+    console.error(`invalid JSON in ${file}: ${error.message.split('\n')[0]}`);
+    return 2;
+  }
+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+    console.error(`invalid config in ${file}: expected a JSON object`);
+    return 2;
+  }
+  const results = checkFreePlanEligibility(config);
+  for (const { level, check, detail } of results) console.log(`${level} ${check}: ${detail}`);
+  const blocking = results.filter((r) => r.level === 'FAIL').length;
+  console.log(blocking ? `NOT ELIGIBLE: ${blocking} blocking setting(s)` : 'ELIGIBLE: no blocking setting found');
+  return blocking ? 1 : 0;
+}
+
+// Runs only when started directly, not when imported (as the test does).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    process.exitCode = main(process.argv[2]);
+  } catch (error) {
+    console.error(`free-plan-check failed: ${error.message}`);
+    process.exitCode = 2;
+  }
 }
