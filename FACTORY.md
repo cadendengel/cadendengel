@@ -7,14 +7,21 @@ the `deploy` and `deploy-counter-proxy` jobs).
 
 ## Build and test
 
-- `cd client`, `npm ci`, then `npm run lint` and `npm run build`. There are no unit tests.
+- `cd client`, `npm ci`, then `npm run lint`, `npm run build` and `npm test`. The tests are Vitest
+  with jsdom in `client/src/App.test.jsx` (`npm test` runs `vitest run`).
+- On Node 25 or later (Node 26 included) a plain `npm test` fails every test, because Node's built-in
+  Web Storage global replaces jsdom's `localStorage`. Run it with
+  `NODE_OPTIONS=--no-experimental-webstorage`: in bash
+  `NODE_OPTIONS=--no-experimental-webstorage npm test`, in PowerShell
+  `$env:NODE_OPTIONS='--no-experimental-webstorage'; npm test`. CI uses Node 22 and needs no flag.
 - Run it locally: `npm run dev -- --port <port> --strictPort` (under the factory, `FACTORY_PORT`),
   or `npm run build` and `npm run preview -- --port <port>` to see the production build.
-- CI ("test") lints and builds on every pull request.
+- CI (the `test` job in `.github/workflows/ci.yml`) runs lint, build and `npm test` on every pull
+  request, plus the counter proxy's `node --check` and node tests and the CloudFront www-redirect test.
 
 ## Pre-push checks
 
-`npm run lint` and `npm run build`, then look at every section you changed in the browser at
+`npm run lint`, `npm run build` and `npm test` (all from `client/`), then look at every section you changed in the browser at
 390 px and 1280 px, in both the light and the dark theme. A red check never merges.
 
 ## Conventions
