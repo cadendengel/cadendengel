@@ -40,21 +40,18 @@ if [ "$status" != "200" ]; then
 fi
 
 if [ "$mode" = "counter" ]; then
-  # A flat JSON object (string, number or literal members) with an unquoted non-negative integer "value".
-  # Plain bash only, so this also runs in Git Bash. Newlines are dropped so a pretty-printed body still matches.
-  body="$(tr -d '\r\n' < "$tmpfile")"
+  # The counter proxy answers exactly {"value":N} (JSON.stringify of one Number), so the whole body must
+  # be that one object: a single "value" key holding an unquoted non-negative integer, with only
+  # whitespace between the tokens. Anything else (other or duplicate keys, nested objects, leading
+  # zeros, text that is not JSON) fails. Plain bash only, so this also runs in Git Bash.
+  body="$(cat "$tmpfile")"
   ws='[[:space:]]*'
-  str='"([^"\\]|\\.)*"'
-  member="$str$ws:$ws($str|-?[0-9][-+.eE0-9]*|null|true|false)$ws,$ws"
-  pattern="^$ws\\{$ws($member)*\"value\"$ws:$ws(0|[1-9][0-9]*)$ws[,}]"
+  pattern="^$ws\\{$ws\"value\"$ws:$ws(0|[1-9][0-9]*)$ws\\}$ws\$"
   if [[ ! "$body" =~ $pattern ]]; then
     echo "FAIL $url answered 200 but the body is not a JSON object with a numeric value: ${body:0:100}" >&2
     exit 1
   fi
-  # The match ends in the number plus the , or } after it: drop that and everything up to the last colon.
-  value="${BASH_REMATCH[0]%?}"
-  value="${value##*:}"
-  value="${value//[[:space:]]/}"
+  value="${BASH_REMATCH[1]}"
   echo "OK $url 200 value=$value"
   exit 0
 fi
