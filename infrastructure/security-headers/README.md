@@ -23,6 +23,12 @@ on `main` has finished. That deploy is the one that removes the inline theme scr
 `index.html`; with the policy attached before it, the live page would load its old inline script
 and the CSP would block it.
 
+The pull request that moves the Inter font loader and the 404 page's theme script and styles into
+files (`/font-loader.js`, `/theme-init.js` loaded by `/404.html`, and `/404.css`) must also be merged
+and deployed first. Before that deploy, the live home page still turns the Inter font on with an
+inline `onload` handler (the CSP would block it, so Inter would not load), and `/404.html` still has
+an inline script and style (it would lose its theme and all its styling).
+
 To see locally what the policy will do, build the site and serve it with the template's headers:
 
 ```sh
@@ -30,7 +36,7 @@ cd client && npm run build && cd ..
 node infrastructure/security-headers/serve-with-headers.mjs --port 4173
 ```
 
-Then open http://127.0.0.1:4173/ with the browser console open.
+Then open http://127.0.0.1:4173/ and http://127.0.0.1:4173/404.html with the browser console open.
 
 ## 1. Deploy the stack
 
@@ -103,6 +109,14 @@ cache). In the light theme and again after toggling to dark, the console must sh
 "Content Security Policy" or "Refused to ..." messages, the text must use the Inter font, and the
 images, the project popup and the visit counter must work. If anything is blocked or the page
 looks broken, roll back right away.
+
+Do the same for https://cadendengel.com/404.html, in both the light and the dark theme: the console
+must show no "Content Security Policy" or "Refused to ..." messages, and the page must show its
+theme colors and its styled "Back to the homepage" button. The 404 page has no theme toggle, so
+switch the theme on the home page first (or run `localStorage.setItem('theme', 'dark')`, then
+`'light'`, in the console) and reload. Once the error responses from
+`infrastructure/cloudfront/README.md` are set, check an unknown path such as
+https://cadendengel.com/no-such-page the same way.
 
 ## Rollback
 
