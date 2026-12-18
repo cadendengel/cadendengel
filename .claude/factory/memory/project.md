@@ -109,3 +109,93 @@ client/ has `npm test` (vitest) and CI runs it, although FACTORY.md says there a
 In cadendengel, check-site.sh needs curl --fail so that --retry-all-errors retries 4xx answers; with --fail, --write-out '%{http_code}' still prints the final code. Test retries against a local stub that answers a fixed sequence of codes, because QA cannot reach the live site.
 
 *2026-12-17, from FAC-254, approved in the Inbox.*
+
+## To compare the counter behaviour with origin/dev without dirtying the QA checkout, git-...
+
+To compare the counter behaviour with origin/dev without dirtying the QA checkout, git-archive HEAD and origin/dev into the run folder, then npm ci, build and vite preview each on its own FACTORY_PORT slot; the vite counter stub answers /api/counter on preview too. Use fresh Playwright browser.newContext() contexts, since the default MCP context fails /api/counter requests.
+
+*2026-12-18, from FAC-274, approved in the Inbox.*
+
+## client/public/theme-init.js reads localStorage and matchMedia in one try, so blocked st...
+
+client/public/theme-init.js reads localStorage and matchMedia in one try, so blocked storage skips the system-theme fallback; React re-applies the theme on the home page and hides it, but any static page that loads theme-init.js (e.g. 404.html) needs the two-try version.
+
+*2026-12-18, from FAC-328, approved in the Inbox.*
+
+## For infrastructure/counter-proxy IAM changes, cfn-lint (1.64) does not check inline SAM...
+
+For infrastructure/counter-proxy IAM changes, cfn-lint (1.64) does not check inline SAM policy statements (it passes Effect: Maybe), so verify the role by running aws-sam-translator from a --target dir outside the repo and comparing its output with the origin/dev template's. Also, the Playwright MCP writes .playwright-mcp/ into the checkout root; it is gitignored, but delete it after a run.
+
+*2026-12-18, from FAC-330, approved in the Inbox.*
+
+## client tests (vitest + jsdom) fail on Node 26 with 'Cannot read properties of undefined...
+
+client tests (vitest + jsdom) fail on Node 26 with 'Cannot read properties of undefined (reading clear)' because Node's built-in webstorage shadows jsdom's localStorage. Run them on Node 22 (the version CI pins), e.g. npx -p node@22 -- node node_modules/vitest/vitest.mjs run, or set NODE_OPTIONS=--no-experimental-webstorage.
+
+*2026-12-18, from FAC-392, approved in the Inbox.*
+
+## To check a CloudFormation template's ManageSiteSettings-style Fn::If/AWS::NoValue branc...
+
+To check a CloudFormation template's ManageSiteSettings-style Fn::If/AWS::NoValue branches offline, load it with cfnlint.decode.decode (cfn-lint is already installed for the lint step) and resolve each condition in a small Python script; this checks both parameter values without AWS.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## On this machine (core.autocrlf=true) git archive HEAD infrastructure writes CRLF files,...
+
+On this machine (core.autocrlf=true) git archive HEAD infrastructure writes CRLF files, so any scratch-copy check of the CloudFormation template that splits on '\n' sees '\r' at line ends; normalise to LF to match CI.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## CloudFront flat-rate (Free) plan eligibility for EEFOQLPBESWP hinges on settings only g...
+
+CloudFront flat-rate (Free) plan eligibility for EEFOQLPBESWP hinges on settings only get-distribution-config shows (OAI vs OAC, ForwardedValues vs cache policies, a shared function or web ACL); Route 53 is optional, and a WAF web ACL must stay attached while on the plan.
+
+*2026-12-18, from FAC-468, approved in the Inbox.*
+
+## deploy.yml's deploy-counter-proxy job runs only on workflow_dispatch or when infrastruc...
+
+deploy.yml's deploy-counter-proxy job runs only on workflow_dispatch or when infrastructure/counter-proxy/** or deploy.yml changes; re-running an old failed Deploy run replays its commit and its site deploy job too, so runbooks should say 'Re-run failed jobs' or start the workflow by hand on main.
+
+*2026-12-18, from FAC-470, approved in the Inbox.*
+
+## cfn-lint 1.63 does not check AWS::Budgets::Budget enum values (BudgetType BOGUS passes...
+
+cfn-lint 1.63 does not check AWS::Budgets::Budget enum values (BudgetType BOGUS passes lint); check enum values against the CloudFormation reference, not lint alone. Playwright MCP here can only write screenshots under the checkout's .playwright-mcp (gitignored): move them to the run folder and remove the directory afterwards.
+
+*2026-12-18, from FAC-467, approved in the Inbox.*
+
+## Node CLIs in infrastructure/ that guard main with import.meta.url === pathToFileURL(pro...
+
+Node CLIs in infrastructure/ that guard main with import.meta.url === pathToFileURL(process.argv[1]).href silently do nothing (exit 0) when started through a symlink or Windows junction; probe that path when a card adds such a CLI.
+
+*2026-12-18, from FAC-475, approved in the Inbox.*
+
+## The Playwright MCP may only write screenshots inside the QA checkout (its .playwright-m...
+
+The Playwright MCP may only write screenshots inside the QA checkout (its .playwright-mcp folder, which git ignores). Save them there, move them to the run folder, then delete .playwright-mcp so the checkout stays clean.
+
+*2026-12-18, from FAC-471, approved in the Inbox.*
+
+## AWS CLI output redirected with > in Windows PowerShell 5.1 is UTF-16, which infrastruct...
+
+AWS CLI output redirected with > in Windows PowerShell 5.1 is UTF-16, which infrastructure/cloudfront/free-plan-check.mjs cannot JSON.parse (exit 2); runbooks here should tell the person to use Git Bash or PowerShell 7 when saving configs for offline checkers.
+
+*2026-12-18, from FAC-476, approved in the Inbox.*
+
+## The Playwright MCP here only writes screenshots inside the QA checkout (.playwright-mcp...
+
+The Playwright MCP here only writes screenshots inside the QA checkout (.playwright-mcp/); shoot there, move the files to the run folder, then delete .playwright-mcp so the checkout stays clean.
+
+*2026-12-18, from FAC-442, approved in the Inbox.*
+
+## On Windows, stopping the background `npm run preview` task leaves the vite node child l...
+
+On Windows, stopping the background `npm run preview` task leaves the vite node child listening on FACTORY_PORT; find it with Get-NetTCPConnection -LocalPort <port> and Stop-Process it. Also, Playwright MCP may only write screenshots inside the checkout (.playwright-mcp/ is gitignored); shoot there and move them to the run folder.
+
+*2026-12-18, from FAC-474, approved in the Inbox.*
+
+## To check CloudFormation handler permissions offline, read cfn-lint's bundled schemas at...
+
+To check CloudFormation handler permissions offline, read cfn-lint's bundled schemas at C:/Users/caden/AppData/Local/Programs/Python/Python313/Lib/site-packages/cfnlint/data/schemas (providers/us-east-2.json maps each type to resources/<hash>.json, then handlers.<op>.permissions); the autoqa host guard blocks schema.cloudformation.*.amazonaws.com. Also: in Git Bash, put stub dirs on PATH as /c/... paths, since C:/... breaks PATH splitting.
+
+*2026-12-18, from FAC-443, approved in the Inbox.*
