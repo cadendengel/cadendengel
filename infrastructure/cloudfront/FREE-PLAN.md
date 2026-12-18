@@ -26,9 +26,8 @@ says something different when you run this, the page wins: stop and note it on t
   and DDoS protection. Requests that WAF blocks do not count toward the allowance.
 - **S3 storage credit:** 5 GB, which covers the site bucket (about 18 MB).
 - **Limits:** 5 cache behaviors (including the default) and one apex domain per plan.
-- **Not covered:** the Lambda function, the API Gateway HTTP API and the DynamoDB table behind
-  `/api/counter/*` (`infrastructure/counter-proxy/`). The plan covers CloudFront only. Those
-  stay billed exactly as they are today.
+- **Not covered:** the Cloudflare Worker and D1 database behind `/api/counter/*`
+  (`infrastructure/counter-worker/`), which run on Cloudflare's Workers Free plan, not on AWS.
 
 ## Eligibility record
 
@@ -184,8 +183,8 @@ crossed.
 Why 100 per 5 minutes: each page load sends 2 counter requests (`trackVisit` in
 `client/src/App.jsx` calls `requestCounter` twice, for the page-load and the unique-session
 counters). So 100 requests in 5 minutes is 50 page loads from one IP, far above what a real visitor
-does. The HTTP API's own throttle (5 requests per second, burst 10, `DefaultRouteSettings` in
-`infrastructure/counter-proxy/template.yaml`) stays as a second layer behind it.
+does. Behind it, the Workers Free plan makes requests over its daily limit fail instead of being
+billed (`infrastructure/counter-worker/README.md`, Switch-over step 1).
 
 What a blocked visitor sees: WAF answers 403. If the distribution's 403 custom error response is
 applied (`infrastructure/cloudfront/README.md`), CloudFront turns that into `/404.html` with status

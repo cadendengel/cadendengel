@@ -61,7 +61,7 @@ client/
 The site is served from S3 behind CloudFront at cadendengel.com. Every merge to `main` runs the GitHub Actions workflow `.github/workflows/deploy.yml` ("Deploy Vite site to S3"):
 
 - The `deploy` job builds `client/`, syncs `dist/` to S3 and invalidates the CloudFront cache.
-- The `deploy-counter-proxy` job runs `sam build` and `sam deploy` for `infrastructure/counter-proxy/template.yaml`.
+- The counter Worker (`infrastructure/counter-worker/`) is not deployed by this workflow; a person deploys it with wrangler ([switch-over runbook](../infrastructure/counter-worker/README.md#switch-over)).
 
 ### Counter API Proxy Requirement
 
@@ -78,19 +78,6 @@ S3 static website hosting alone cannot proxy `/api/counter/*`.
 - Add a behavior for path pattern `/api/counter/*`.
 - Route that behavior to the Cloudflare Worker in `infrastructure/counter-worker/` (a custom origin on its workers.dev host, HTTPS only, cache policy Managed-CachingDisabled, an origin request policy that does not forward the viewer Host header). The steps are in the [switch-over runbook](../infrastructure/counter-worker/README.md#switch-over).
 - Keep your site assets (`/*`) routed to the S3 origin.
-
-#### Deploy Included Lambda Proxy (SAM)
-
-This repo includes the counter Lambda at `infrastructure/counter-proxy/index.mjs` and a SAM template at `infrastructure/counter-proxy/template.yaml`.
-
-CI deploys the stack (`cadendengel-counter-proxy`) on every merge to `main`; nobody runs `sam deploy` by hand.
-
-One-time CloudFront setup, using the `CounterProxyApiUrl` output of the stack:
-
-- Add an origin pointing to the API Gateway domain (the host part of `CounterProxyApiUrl`).
-- Add behavior `/api/counter/*` to that origin.
-- Set viewer protocol policy to `Redirect HTTP to HTTPS`.
-- Disable caching for this behavior (Managed-CachingDisabled recommended).
 
 Once that is live, browser calls to `/api/counter/...` stay same-origin and no longer hit CORS blocks.
 

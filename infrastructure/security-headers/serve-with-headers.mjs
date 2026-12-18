@@ -123,7 +123,7 @@ const server = createServer(async (req, res) => {
     return send(res, 400, 'text/plain; charset=utf-8', Buffer.from('Bad Request\n'));
   }
 
-  // The live /api/counter/* behavior goes to the Lambda; locally it is absent, so the page shows its fallback.
+  // The live /api/counter/* behavior goes to the counter Worker; locally it is absent, so the page shows its fallback.
   if (pathname === '/api' || pathname.startsWith('/api/')) {
     return send(res, 404, 'application/json; charset=utf-8', Buffer.from('{"message":"Not Found"}\n'));
   }
