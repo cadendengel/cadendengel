@@ -1,5 +1,10 @@
 # Revision history
 
+## 2026-12-18 · FAC-441 · round 1
+**Found:** a non-breaking space in place of the 8th indent space of the FunctionCode block's first line passed template.test.mjs and cfn-lint, though the YAML-parsed code no longer equalled www-redirect.js (AC-6).
+**Root cause:** the test measured indentation with JavaScript's \s (tabs, U+00A0, U+3000 included) and cut the smallest indent from every line, while YAML counts only plain spaces and takes a literal block's indent from its first non-blank line.
+**Fix:** template.test.mjs counts only U+0020 as indent, takes the indent from the first non-blank line and ends the block at the first less-indented line, as YAML does; a sweep of 3,824 one-character edits to the block now all fail.
+
 ## 2026-12-17 · FAC-254 · round 1
 **Found:** check-site.sh failed a 403, 404 or 501 on the first request instead of retrying it (a 403 then 200 ended in FAIL), contrary to AC-5 and the README.
 **Root cause:** curl's --retry-all-errors only retries what curl counts as an error; without --fail an HTTP 4xx/5xx is a success to curl, so only its built-in transient codes were retried.

@@ -16,19 +16,25 @@ function fail(message) {
 }
 
 const lines = read('./template.yaml').split('\n');
-const start = lines.findIndex((line) => /^\s*FunctionCode:\s*\|\s*$/.test(line));
+const start = lines.findIndex((line) => /^ *FunctionCode: *\| *$/.test(line));
 if (start === -1) fail(`${templateName} has no "FunctionCode: |" literal block`);
 
-// The block is every following line that is blank or indented deeper than the key.
-const keyIndent = lines[start].match(/^\s*/)[0].length;
+// YAML counts only plain spaces (U+0020) as indentation, never tabs or other Unicode spaces,
+// and a literal block takes its indent from its first non-blank line. Do the same here, so a
+// tab or non-breaking space in the indent shows up as content and fails the comparison.
+const spaces = (line) => line.match(/^ */)[0].length;
+const isBlank = (line) => /^ *$/.test(line);
+const keyIndent = spaces(lines[start]);
+const first = lines.slice(start + 1).find((line) => !isBlank(line));
+const indent = first === undefined ? 0 : spaces(first);
+if (indent <= keyIndent) fail(`the FunctionCode block in ${templateName} is empty or not indented`);
+
+// The block is every following line that is blank or indented at least as far as its first line.
 const body = [];
 for (const line of lines.slice(start + 1)) {
-  if (line.trim() !== '' && line.match(/^\s*/)[0].length <= keyIndent) break;
+  if (!isBlank(line) && spaces(line) < indent) break;
   body.push(line);
 }
-const indent = Math.min(
-  ...body.filter((line) => line.trim() !== '').map((line) => line.match(/^\s*/)[0].length),
-);
 const inline = body
   .map((line) => line.slice(indent))
   .join('\n')
