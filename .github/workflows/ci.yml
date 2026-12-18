@@ -1,5 +1,5 @@
-# Checks every pull request: the site lints and builds, and the counter proxy parses and passes its
-# tests. The deploy (deploy.yml) runs only on main, after the merge.
+# Checks every pull request: the site lints, builds and passes its tests, the CloudFront scripts pass
+# their tests, and the counter Worker passes its tests. The deploy (deploy.yml) runs only on main, after the merge.
 name: CI
 
 on:
@@ -27,9 +27,16 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
-      - run: node --check ../infrastructure/counter-proxy/index.mjs
       - run: node ../infrastructure/cloudfront/www-redirect.test.mjs
-      - run: npm ci
-        working-directory: infrastructure/counter-proxy
+      - run: node ../infrastructure/cloudfront/free-plan-check.test.mjs
+      - run: node ../infrastructure/cloudfront/template.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lint the CloudFront template
+        working-directory: .
+        run: |
+          python -m pip install cfn-lint
+          cfn-lint infrastructure/cloudfront/template.yaml
       - run: npm test
-        working-directory: infrastructure/counter-proxy
+        working-directory: infrastructure/counter-worker
