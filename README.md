@@ -4,6 +4,7 @@ Caden Dengel's portfolio site at [cadendengel.com](https://cadendengel.com): a R
 
 - [client/](client/): the site. See [client/README.md](client/README.md) for local development.
 - [infrastructure/](infrastructure/): the counter proxy SAM template and Lambda.
+- [infrastructure/budget/](infrastructure/budget/): the $0.01 monthly AWS cost budget template (email alerts) and its deploy runbook.
 - [FACTORY.md](FACTORY.md): directions for builders.
 - [QA.md](QA.md): testing guide.
 
