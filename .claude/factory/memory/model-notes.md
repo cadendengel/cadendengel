@@ -85,3 +85,15 @@ The plan checker flags any angle-bracket token such as <title>, <url> or <tmpfil
 curl --retry-all-errors does not make 4xx answers retryable unless --fail is also set; test retry claims against a local server that answers e.g. 403 then 200 and count the requests, rather than reading the flags.
 
 *2026-12-17, from FAC-254, approved in the Inbox.*
+
+## document.fonts.check('700 16px Inter') returns true even when no Inter font face exists...
+
+document.fonts.check('700 16px Inter') returns true even when no Inter font face exists (it was true on the CSP-blocked origin/dev build), so it cannot prove Inter loaded; check [...document.fonts].filter(f => f.family === 'Inter') has status 'loaded' instead.
+
+*2026-12-18, from FAC-328, approved in the Inbox.*
+
+## In cadendengel QA runs, the host guard blocks any Bash command whose text contains the...
+
+In cadendengel QA runs, the host guard blocks any Bash command whose text contains the site's production domain, including matrix.py set-many evidence strings; describe the origin header value indirectly (e.g. 'the wrangler.toml ALLOWED_ORIGIN var') instead of writing the URL.
+
+*2026-12-18, from FAC-472, approved in the Inbox.*

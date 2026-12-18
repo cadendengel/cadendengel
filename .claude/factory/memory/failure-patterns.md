@@ -115,3 +115,165 @@ curl --retry-all-errors does nothing for HTTP 4xx (and 5xx outside 500/502/503/5
 In autoqa, matrix.py note --kind pass counts only AC lines that start with '<n>.✅ ', so an accepted BLOCKED criterion still needs that mark; write 'NOT PASSED: BLOCKED, accepted ...' in the line's text and list it again under 'Owed after merge'.
 
 *2026-12-17, from FAC-254, approved in the Inbox.*
+
+## In client/, npm test fails all 8 tests on Node 26 (this machine's default, v26.15.0) wi...
+
+In client/, npm test fails all 8 tests on Node 26 (this machine's default, v26.15.0) with "Cannot read properties of undefined (reading 'clear')" at localStorage.clear(), even on unchanged code, because Node's built-in localStorage shadows jsdom's. Run NODE_OPTIONS=--no-experimental-webstorage npm test in Git Bash, or use Node 22 as CI does; it is not a regression.
+
+*2026-12-18, from FAC-274, approved in the Inbox.*
+
+## On Node 26 (the factory machine), `npm test` in client/ fails all 8 tests in src/App.te...
+
+On Node 26 (the factory machine), `npm test` in client/ fails all 8 tests in src/App.test.jsx with "Cannot read properties of undefined (reading 'clear')" because Node's built-in localStorage global shadows jsdom's. Run `NODE_OPTIONS=--no-experimental-webstorage npm test` locally; CI uses Node 22 and does not hit this.
+
+*2026-12-18, from FAC-392, approved in the Inbox.*
+
+## On Node 25+ (seen on Node 26.15), `npm test` in client/ fails all 8 Vitest tests becaus...
+
+On Node 25+ (seen on Node 26.15), `npm test` in client/ fails all 8 Vitest tests because Node's built-in global localStorage replaces jsdom's; run it with NODE_OPTIONS=--no-experimental-webstorage (CI on Node 22 needs no flag).
+
+*2026-12-18, from FAC-429, approved in the Inbox.*
+
+## A build run can report a change as done without committing it, and the pre-handoff chec...
+
+A build run can report a change as done without committing it, and the pre-handoff check then finds the branch identical to origin/dev. Before reporting built, run `git log origin/dev..HEAD` and `git status --short` to confirm the work is committed.
+
+*2026-12-18, from FAC-393, approved in the Inbox.*
+
+## In cadendengel QA checkouts core.autocrlf=true gives CRLF working files (git ls-files -...
+
+In cadendengel QA checkouts core.autocrlf=true gives CRLF working files (git ls-files --eol: i/lf w/crlf), so a Verify command that diffs a working file against 'git show origin/dev:<path>' always differs; compare blobs (git show HEAD:<path>) or use diff --strip-trailing-cr.
+
+*2026-12-18, from FAC-329, approved in the Inbox.*
+
+## On this Windows QA host, venv console exes like moto_server.exe fail with 'Permission d...
+
+On this Windows QA host, venv console exes like moto_server.exe fail with 'Permission denied' from Git Bash; run them as modules instead (python -m moto.server -p $FACTORY_PORT), and set AWS_MAX_ATTEMPTS=1 so a dead endpoint fails fast instead of retrying for minutes.
+
+*2026-12-18, from FAC-393, approved in the Inbox.*
+
+## A one_shot run reported 'built' but left its changes uncommitted, and the run folder wa...
+
+A one_shot run reported 'built' but left its changes uncommitted, and the run folder was gone by the next round, so prehandoff bounced an empty branch. Commit the work in the worktree before reporting 'built', and check that git diff origin/dev...HEAD is not empty.
+
+*2026-12-18, from FAC-434, approved in the Inbox.*
+
+## A build run can report 'built' with its work missing from the card branch (card-441 was...
+
+A build run can report 'built' with its work missing from the card branch (card-441 was still at origin/dev). Before finishing, run git log origin/dev..HEAD and git diff --stat origin/dev...HEAD and check that the commit is there.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## Symptom: prehandoff finds card-NNN identical to origin/dev although the build reported...
+
+Symptom: prehandoff finds card-NNN identical to origin/dev although the build reported commits. Cause: autodev commits stay local in the worktree and are never pushed, so a check that reads the remote or a fresh checkout sees nothing. Fix: push the card branch, or have the check read the local worktree's branch, before bouncing the card.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## In Git Bash, `git show origin/dev:path/file` gets path-mangled into 'origin\dev;path' a...
+
+In Git Bash, `git show origin/dev:path/file` gets path-mangled into 'origin\dev;path' and fails silently into an empty redirect target. Prefix it with MSYS_NO_PATHCONV=1 when you extract a base-branch file to compare against.
+
+*2026-12-18, from FAC-434, approved in the Inbox.*
+
+## A node test that pulls a YAML literal block (such as the CloudFront FunctionCode) out o...
+
+A node test that pulls a YAML literal block (such as the CloudFront FunctionCode) out of a template must count indentation as YAML does: plain spaces only (/^ */), taken from the block's first non-blank line. /^\s*/ also matches tabs and U+00A0, so a non-breaking space in the indent passes the test and cfn-lint while the parsed code differs.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## When a test extracts a YAML literal block by hand, measure indentation with /^ */ (plai...
+
+When a test extracts a YAML literal block by hand, measure indentation with /^ */ (plain spaces only) and take the indent from the block's first non-blank line, as YAML does; /^\s*/ also matches tabs and U+00A0, so a non-breaking space in the indent passes the test and cfn-lint while the parsed value changes.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## A check that pulls a block out of YAML with line regexes must find it by its full key p...
+
+A check that pulls a block out of YAML with line regexes must find it by its full key path (Resources > Resource > Properties > Key, going by indentation) and require each key once; matching the first 'Key: |' line lets a copy elsewhere in the file (Metadata, say) stand in for the real block.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## A prehandoff bounce saying 'branch identical to origin/dev' can be stale by the time th...
+
+A prehandoff bounce saying 'branch identical to origin/dev' can be stale by the time the fix run starts, because the work may have been committed in between; check git log origin/dev..HEAD first and verify the existing commit rather than rebuilding it.
+
+*2026-12-18, from FAC-467, approved in the Inbox.*
+
+## A build run can report 'built' while its new files are still untracked: before reportin...
+
+A build run can report 'built' while its new files are still untracked: before reporting built, run git status --short and git diff --name-only origin/dev...HEAD and check that the new files are committed on the card branch (FAC-470 bounced because infrastructure/sam-artifacts/ was never committed).
+
+*2026-12-18, from FAC-470, approved in the Inbox.*
+
+## Symptom: a card comes back from pre-handoff with the branch identical to origin/dev alt...
+
+Symptom: a card comes back from pre-handoff with the branch identical to origin/dev although the build reported files and passing tests. Cause: the build run never committed its work in the card worktree. Fix: before reporting built, run git status --short (it must be clean) and git diff --stat origin/dev...HEAD (it must list the card's files).
+
+*2026-12-18, from FAC-472, approved in the Inbox.*
+
+## Symptom: a prehandoff check finds the card branch identical to origin/dev although the...
+
+Symptom: a prehandoff check finds the card branch identical to origin/dev although the build reported files and passing tests. Cause: the build's work was not committed on the card branch in the worktree. Fix: before reporting built, run git log origin/dev..HEAD and git status --short and confirm the card's commits are there and the tree is clean.
+
+*2026-12-18, from FAC-472, approved in the Inbox.*
+
+## In cadendengel, a guard test that finds keys in a YAML template with line patterns gets...
+
+In cadendengel, a guard test that finds keys in a YAML template with line patterns gets beaten round after round (indent characters, a decoy block, a commented key, a multi-line quoted string). Fix the whole class at once: parse the file with a strict parser for the template's YAML subset that rejects everything else, then check it against cfn-lint's decode_str with random edits.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## Cloudflare Worker main modules (infrastructure/counter-worker/src/index.mjs) must expor...
+
+Cloudflare Worker main modules (infrastructure/counter-worker/src/index.mjs) must export only the default handler and functions/classes: workerd rejects a named string export with 'Incorrect type for map entry ... not of type function or ExportedHandler' and refuses to start, while node --test and wrangler deploy --dry-run both stay green. Check with wrangler dev --local on a copy.
+
+*2026-12-18, from FAC-472, approved in the Inbox.*
+
+## A Cloudflare Worker's main module may export only functions or handler objects besides...
+
+A Cloudflare Worker's main module may export only functions or handler objects besides the default: workerd treats each named export as an entrypoint and refuses to start on a string export, yet node:test and wrangler deploy --dry-run both stay green. Put shared constants in a separate module, and prove startup with npx -y wrangler@4 dev --local on a copy outside the checkout.
+
+*2026-12-18, from FAC-472, approved in the Inbox.*
+
+## autoqa's host_guard hook denies Bash commands that merely contain a non-local hostname...
+
+autoqa's host_guard hook denies Bash commands that merely contain a non-local hostname string (e.g. cadendengel.co in a YAML-edit snippet), not just network access; pick edits that don't mention a domain.
+
+*2026-12-18, from FAC-441, approved in the Inbox.*
+
+## Playwright MCP screenshots may only be saved inside the checkout (allowed roots), and t...
+
+Playwright MCP screenshots may only be saved inside the checkout (allowed roots), and the browser creates .playwright-mcp/ there. Save the shot to .playwright-mcp/, move it to the run folder, then delete .playwright-mcp/ (including its .gitignore) so the checkout stays clean. Stopping a background `npm run preview` or `wrangler dev` task can leave node or workerd.exe listening: find it with Get-NetTCPConnection -LocalPort <port> and stop only that PID.
+
+*2026-12-18, from FAC-473, approved in the Inbox.*
+
+## Symptom: pre-handoff finds local card-NNN equal to origin/dev with no card changes, alt...
+
+Symptom: pre-handoff finds local card-NNN equal to origin/dev with no card changes, although the run history says it was built. Cause: the work was pushed to origin/card-NNN, but the worktree's local branch was recreated at origin/dev. Fix: git fetch origin card-NNN, check that git merge-base --is-ancestor HEAD origin/card-NNN succeeds, then git merge --ff-only origin/card-NNN before judging the diff.
+
+*2026-12-18, from FAC-474, approved in the Inbox.*
+
+## A build run can report 'built' while the card branch still equals origin/dev. Before re...
+
+A build run can report 'built' while the card branch still equals origin/dev. Before reporting built, run git log origin/dev..HEAD and git status, and confirm the commits exist and the worktree is clean.
+
+*2026-12-18, from FAC-443, approved in the Inbox.*
+
+## Running .github/scripts/*.sh with stub binaries from Git Bash on Windows: put the stub...
+
+Running .github/scripts/*.sh with stub binaries from Git Bash on Windows: put the stub dir on PATH as /c/Users/... (a C:/ path is split at the colon and the stub is not found, giving 'aws: command not found' exit 127), and run the git show HEAD: blob since the working copy is CRLF.
+
+*2026-12-18, from FAC-443, approved in the Inbox.*
+
+## Playwright MCP here may only write screenshots under the checkout (allowed roots); it a...
+
+Playwright MCP here may only write screenshots under the checkout (allowed roots); it also creates .playwright-mcp/ in the repo root (gitignored). Save shots by relative name, move them to the run folder, delete .playwright-mcp/. Stop the preview by its own PID, never taskkill all node.exe.
+
+*2026-12-18, from FAC-467, approved in the Inbox.*
+
+## Playwright MCP here may only write screenshots under the checkout; it creates .playwrig...
+
+Playwright MCP here may only write screenshots under the checkout; it creates .playwright-mcp/ (gitignored) in the repo root. Save shots by relative name, move them to the run folder, delete .playwright-mcp/. After init --force, set env_build again: the verdict refuses without it. Stop the preview by its own PID, never taskkill all node.exe.
+
+*2026-12-18, from FAC-467, approved in the Inbox.*
