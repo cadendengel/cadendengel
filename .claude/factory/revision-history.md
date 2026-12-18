@@ -1,5 +1,10 @@
 # Revision history
 
+## 2026-12-18 · FAC-441 · round 3
+**Found:** a decoy copy of the function inside a multi-line double-quoted Metadata string, with the real key written as `Properties: # deployed`, passed template.test.mjs and cfn-lint while the deployed FunctionCode was changed (AC-6).
+**Root cause:** the test still found keys with exact-line regexes instead of reading the YAML, so any construct those regexes misread (a trailing comment, text inside a multi-line scalar) could point it at the wrong block; each round patched one such construct.
+**Fix:** template.test.mjs now reads the whole template with a strict reader for the YAML subset the template uses and rejects everything else (multi-line quoted or plain values, anchors, aliases, merge and duplicate keys, tabs, stray indents, odd line breaks); it self-checks both decoys, and 4,500 random edits cross-checked against cfn-lint's decoder found none that pass with changed code.
+
 ## 2026-12-18 · FAC-441 · round 2
 **Found:** an exact copy of www-redirect.js in a `FunctionCode: |` block under WwwRedirectFunction's Metadata let template.test.mjs pass while the deployed Properties.FunctionCode was changed (AC-6).
 **Root cause:** the test took the first `FunctionCode: |` line in the file instead of the one at Resources > WwwRedirectFunction > Properties, so it checked whatever block came first.
