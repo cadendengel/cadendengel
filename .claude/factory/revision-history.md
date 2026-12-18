@@ -14,6 +14,15 @@
 **Found:** a non-breaking space in place of the 8th indent space of the FunctionCode block's first line passed template.test.mjs and cfn-lint, though the YAML-parsed code no longer equalled www-redirect.js (AC-6).
 **Root cause:** the test measured indentation with JavaScript's \s (tabs, U+00A0, U+3000 included) and cut the smallest indent from every line, while YAML counts only plain spaces and takes a literal block's indent from its first non-blank line.
 **Fix:** template.test.mjs counts only U+0020 as indent, takes the indent from the first non-blank line and ends the block at the first less-indented line, as YAML does; a sweep of 3,824 one-character edits to the block now all fail.
+## 2026-12-18 · FAC-472 · round 1
+**Found:** the Worker did not start in the Workers runtime (wrangler dev: "Incorrect type for map entry 'INCREMENT_SQL'"), so it answered no request although the node tests and the dry run passed.
+**Root cause:** src/index.mjs exported the SQL strings READ_SQL and INCREMENT_SQL; workerd treats every named export of the main module as an entrypoint and rejects non-function values, and neither node:test nor the dry run executes the module in workerd.
+**Fix:** moved the two SQL constants to src/sql.mjs, imported by src/index.mjs and by the tests, so the main module exports only parseCounterRoute and the default handler; wrangler dev --local now starts and answers 0, 1, 2, 404, 400, 405 with the CORS and no-store headers.
+
+## 2026-12-18 · FAC-472 · round 0
+**Found:** the card-472 branch was identical to origin/dev: no infrastructure/counter-worker/ files and no CI step had been committed, so no criterion could be checked.
+**Root cause:** the build's work was left uncommitted outside this worktree's branch, so the handoff saw only dev's head.
+**Fix:** the Worker, schema, wrangler.toml, package.json, tests, README and the ci.yml step are committed on card-472 (58a6f6e..37526ea); 31 node tests, the wrangler dry run and the client lint, build and tests pass.
 
 ## 2026-12-17 · FAC-254 · round 1
 **Found:** check-site.sh failed a 403, 404 or 501 on the first request instead of retrying it (a 403 then 200 ended in FAIL), contrary to AC-5 and the README.
