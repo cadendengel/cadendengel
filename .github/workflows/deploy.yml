@@ -66,6 +66,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Test
+        run: npm test
+
       - name: Build
         run: npm run build
 
@@ -117,14 +120,22 @@ jobs:
       - name: Setup SAM
         uses: aws-actions/setup-sam@v2
 
+      - name: Check counter proxy syntax
+        run: node --check infrastructure/counter-proxy/index.mjs
+
+      - name: Install counter proxy dependencies
+        run: npm ci
+        working-directory: infrastructure/counter-proxy
+
+      - name: Test counter proxy
+        run: npm test
+        working-directory: infrastructure/counter-proxy
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: arn:aws:iam::271995868497:role/TrustPolicy_cadendengel
           aws-region: us-east-2
-
-      - name: Check counter proxy syntax
-        run: node --check infrastructure/counter-proxy/index.mjs
 
       - name: Build counter proxy
         run: sam build -t infrastructure/counter-proxy/template.yaml
