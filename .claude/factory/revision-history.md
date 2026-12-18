@@ -1,5 +1,19 @@
 # Revision history
 
+## 2026-12-18 · FAC-441 · round 3
+**Found:** a decoy copy of the function inside a multi-line double-quoted Metadata string, with the real key written as `Properties: # deployed`, passed template.test.mjs and cfn-lint while the deployed FunctionCode was changed (AC-6).
+**Root cause:** the test still found keys with exact-line regexes instead of reading the YAML, so any construct those regexes misread (a trailing comment, text inside a multi-line scalar) could point it at the wrong block; each round patched one such construct.
+**Fix:** template.test.mjs now reads the whole template with a strict reader for the YAML subset the template uses and rejects everything else (multi-line quoted or plain values, anchors, aliases, merge and duplicate keys, tabs, stray indents, odd line breaks); it self-checks both decoys, and 4,500 random edits cross-checked against cfn-lint's decoder found none that pass with changed code.
+
+## 2026-12-18 · FAC-441 · round 2
+**Found:** an exact copy of www-redirect.js in a `FunctionCode: |` block under WwwRedirectFunction's Metadata let template.test.mjs pass while the deployed Properties.FunctionCode was changed (AC-6).
+**Root cause:** the test took the first `FunctionCode: |` line in the file instead of the one at Resources > WwwRedirectFunction > Properties, so it checked whatever block came first.
+**Fix:** template.test.mjs now walks Resources > WwwRedirectFunction > Properties > FunctionCode by indentation, requires each key exactly once there, rejects any Properties key that is not a plain known property, and self-checks that a Metadata decoy cannot hide a changed real block.
+
+## 2026-12-18 · FAC-441 · round 1
+**Found:** a non-breaking space in place of the 8th indent space of the FunctionCode block's first line passed template.test.mjs and cfn-lint, though the YAML-parsed code no longer equalled www-redirect.js (AC-6).
+**Root cause:** the test measured indentation with JavaScript's \s (tabs, U+00A0, U+3000 included) and cut the smallest indent from every line, while YAML counts only plain spaces and takes a literal block's indent from its first non-blank line.
+**Fix:** template.test.mjs counts only U+0020 as indent, takes the indent from the first non-blank line and ends the block at the first less-indented line, as YAML does; a sweep of 3,824 one-character edits to the block now all fail.
 ## 2026-12-18 · FAC-472 · round 1
 **Found:** the Worker did not start in the Workers runtime (wrangler dev: "Incorrect type for map entry 'INCREMENT_SQL'"), so it answered no request although the node tests and the dry run passed.
 **Root cause:** src/index.mjs exported the SQL strings READ_SQL and INCREMENT_SQL; workerd treats every named export of the main module as an entrypoint and rejects non-function values, and neither node:test nor the dry run executes the module in workerd.
