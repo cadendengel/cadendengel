@@ -40,6 +40,13 @@ Resources:
           - Content-Type
           - Accept
 
+  # Logs expire after 14 days so they never pile up into a storage cost
+  CounterProxyLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/cadendengel-counter-proxy-logs
+      RetentionInDays: 14
+
   CounterProxyFunction:
     Type: AWS::Serverless::Function
     Properties:
