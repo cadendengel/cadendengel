@@ -3,7 +3,7 @@
 Caden Dengel's portfolio site at [cadendengel.com](https://cadendengel.com): a React + Vite single page served from S3 behind CloudFront, with a small Cloudflare Worker visit counter.
 
 - [client/](client/): the site. See [client/README.md](client/README.md) for local development.
-- [infrastructure/](infrastructure/): the counter Worker (`counter-worker/`, with its switch-over runbook) that CloudFront routes `/api/counter/*` to, and the earlier counter proxy SAM template and Lambda (`counter-proxy/`) it replaces.
+- [infrastructure/](infrastructure/): the counter Worker (`counter-worker/`, with its switch-over runbook) that CloudFront routes `/api/counter/*` to, and the deploy role's IAM policy files (`github-actions/`).
 - [FACTORY.md](FACTORY.md): directions for builders.
 - [QA.md](QA.md): testing guide.
 
