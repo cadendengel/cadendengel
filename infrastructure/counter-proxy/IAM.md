@@ -9,7 +9,7 @@ them automatically: a person with admin rights in account 271995868497 applies t
 | --- | --- | --- |
 | `github-actions-iam-policy.json` | What the deploy can do: run the `cadendengel-counter-proxy` stack, upload to S3, invalidate CloudFront. IAM and Lambda rights reach only the counter proxy's own function and `cadendengel-counter-proxy-*` roles, and every role write must set the boundary below. | Role `TrustPolicy_cadendengel`, its permissions policy |
 | `github-actions-trust-policy.json` | Who may assume the role: only GitHub Actions runs on `main` of `cadendengel/cadendengel`. | Role `TrustPolicy_cadendengel`, its trust policy (Trust relationships tab) |
-| `counter-proxy-permissions-boundary.json` | The most the counter proxy function's role can ever do: write its own logs and read/write the `cadendengel-portfolio-counters` table. | Customer managed policy `cadendengel-counter-proxy-boundary` |
+| `counter-proxy-permissions-boundary.json` | The most the counter proxy function's role can ever do: write its own logs (both log groups, `/aws/lambda/cadendengel-counter-proxy` and `/aws/lambda/cadendengel-counter-proxy-logs`) and read/write the `cadendengel-portfolio-counters` table. Re-apply this file to `cadendengel-counter-proxy-boundary` (as its default version) before any release that changes it. | Customer managed policy `cadendengel-counter-proxy-boundary` |
 
 `template.yaml` sets `PermissionsBoundary` on `CounterProxyFunction`, so the SAM-generated role
 (`cadendengel-counter-proxy-CounterProxyFunctionRole-<suffix>`) carries the boundary.
