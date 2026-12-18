@@ -39,3 +39,10 @@ Each change can be undone on its own.
 - **Function:** CloudFront console, the distribution, *Behaviors*, edit the default `(*)` behavior, clear the *Viewer request* function association, save and wait for *Deployed*. `www.cadendengel.com` then serves the site again as it did before. Afterwards the function can be deleted under *Functions* (it must have no association first).
 - **Error responses:** CloudFront console, distribution `EEFOQLPBESWP`, tab *Error pages*, select the `403` and `404` entries and choose *Delete*. Missing keys then reach visitors as S3's own error again. An edge may keep serving a cached error page for up to the 10 second TTL.
 - **Code:** revert the pull request that added this folder. That removes the files and the CI step only; it changes nothing in AWS.
+
+## Later changes
+
+After the import, a change to `infrastructure/cloudfront/` that is merged to `main` deploys by itself: the `deploy-cloudfront` job in `.github/workflows/deploy.yml` runs after the site deploy and updates stack `cadendengel-cloudfront` with `template.yaml`. It passes no parameter values, so every parameter keeps the value the stack already has.
+
+- **Changing a parameter value** (for example `ManageSiteSettings`) is still a person's stack update, as in the runbook above. The job never changes a parameter.
+- **Before the import** the stack does not exist, and the job only shows a warning that the import has not been run. It never creates the stack.
