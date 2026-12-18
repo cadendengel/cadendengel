@@ -1,18 +1,53 @@
 # GitHub Actions deploy role: what to apply in AWS
 
-The site deploy (`.github/workflows/deploy.yml`, job `deploy`) assumes role
+The GitHub Actions deploy (`.github/workflows/deploy.yml`, jobs `deploy` and `deploy-cloudfront`) assumes role
 `arn:aws:iam::271995868497:role/TrustPolicy_cadendengel`. The files below are the source of truth
 for that role. Nothing applies them automatically: a person with admin rights in account
 271995868497 applies them in the AWS console.
 
 | File | What it is for | AWS object it maps to |
 | --- | --- | --- |
-| `github-actions-iam-policy.json` | What the deploy can do: sync the `cadendengel` website bucket (list, get, put, delete and abort multipart uploads) and create invalidations on distribution `EEFOQLPBESWP`. Nothing else. | Role `TrustPolicy_cadendengel`, its permissions policy |
+| `github-actions-iam-policy.json` | What the deploy can do: sync the `cadendengel` website bucket (list, get, put, delete and abort multipart uploads) and create invalidations on distribution `EEFOQLPBESWP`. It also updates the imported `cadendengel-cloudfront` stack (the job checks it exists first and never creates it in practice), with CloudFront writes scoped to distribution `EEFOQLPBESWP`, the `cadendengel-www-to-apex` function and response headers policies (`response-headers-policy/*`, because a policy's id is assigned when it is created). See *CloudFront stack rights* below. | Role `TrustPolicy_cadendengel`, its permissions policy |
 | `github-actions-trust-policy.json` | Who may assume the role: only GitHub Actions runs on `main` of `cadendengel/cadendengel`. | Role `TrustPolicy_cadendengel`, its trust policy (Trust relationships tab) |
 
 The visit counter is not deployed by any workflow: it is the Cloudflare Worker in
 `infrastructure/counter-worker/`, which a person deploys with wrangler. The role needs no rights
 for it.
+
+## CloudFront stack rights (`deploy-cloudfront`)
+
+The job runs `aws cloudformation describe-stacks` and then, only if the stack exists,
+`aws cloudformation deploy` on stack `cadendengel-cloudfront`. Four statements cover it:
+
+- `CloudFormationForCloudFrontStack`: nine CloudFormation actions on `stack/cadendengel-cloudfront/*`
+  and on `changeSet/*/*` (the deploy creates and executes a change set).
+- `CloudFrontDistributionUpdateViaCloudFormation`, `CloudFrontWwwFunctionViaCloudFormation` and
+  `CloudFrontResponseHeadersPoliciesViaCloudFormation`: the CloudFront actions CloudFormation itself calls
+  with the role's credentials. They are taken from the `handlers.<operation>.permissions` lists of the
+  CloudFormation resource schemas (the public `CloudformationSchema.zip` for us-east-2, files
+  `aws-cloudfront-distribution.json`, `aws-cloudfront-function.json` and
+  `aws-cloudfront-responseheaderspolicy.json`, read 2026-12-18):
+
+| Resource type and handler | Handler permissions | Granted on |
+| --- | --- | --- |
+| `AWS::CloudFront::Distribution` update | `GetDistribution`, `GetDistributionConfig`, `UpdateDistribution`, `UpdateDistributionWithStagingConfig`, `ListTagsForResource`, `TagResource`, `UntagResource` (also `GetConnectionGroup`, `CreateConnectionGroup`, `GetVpcOrigin`: left out, see below) | `distribution/EEFOQLPBESWP` |
+| `AWS::CloudFront::Function` create | `CreateFunction`, `PublishFunction`, `DescribeFunction`, `TagResource` | `function/cadendengel-www-to-apex` |
+| `AWS::CloudFront::Function` update | `UpdateFunction`, `PublishFunction`, `DescribeFunction`, `TagResource`, `UntagResource` | `function/cadendengel-www-to-apex` |
+| `AWS::CloudFront::Function` delete | `DeleteFunction`, `DescribeFunction` | `function/cadendengel-www-to-apex` |
+| `AWS::CloudFront::ResponseHeadersPolicy` create | `CreateResponseHeadersPolicy` | `response-headers-policy/*` |
+| `AWS::CloudFront::ResponseHeadersPolicy` update | `UpdateResponseHeadersPolicy`, `GetResponseHeadersPolicy` | `response-headers-policy/*` |
+| `AWS::CloudFront::ResponseHeadersPolicy` delete | `DeleteResponseHeadersPolicy`, `GetResponseHeadersPolicy` | `response-headers-policy/*` |
+
+`GetConnectionGroup`, `CreateConnectionGroup` and `GetVpcOrigin` are left out on purpose: they act on
+the connection-group and vpcorigin resource types, not on the distribution, and
+`infrastructure/cloudfront/template.yaml` uses neither. The distribution is never created or deleted by
+the job, so only its update handler is covered.
+
+**Apply before the release.** Replace the role's permissions policy in AWS with
+`github-actions-iam-policy.json` **before** the release that carries the `deploy-cloudfront` job reaches
+`main`. Otherwise the job fails with AccessDenied on `cloudformation:DescribeStacks` for
+`cadendengel-cloudfront`. The `deploy` job is not affected either way. If it happens, replace the policy
+and re-run the workflow.
 
 ## Notes
 
@@ -74,8 +109,8 @@ do each step's check before the next.
 
 6. **(f) Replace the permissions policy of role `TrustPolicy_cadendengel`** with
    `github-actions-iam-policy.json` from this folder. Leave its trust policy as it is.
-   Check: the role's permissions policy JSON shows only the statements `WebsiteBucket` and
-   `CloudFrontInvalidation`.
+   Check: the role's permissions policy JSON shows only the statements `WebsiteBucket`,
+   `CloudFrontInvalidation` and the four CloudFront stack statements (see *CloudFront stack rights*).
 
 7. **(g) Remove the unused API Gateway origin from distribution `EEFOQLPBESWP`.** In the CloudFront
    console (CloudFront is global), open the distribution. On Behaviors, first confirm that

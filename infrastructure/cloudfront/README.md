@@ -309,3 +309,10 @@ Each step can be undone on its own, newest first.
 
 The leftover cleanup comes only after the Check passes, so a rollback never has to bring the hand-made
 function or policy back.
+
+## Later changes
+
+After the import, a change to `infrastructure/cloudfront/` that is merged to `main` deploys by itself: the `deploy-cloudfront` job in `.github/workflows/deploy.yml` runs after the site deploy and updates stack `cadendengel-cloudfront` with `template.yaml`. It passes no parameter values, so every parameter keeps the value the stack already has.
+
+- **Changing a parameter value** (for example `ManageSiteSettings`) is still a person's stack update, as in the runbook above. The job never changes a parameter.
+- **Before the import** the stack does not exist, and the job only shows a warning that the import has not been run. It never creates the stack.
