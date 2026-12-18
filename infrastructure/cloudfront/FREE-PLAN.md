@@ -222,3 +222,27 @@ Run these after step 3, with the distribution **Deployed**:
    minutes, apex and www) is green.
 
 If any check fails, roll back with the matching part below.
+
+## Rollback
+
+Each part can be undone on its own. Undo only the part that failed.
+
+### Remove the rate rule only
+
+WAF & Shield console, Web ACLs, Global (CloudFront), the web ACL attached to `EEFOQLPBESWP`,
+*Rules*: select `counter-rate-limit` and delete it. Nothing else changes: the distribution stays
+on the Free plan with its web ACL, and `/api/counter/*` is limited only by the HTTP API's throttle
+again.
+
+### Leave the Free plan
+
+CloudFront console, `EEFOQLPBESWP`, its pricing plan: cancel the Free plan. A Free plan cancels at
+once and the distribution returns to pay-as-you-go. Wait for **Deployed**. After that, the web ACL
+may be disassociated from the distribution (and deleted, if nothing else uses it), but it does not
+have to be. Origins, DNS and the certificate were never changed, so there is nothing else to
+restore.
+
+### Revert the code
+
+Revert the pull request that added this file and `counter-rate-limit-rule.json`. That removes the
+two files only; it changes nothing in AWS.
