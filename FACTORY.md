@@ -1,9 +1,9 @@
 # Directions for the factory's builders
 
 Caden Dengel's portfolio site: a React (Vite) single page in `client/`, served from S3 behind
-CloudFront at cadendengel.com, plus a small AWS Lambda counter proxy (`infrastructure/counter-proxy/`,
-deployed with SAM). Every merge to `main` deploys both (GitHub Actions "Deploy Vite site to S3",
-the `deploy` and `deploy-counter-proxy` jobs).
+CloudFront at cadendengel.com, plus a small Cloudflare Worker visit counter (`infrastructure/counter-worker/`)
+that a person deploys with wrangler. Every merge to `main` deploys the site (GitHub Actions "Deploy Vite
+site to S3", the `deploy` job); no workflow deploys the Worker.
 
 ## Build and test
 
@@ -17,7 +17,8 @@ the `deploy` and `deploy-counter-proxy` jobs).
 - Run it locally: `npm run dev -- --port <port> --strictPort` (under the factory, `FACTORY_PORT`),
   or `npm run build` and `npm run preview -- --port <port>` to see the production build.
 - CI (the `test` job in `.github/workflows/ci.yml`) runs lint, build and `npm test` on every pull
-  request, plus the counter proxy's `node --check` and node tests and the CloudFront www-redirect test.
+  request, plus the CloudFront www-redirect and free-plan-check tests and the counter Worker's node tests
+  (`npm test` in `infrastructure/counter-worker/`).
 
 ## Pre-push checks
 
@@ -36,5 +37,6 @@ the `deploy` and `deploy-counter-proxy` jobs).
 ## High-risk areas (a person reviews these)
 
 - `.github/workflows/deploy.yml`: production deploys, the AWS role, the CloudFront invalidation.
-- `infrastructure/`: the Lambda, its IAM policy and template.
+- `infrastructure/`: the counter Worker, the deploy role's IAM policy files (`infrastructure/github-actions/`)
+  and the CloudFront runbooks.
 - Never commit secrets or AWS credentials.

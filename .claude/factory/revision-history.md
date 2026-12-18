@@ -1,5 +1,10 @@
 # Revision history
 
+## 2026-12-18 · FAC-474 · round 0
+**Found:** pre-handoff saw local card-474 at origin/dev (544523d) with none of the card's changes (AC-1 to AC-7).
+**Root cause:** the card's five commits were pushed to origin/card-474 (7659ce2), but the worktree's local branch had been recreated at origin/dev, so the check read an empty diff.
+**Fix:** fast-forwarded local card-474 to origin/card-474 and re-ran the checks: grep, policy Sids, trust policy blob, workflow validation, worker and redirect tests, lint, build and npm test all pass.
+
 ## 2026-12-18 · FAC-441 · round 3
 **Found:** a decoy copy of the function inside a multi-line double-quoted Metadata string, with the real key written as `Properties: # deployed`, passed template.test.mjs and cfn-lint while the deployed FunctionCode was changed (AC-6).
 **Root cause:** the test still found keys with exact-line regexes instead of reading the YAML, so any construct those regexes misread (a trailing comment, text inside a multi-line scalar) could point it at the wrong block; each round patched one such construct.

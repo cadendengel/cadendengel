@@ -1,5 +1,5 @@
 // Cloudflare Worker that serves the site's visit counters from a D1 table, with the same API as the
-// Lambda in infrastructure/counter-proxy/index.mjs.
+// earlier AWS Lambda counter proxy.
 import { READ_SQL, INCREMENT_SQL } from './sql.mjs';
 
 const DEFAULT_ALLOWED_ORIGIN = 'https://cadendengel.com';

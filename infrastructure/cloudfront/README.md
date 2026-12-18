@@ -276,7 +276,7 @@ there is no window without them. Use the list you made before the settings step;
 
 ## Custom error responses apply to every behavior
 
-CloudFront custom error responses are distribution-wide, so they also cover `/api/counter/*`. When the counter Lambda answers 404 with its `Unknown counter` JSON, the visitor's browser receives the `/404.html` page with status 404 instead. `client/src/App.jsx` already treats any non-OK counter response (`response.ok` is false) as a failed request, so the page behaves as before; only the body of the error differs. A 403 from the origin is changed the same way.
+CloudFront custom error responses are distribution-wide, so they also cover `/api/counter/*`. When the counter Worker (`infrastructure/counter-worker/`) answers 404 with its `{"error":"Unknown counter"}` JSON, the visitor's browser receives the `/404.html` page with status 404 instead. `client/src/App.jsx` already treats any non-OK counter response (`response.ok` is false) as a failed request, so the page behaves as before; only the body of the error differs. A 403 from the origin is changed the same way.
 
 ## Rollback
 
