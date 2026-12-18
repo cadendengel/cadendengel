@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks one URL: the final answer must be 200 and the body must pass the named check:
 #   title   (default) the body holds the site's title tag
-#   counter the body is a JSON object whose "value" is an unquoted non-negative integer
+#   counter the body is exactly the JSON object {"value":N} with N an unquoted non-negative integer
 # Usage: check-site.sh <url> [title|counter]   (RETRY_DELAY=<seconds> overrides the 60 s retry wait, for local testing)
 set -euo pipefail
 
@@ -43,14 +43,15 @@ if [ "$status" != "200" ]; then
 fi
 
 if [ "$check" = "counter" ]; then
-  # Plain bash and tr only, so it also runs in Git Bash. The counter proxy answers {"value":N}.
-  body="$(tr -d '\r\n' < "$tmpfile")"
-  value_re='^[[:space:]]*\{(.*,)?[[:space:]]*"value"[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*(,.*)?\}[[:space:]]*$'
+  # Plain bash only, so it also runs in Git Bash. The counter proxy answers exactly {"value":N}, so
+  # the whole body must be that one object (whitespace allowed): extra or duplicate keys fail.
+  body="$(cat "$tmpfile")"
+  value_re='^[[:space:]]*\{[[:space:]]*"value"[[:space:]]*:[[:space:]]*(0|[1-9][0-9]*)[[:space:]]*\}[[:space:]]*$'
   if ! [[ "$body" =~ $value_re ]]; then
     echo "FAIL $url answered 200 but the body is not JSON with a numeric value: ${body:0:200}" >&2
     exit 1
   fi
-  echo "OK $url 200 value=${BASH_REMATCH[2]}"
+  echo "OK $url 200 value=${BASH_REMATCH[1]}"
   exit 0
 fi
 
