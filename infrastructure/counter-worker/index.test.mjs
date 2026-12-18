@@ -1,7 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import worker, { parseCounterRoute, READ_SQL, INCREMENT_SQL } from './src/index.mjs';
+import worker, { parseCounterRoute } from './src/index.mjs';
+import { READ_SQL, INCREMENT_SQL } from './src/sql.mjs';
 
 const PAGE_LOADS = 'cadendengel-portfolio#website-page-loads';
 const UNIQUE_SESSIONS = 'cadendengel-portfolio#website-unique-sessions';

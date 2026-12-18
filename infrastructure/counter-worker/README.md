@@ -4,7 +4,9 @@ A Cloudflare Worker that serves the site's two visit counters from a D1 table. I
 API as the Lambda in `infrastructure/counter-proxy/` (API Gateway + DynamoDB) and is meant to replace
 it. Nothing routes to it yet: the AWS stack keeps serving until CloudFront is switched over.
 
-It has no runtime dependencies: `src/index.mjs` is the whole Worker.
+It has no runtime dependencies: `src/index.mjs` is the Worker and `src/sql.mjs` holds its two SQL
+statements. The main module exports only functions and the default handler, because the Workers
+runtime treats every named export as an entrypoint and refuses to start on any other value.
 
 ## API
 

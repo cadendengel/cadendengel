@@ -1,5 +1,7 @@
 // Cloudflare Worker that serves the site's visit counters from a D1 table, with the same API as the
 // Lambda in infrastructure/counter-proxy/index.mjs.
+import { READ_SQL, INCREMENT_SQL } from './sql.mjs';
+
 const DEFAULT_ALLOWED_ORIGIN = 'https://cadendengel.com';
 const API_PREFIX = '/api/counter';
 // Only these counters may be read or incremented, so the table can't be filled with arbitrary keys
@@ -7,11 +9,6 @@ const ALLOWED_COUNTERS = new Set([
   'cadendengel-portfolio#website-page-loads',
   'cadendengel-portfolio#website-unique-sessions',
 ]);
-
-export const READ_SQL = 'SELECT value FROM counters WHERE id = ?';
-// One statement, so concurrent increments can't lose a count
-export const INCREMENT_SQL =
-  'INSERT INTO counters (id, value, updated_at) VALUES (?, 1, ?) ON CONFLICT(id) DO UPDATE SET value = value + 1, updated_at = excluded.updated_at RETURNING value';
 
 const buildCorsHeaders = (env) => {
   const allowedOrigin = env?.ALLOWED_ORIGIN || DEFAULT_ALLOWED_ORIGIN;
