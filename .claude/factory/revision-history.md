@@ -1,5 +1,10 @@
 # Revision history
 
+## 2026-12-18 · FAC-472 · round 0
+**Found:** the card-472 branch was identical to origin/dev: no infrastructure/counter-worker/ files and no CI step had been committed, so no criterion could be checked.
+**Root cause:** the build's work was left uncommitted outside this worktree's branch, so the handoff saw only dev's head.
+**Fix:** the Worker, schema, wrangler.toml, package.json, tests, README and the ci.yml step are committed on card-472 (58a6f6e..37526ea); 31 node tests, the wrangler dry run and the client lint, build and tests pass.
+
 ## 2026-12-17 · FAC-254 · round 1
 **Found:** check-site.sh failed a 403, 404 or 501 on the first request instead of retrying it (a 403 then 200 ended in FAIL), contrary to AC-5 and the README.
 **Root cause:** curl's --retry-all-errors only retries what curl counts as an error; without --fail an HTTP 4xx/5xx is a success to curl, so only its built-in transient codes were retried.
