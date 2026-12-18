@@ -64,7 +64,7 @@ infrastructure/counter-proxy/package.json has no runtime dependencies on purpose
 
 ## Factory PRs target dev and are squash-merged there; main only moves on a release, so or...
 
-Factory PRs target dev and are squash-merged there; main only moves on a release, so origin/main and any local main can lag origin/dev (card branches are cut from dev). Judge a card's own change with `git diff origin/dev...HEAD`, the merge-base with origin/dev, or the card's own commit (`git diff SHA~1 SHA`), never `git diff main` or `git diff origin/main`: they list earlier cards' files (for example infrastructure/counter-proxy/package*.json), so judge 'no package change' criteria on the card's own commit and the client/ package files.
+Factory PRs target dev and are squash-merged there; main only moves on a release, so origin/main and any local main can lag origin/dev (card branches are cut from dev). Judge a card's own change with `git diff origin/dev...HEAD`, the merge-base with origin/dev, or the card's own commit (`git diff SHA~1 SHA`), never `git diff main` or `git diff origin/main`: they list earlier cards' files (for example infrastructure/counter-proxy/package*.json), so judge 'no package change' criteria on the card's own commit and the client/ package files. To check that one file (for example client/src/App.jsx) is untouched, run `git log <merge-base>..HEAD -- client/src/App.jsx`.
 
 *2026-12-18, merged from FAC-197, FAC-198, FAC-202, FAC-196 by FAC-329.*
 
@@ -79,12 +79,6 @@ deploy.yml changes cannot be run from the factory; @action-validator/cli (npx, r
 SAM isn't installed on the QA host, but `pip install aws-sam-cli` into a venv in the run folder and running `sam build -t infrastructure/counter-proxy/template.yaml --build-dir <run folder>` from a git-archive copy shows exactly what the Lambda bundle ships, with no AWS access. In Git Bash, prefix `git show origin/dev:<path>` with MSYS_NO_PATHCONV=1 or the path gets mangled.
 
 *2026-12-17, from FAC-197, approved in the Inbox.*
-
-## Check that App.jsx is untouched with 'git log <merge-base with origin/dev>..HEAD -- cli...
-
-Check that App.jsx is untouched with 'git log <merge-base with origin/dev>..HEAD -- client/src/App.jsx', not 'git diff main'.
-
-*2026-12-18, merged from FAC-198 by FAC-329.*
 
 ## Line numbers quoted on cards for client/src/index.css and App.css can be a few lines of...
 
