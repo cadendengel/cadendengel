@@ -18,6 +18,7 @@ jobs:
     outputs:
       site: ${{ steps.filter.outputs.site }}
       counter_proxy: ${{ steps.filter.outputs.counter_proxy }}
+      cloudfront: ${{ steps.filter.outputs.cloudfront }}
 
     steps:
       - name: Checkout
@@ -35,6 +36,9 @@ jobs:
               - '.github/workflows/deploy.yml'
             counter_proxy:
               - 'infrastructure/counter-proxy/**'
+              - '.github/workflows/deploy.yml'
+            cloudfront:
+              - 'infrastructure/cloudfront/**'
               - '.github/workflows/deploy.yml'
 
   deploy:
@@ -151,4 +155,40 @@ jobs:
             --parameter-overrides AllowedOrigin=https://cadendengel.com \
             --region us-east-2 \
             --no-confirm-changeset \
+            --no-fail-on-empty-changeset
+
+  # Updates the imported CloudFront stack with infrastructure/cloudfront/template.yaml. It never
+  # creates the stack: before the import in infrastructure/cloudfront/README.md it only warns.
+  # No --parameter-overrides, so every parameter keeps the value the stack already has.
+  deploy-cloudfront:
+    needs: [changes, deploy]
+    # Runs after the site deploy (success or skipped), so a new CSP never goes out before the files
+    # it allows. !cancelled() stops the implicit success() from skipping it when deploy is skipped.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.deploy.result != 'failure' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.cloudfront == 'true') }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: arn:aws:iam::271995868497:role/TrustPolicy_cadendengel
+          aws-region: us-east-2
+
+      - name: Check the CloudFront stack exists
+        id: stack
+        run: bash .github/scripts/cloudfront-stack-exists.sh
+
+      - name: Deploy CloudFront stack
+        if: steps.stack.outputs.exists == 'true'
+        run: |
+          aws cloudformation deploy \
+            --template-file infrastructure/cloudfront/template.yaml \
+            --stack-name cadendengel-cloudfront \
+            --region us-east-2 \
             --no-fail-on-empty-changeset
