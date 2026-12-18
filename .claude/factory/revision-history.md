@@ -1,5 +1,10 @@
 # Revision history
 
+## 2026-12-18 · FAC-441 · round 2
+**Found:** an exact copy of www-redirect.js in a `FunctionCode: |` block under WwwRedirectFunction's Metadata let template.test.mjs pass while the deployed Properties.FunctionCode was changed (AC-6).
+**Root cause:** the test took the first `FunctionCode: |` line in the file instead of the one at Resources > WwwRedirectFunction > Properties, so it checked whatever block came first.
+**Fix:** template.test.mjs now walks Resources > WwwRedirectFunction > Properties > FunctionCode by indentation, requires each key exactly once there, rejects any Properties key that is not a plain known property, and self-checks that a Metadata decoy cannot hide a changed real block.
+
 ## 2026-12-18 · FAC-441 · round 1
 **Found:** a non-breaking space in place of the 8th indent space of the FunctionCode block's first line passed template.test.mjs and cfn-lint, though the YAML-parsed code no longer equalled www-redirect.js (AC-6).
 **Root cause:** the test measured indentation with JavaScript's \s (tabs, U+00A0, U+3000 included) and cut the smallest indent from every line, while YAML counts only plain spaces and takes a literal block's indent from its first non-blank line.
