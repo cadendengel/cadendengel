@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# Checks one URL: the final answer must be 200 and the body must hold the site's title tag.
-# Usage: check-site.sh <url>   (RETRY_DELAY=<seconds> overrides the 60 s retry wait, for local testing)
+# Checks one URL: the final answer must be 200, then the body is checked by mode.
+#   title (default): the body must hold the site's title tag.
+#   counter: the body must be a JSON object whose "value" is a non-negative integer (the read-only visit counter).
+# Usage: check-site.sh <url> [title|counter]   (RETRY_DELAY=<seconds> overrides the 60 s retry wait, for local testing)
 set -euo pipefail
 
 # Must match the title tag in client/index.html (raw HTML, entity encoded).
 EXPECTED_TITLE='<title>Caden Dengel - Software Engineer &amp; QA</title>'
 
-if [ "$#" -ne 1 ]; then
-  echo "Usage: $0 <url>" >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+  echo "Usage: $0 <url> [title|counter]" >&2
   exit 2
 fi
 url="$1"
+mode="${2:-title}"
+if [ "$mode" != "title" ] && [ "$mode" != "counter" ]; then
+  echo "Usage: $0 <url> [title|counter]" >&2
+  exit 2
+fi
 
 tmpfile="$(mktemp)"
 trap 'rm -f "$tmpfile"' EXIT
@@ -30,6 +37,23 @@ fi
 if [ "$status" != "200" ]; then
   echo "FAIL $url answered $status, expected 200" >&2
   exit 1
+fi
+
+if [ "$mode" = "counter" ]; then
+  # The counter proxy answers exactly {"value":N} (JSON.stringify of one Number), so the whole body must
+  # be that one object: a single "value" key holding an unquoted non-negative integer, with only
+  # whitespace between the tokens. Anything else (other or duplicate keys, nested objects, leading
+  # zeros, text that is not JSON) fails. Plain bash only, so this also runs in Git Bash.
+  body="$(cat "$tmpfile")"
+  ws='[[:space:]]*'
+  pattern="^$ws\\{$ws\"value\"$ws:$ws(0|[1-9][0-9]*)$ws\\}$ws\$"
+  if [[ ! "$body" =~ $pattern ]]; then
+    echo "FAIL $url answered 200 but the body is not a JSON object with a numeric value: ${body:0:100}" >&2
+    exit 1
+  fi
+  value="${BASH_REMATCH[1]}"
+  echo "OK $url 200 value=$value"
+  exit 0
 fi
 
 if ! grep -qF "$EXPECTED_TITLE" "$tmpfile"; then
