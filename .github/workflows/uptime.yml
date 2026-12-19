@@ -1,4 +1,6 @@
 # Requests the live site every 10 minutes and fails when it does not answer 200 with the site's title.
+# It also reads the visit counter's read-only website-page-loads endpoint (never /up, so nothing is
+# incremented) and fails unless it answers 200 with a numeric value.
 # A failed scheduled run emails the repo owner (GitHub's default notification).
 name: Uptime
 
@@ -21,7 +23,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        url: [https://cadendengel.com/, https://www.cadendengel.com/]
+        include:
+          - url: https://cadendengel.com/
+            check: title
+          - url: https://www.cadendengel.com/
+            check: title
+          - url: https://cadendengel.com/api/counter/v1/cadendengel-portfolio/website-page-loads/
+            check: counter
     steps:
       - uses: actions/checkout@v5
-      - run: bash .github/scripts/check-site.sh "${{ matrix.url }}"
+      - run: bash .github/scripts/check-site.sh "${{ matrix.url }}" "${{ matrix.check }}"
