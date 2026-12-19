@@ -3,7 +3,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 
 // Answers /api/counter locally with {"value":0} on the dev and preview servers,
-// so no page load calls a third-party counter. Production uses CloudFront + Lambda.
+// so no page load calls a third-party counter. Production uses CloudFront + the Cloudflare Worker.
 function counterStub() {
   const middleware = (req, res, next) => {
     const path = (req.url ?? '').split('?')[0]
