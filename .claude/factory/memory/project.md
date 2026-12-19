@@ -199,3 +199,9 @@ On Windows, stopping the background `npm run preview` task leaves the vite node 
 To check CloudFormation handler permissions offline, read cfn-lint's bundled schemas at C:/Users/caden/AppData/Local/Programs/Python/Python313/Lib/site-packages/cfnlint/data/schemas (providers/us-east-2.json maps each type to resources/<hash>.json, then handlers.<op>.permissions); the autoqa host guard blocks schema.cloudformation.*.amazonaws.com. Also: in Git Bash, put stub dirs on PATH as /c/... paths, since C:/... breaks PATH splitting.
 
 *2026-12-18, from FAC-443, approved in the Inbox.*
+
+## Since FAC-474 (0835e28, 2026-12-18) infrastructure/counter-proxy/ no longer exists on d...
+
+Since FAC-474 (0835e28, 2026-12-18) infrastructure/counter-proxy/ no longer exists on dev: the counter is a Cloudflare Worker in infrastructure/counter-worker/. Any card targeting the Lambda's template, boundary or IAM.md is superseded, and infrastructure/sam-artifacts/ (FAC-470) is now unused.
+
+*2026-12-19, from FAC-471, approved in the Inbox.*
