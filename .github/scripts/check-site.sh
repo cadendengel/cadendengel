@@ -45,8 +45,15 @@ fi
 if [ "$check" = "counter" ]; then
   # Plain bash only, so it also runs in Git Bash. The counter proxy answers exactly {"value":N}, so
   # the whole body must be that one object (whitespace allowed): extra or duplicate keys fail.
+  # Bash drops NUL bytes when it reads a file into a variable, so a body holding any NUL fails first.
+  if [ "$(tr -d '\000' < "$tmpfile" | wc -c)" -ne "$(wc -c < "$tmpfile")" ]; then
+    echo "FAIL $url answered 200 but the body holds NUL bytes, so it is not JSON" >&2
+    exit 1
+  fi
   body="$(cat "$tmpfile")"
-  value_re='^[[:space:]]*\{[[:space:]]*"value"[[:space:]]*:[[:space:]]*(0|[1-9][0-9]*)[[:space:]]*\}[[:space:]]*$'
+  # JSON allows only space, tab, LF and CR between tokens ([[:space:]] would also let \f and \v through).
+  ws=$'[ \t\r\n]*'
+  value_re="^$ws\{$ws\"value\"$ws:$ws(0|[1-9][0-9]*)$ws\}$ws\$"
   if ! [[ "$body" =~ $value_re ]]; then
     echo "FAIL $url answered 200 but the body is not JSON with a numeric value: ${body:0:200}" >&2
     exit 1
