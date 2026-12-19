@@ -1,4 +1,4 @@
-// Serves client/dist on 127.0.0.1 with the security headers from template.yaml, so QA can check
+// Serves client/dist on 127.0.0.1 with the security headers from ../cloudfront/template.yaml, so QA can check
 // the exact CSP that ships without touching AWS.
 //   node infrastructure/security-headers/serve-with-headers.mjs --port $FACTORY_PORT
 // Node 22 built-ins only. Run `npm run build` in client first.
@@ -8,7 +8,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const templatePath = fileURLToPath(new URL('./template.yaml', import.meta.url));
+const templatePath = fileURLToPath(new URL('../cloudfront/template.yaml', import.meta.url));
 const distRoot = resolve(fileURLToPath(new URL('../../client/dist/', import.meta.url)));
 
 function fail(message) {
@@ -123,7 +123,7 @@ const server = createServer(async (req, res) => {
     return send(res, 400, 'text/plain; charset=utf-8', Buffer.from('Bad Request\n'));
   }
 
-  // The live /api/counter/* behavior goes to the Lambda; locally it is absent, so the page shows its fallback.
+  // The live /api/counter/* behavior goes to the counter Worker; locally it is absent, so the page shows its fallback.
   if (pathname === '/api' || pathname.startsWith('/api/')) {
     return send(res, 404, 'application/json; charset=utf-8', Buffer.from('{"message":"Not Found"}\n'));
   }

@@ -17,13 +17,13 @@ jobs:
       contents: read
     outputs:
       site: ${{ steps.filter.outputs.site }}
-      counter_proxy: ${{ steps.filter.outputs.counter_proxy }}
+      cloudfront: ${{ steps.filter.outputs.cloudfront }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
-      # A manual run deploys both jobs, so the filter only runs on push.
+      # A manual run deploys the site, so the filter only runs on push.
       - name: Detect changed paths
         id: filter
         if: github.event_name == 'push'
@@ -33,8 +33,8 @@ jobs:
             site:
               - 'client/**'
               - '.github/workflows/deploy.yml'
-            counter_proxy:
-              - 'infrastructure/counter-proxy/**'
+            cloudfront:
+              - 'infrastructure/cloudfront/**'
               - '.github/workflows/deploy.yml'
 
   deploy:
@@ -100,9 +100,14 @@ jobs:
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id EEFOQLPBESWP --paths "/*"
 
-  deploy-counter-proxy:
-    needs: changes
-    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.counter_proxy == 'true'
+  # Updates the imported CloudFront stack with infrastructure/cloudfront/template.yaml. It never
+  # creates the stack: before the import in infrastructure/cloudfront/README.md it only warns.
+  # No --parameter-overrides, so every parameter keeps the value the stack already has.
+  deploy-cloudfront:
+    needs: [changes, deploy]
+    # Runs after the site deploy (success or skipped), so a new CSP never goes out before the files
+    # it allows. !cancelled() stops the implicit success() from skipping it when deploy is skipped.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.deploy.result != 'failure' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.cloudfront == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -112,43 +117,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: Setup SAM
-        uses: aws-actions/setup-sam@v2
-
-      - name: Check counter proxy syntax
-        run: node --check infrastructure/counter-proxy/index.mjs
-
-      - name: Install counter proxy dependencies
-        run: npm ci
-        working-directory: infrastructure/counter-proxy
-
-      - name: Test counter proxy
-        run: npm test
-        working-directory: infrastructure/counter-proxy
-
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: arn:aws:iam::271995868497:role/TrustPolicy_cadendengel
           aws-region: us-east-2
 
-      - name: Build counter proxy
-        run: sam build -t infrastructure/counter-proxy/template.yaml
+      - name: Check the CloudFront stack exists
+        id: stack
+        run: bash .github/scripts/cloudfront-stack-exists.sh
 
-      - name: Deploy counter proxy stack
+      - name: Deploy CloudFront stack
+        if: steps.stack.outputs.exists == 'true'
         run: |
-          sam deploy \
-            --template-file .aws-sam/build/template.yaml \
-            --stack-name cadendengel-counter-proxy \
-            --s3-bucket cadendengel-sam-artifacts \
-            --s3-prefix counter-proxy \
-            --capabilities CAPABILITY_IAM \
-            --parameter-overrides AllowedOrigin=https://cadendengel.com \
+          aws cloudformation deploy \
+            --template-file infrastructure/cloudfront/template.yaml \
+            --stack-name cadendengel-cloudfront \
             --region us-east-2 \
-            --no-confirm-changeset \
             --no-fail-on-empty-changeset

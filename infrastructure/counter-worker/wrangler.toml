@@ -1,0 +1,13 @@
+name = "cadendengel-counter"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGIN = "https://cadendengel.com"
+
+[[d1_databases]]
+binding = "COUNTERS"
+database_name = "cadendengel-counters"
+# A person fills this in with the id wrangler d1 create prints, during the switch-over
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
