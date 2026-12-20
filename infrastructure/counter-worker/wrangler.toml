@@ -9,5 +9,5 @@ ALLOWED_ORIGIN = "https://cadendengel.com"
 [[d1_databases]]
 binding = "COUNTERS"
 database_name = "cadendengel-counters"
-# A person fills this in with the id wrangler d1 create prints, during the switch-over
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+# The D1 database created during the switch-over (an identifier, not a secret)
+database_id = "e496a9f0-20ad-4164-bd38-57aa3384c211"
