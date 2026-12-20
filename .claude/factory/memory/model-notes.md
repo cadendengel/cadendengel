@@ -97,3 +97,9 @@ document.fonts.check('700 16px Inter') returns true even when no Inter font face
 In cadendengel QA runs, the host guard blocks any Bash command whose text contains the site's production domain, including matrix.py set-many evidence strings; describe the origin header value indirectly (e.g. 'the wrangler.toml ALLOWED_ORIGIN var') instead of writing the URL.
 
 *2026-12-18, from FAC-472, approved in the Inbox.*
+
+## When a later dev change deletes the files a card edits, QA can't fix that by sending re...
+
+When a later dev change deletes the files a card edits, QA can't fix that by sending revisions; the card's scope is in question. Record a client-decision BLOCKED gap and leave the verdict unrecorded so the PM can close or supersede the card.
+
+*2026-12-20, from FAC-471, approved in the Inbox.*
