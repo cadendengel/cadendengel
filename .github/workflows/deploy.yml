@@ -83,10 +83,9 @@ jobs:
       - name: Deploy hashed build assets to S3
         run: aws s3 sync dist/assets s3://cadendengel/assets --cache-control "public,max-age=31536000,immutable"
 
-      # --delete removes files that are no longer in the build. The sam-artifacts/ exclude keeps
-      # --delete from removing SAM artifacts while they still live in this bucket.
+      # --delete removes files that are no longer in the build.
       - name: Deploy other static files to S3
-        run: aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "sam-artifacts/*" --cache-control "public,max-age=3600"
+        run: aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --cache-control "public,max-age=3600"
 
       - name: Deploy index.html with no-cache headers
         run: aws s3 cp dist/index.html s3://cadendengel/index.html --cache-control "no-cache,no-store,must-revalidate" --content-type "text/html; charset=utf-8"
