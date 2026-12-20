@@ -277,3 +277,27 @@ Playwright MCP here may only write screenshots under the checkout (allowed roots
 Playwright MCP here may only write screenshots under the checkout; it creates .playwright-mcp/ (gitignored) in the repo root. Save shots by relative name, move them to the run folder, delete .playwright-mcp/. After init --force, set env_build again: the verdict refuses without it. Stop the preview by its own PID, never taskkill all node.exe.
 
 *2026-12-18, from FAC-467, approved in the Inbox.*
+
+## Bash shell checks that read an HTTP body with body=$(cat file) silently drop NUL bytes,...
+
+Bash shell checks that read an HTTP body with body=$(cat file) silently drop NUL bytes, and [[:space:]] also matches \f and \v; when validating JSON with a bash regex, first reject NULs (compare wc -c with tr -d '\000' | wc -c) and use ws=$'[ \t\r\n]*' for whitespace.
+
+*2026-12-20, from FAC-434, approved in the Inbox.*
+
+## Symptom: the QA deputy's standing-rule answer ('accept BLOCKED as owed after merge') re...
+
+Symptom: the QA deputy's standing-rule answer ('accept BLOCKED as owed after merge') repeats on a card whose BLOCKED criterion must hold before the merge (FAC-393 AC-4, an S3 prefix check ahead of a --delete deploy), so the frame loops without moving. Cause: the rule treats every production-coded BLOCKED row as post-merge. Fix: leave the verdict unrecorded and ask the person for their own words; the deputy rule should skip rows whose criterion says 'before merge'.
+
+*2026-12-20, from FAC-393, approved in the Inbox.*
+
+## Driving a local stub from a node harness on Windows: non-ASCII characters in a command-...
+
+Driving a local stub from a node harness on Windows: non-ASCII characters in a command-line argument to curl (execFileSync) are best-fit mapped to the ANSI codepage (U+3000 becomes a space), which gives false passes. Set bodies from bash with JSON \u escapes, or pass them as a file, and confirm the bytes with od.
+
+*2026-12-20, from FAC-434, approved in the Inbox.*
+
+## The Playwright MCP may save screenshots only inside the QA checkout, and it creates .pl...
+
+The Playwright MCP may save screenshots only inside the QA checkout, and it creates .playwright-mcp/ there. Shoot with a bare filename, then move the file and the .playwright-mcp logs into the qa-runs folder and check git status --ignored, or the checkout is dirty. It also blocks file:// URLs, so serve local HTML with python -m http.server on a free FACTORY_PORT+n.
+
+*2026-12-20, from FAC-393, approved in the Inbox.*
