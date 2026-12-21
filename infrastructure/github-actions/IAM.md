@@ -8,7 +8,7 @@ for that role. Nothing applies them automatically: a person with admin rights in
 | File | What it is for | AWS object it maps to |
 | --- | --- | --- |
 | `github-actions-iam-policy.json` | What the deploy can do: sync the `cadendengel` website bucket (list, get, put, delete and abort multipart uploads) and create invalidations on distribution `EEFOQLPBESWP`. It also updates the imported `cadendengel-cloudfront` stack (the job checks it exists first and never creates it in practice), with CloudFront writes scoped to distribution `EEFOQLPBESWP`, the `cadendengel-www-to-apex` function and response headers policies (`response-headers-policy/*`, because a policy's id is assigned when it is created). See *CloudFront stack rights* below. | Role `TrustPolicy_cadendengel`, its permissions policy |
-| `github-actions-trust-policy.json` | Who may assume the role: only GitHub Actions runs on `main` of this repo, under its name today (`cadendengel/cadendengel`) or its new one (`cadendengel/cadendengel.com`). It lists four subjects for the rename: see *Rename to cadendengel.com*. | Role `TrustPolicy_cadendengel`, its trust policy (Trust relationships tab) |
+| `github-actions-trust-policy.json` | Who may assume the role: only GitHub Actions runs on `main` of this repo. The subject carries GitHub's owner and repo ids, the format GitHub uses for this repo since 2026-12-21. | Role `TrustPolicy_cadendengel`, its trust policy (Trust relationships tab) |
 
 The visit counter is not deployed by any workflow: it is the Cloudflare Worker in
 `infrastructure/counter-worker/`, which a person deploys with wrangler. The role needs no rights
@@ -53,7 +53,8 @@ and re-run the workflow.
 
 - The trust policy admits only `refs/heads/main`: a `workflow_dispatch` run from any other branch
   can no longer assume the role. If a GitHub environment is ever added to the deploy job, the token's
-  `sub` claim becomes `repo:cadendengel/cadendengel:environment:<name>` and the trust policy must be
+  `sub` claim becomes
+  `repo:cadendengel@133811430/cadendengel@1096075510:environment:<name>` and the trust policy must be
   changed to match first.
 - If a deploy fails with an AccessDenied on an S3 or CloudFront action, widen the role's permissions
   policy in AWS (keeping the resource scope to the `cadendengel` bucket and `EEFOQLPBESWP`), then
@@ -127,76 +128,3 @@ do each step's check before the next.
 After (b) the Lambda path is gone, so the Worker Rollback in `infrastructure/counter-worker/README.md`
 no longer applies and the Worker is the only source of truth. Before (b), undoing this is just
 reverting the pull request that removed the counter proxy code.
-
-## Rename to cadendengel.com
-
-The repo `cadendengel/cadendengel` is to be renamed to `cadendengel/cadendengel.com`, which frees
-the old name for a profile repo. AWS admits a run only if the `sub` claim of its token is exactly one
-of the subjects in the trust policy, so the policy has to accept the new name before the rename.
-GitHub also moves a repo renamed after July 15, 2026 to an immutable subject that carries the owner
-id (`133811430`) and the repo id (`1096075510`)
-([GitHub's OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)).
-
-| Subject in `github-actions-trust-policy.json` | What it is for |
-| --- | --- |
-| `repo:cadendengel/cadendengel:ref:refs/heads/main` | Today's name. |
-| `repo:cadendengel/cadendengel.com:ref:refs/heads/main` | The new name in the old format. |
-| `repo:cadendengel@133811430/cadendengel.com@1096075510:ref:refs/heads/main` | The new name in GitHub's immutable format. |
-| `repo:cadendengel@133811430/cadendengel@1096075510:ref:refs/heads/main` | The subject after a rename back (rollback): the old name in the immutable format. |
-
-A person does these steps; the factory never runs them. Do them in order and do each step's check
-before the next.
-
-1. **Apply the four-subject policy to role `TrustPolicy_cadendengel`.** In the IAM console, open the
-   role, Trust relationships, Edit trust policy, and paste `github-actions-trust-policy.json` from
-   this folder.
-   Check: the tab shows the four subjects above, and a run of `deploy.yml` on `main` (Actions,
-   "Deploy Vite site to S3", Run workflow) is green, so today's name still works.
-
-2. **Rename the repo** to `cadendengel.com` (the repo's Settings, General, Repository name).
-   Check: `gh api repos/cadendengel/cadendengel.com --jq .full_name` prints
-   `cadendengel/cadendengel.com`.
-
-3. **Read the subject GitHub now uses.** Run
-   `gh api repos/cadendengel/cadendengel.com/actions/oidc/customization/sub` and note
-   `sub_claim_prefix`. Expect `repo:cadendengel@133811430/cadendengel.com@1096075510`.
-   Check: `sub_claim_prefix` followed by `:ref:refs/heads/main` is one of the subjects in the role's
-   trust policy. If it is not, stop and add it to the policy, or roll back.
-
-4. **Run `deploy.yml` and `uptime.yml` on `main`** (Actions, Run workflow on each).
-   Check: both runs are green; in the deploy run, the `deploy` and `deploy-cloudfront` jobs both get
-   past **Configure AWS credentials**.
-
-5. **Point every clone's `origin` at the new name**, on every machine that has one:
-   `git remote set-url origin https://github.com/cadendengel/cadendengel.com.git` (for an SSH
-   remote, use the SSH address of the new name).
-   Check: in each clone, `git remote -v` shows `cadendengel.com` and `git fetch origin` succeeds.
-
-6. **Narrow the policy to the new subject.** Make `sub` in `github-actions-trust-policy.json` the
-   one string from step 3 (`sub_claim_prefix` followed by `:ref:refs/heads/main`), apply it to the
-   role as in step 1, and commit the file, the table row at the top and the `sub` example under
-   *Notes* to match.
-   Check: the Trust relationships tab shows only that subject, and another run of `deploy.yml` on
-   `main` is green.
-
-7. **Only then create the profile repo** `cadendengel/cadendengel`. This ends GitHub's redirect from
-   the old name, so any link or clone still using it then reaches the profile repo. Before creating
-   it, confirm that the live site's "this site" link already points at the new name.
-   Check: the old name opens the new profile repo, and the "this site" link on the live site still
-   opens the site's code.
-
-### Rollback of the rename
-
-Do this only **before the profile repo exists**, while the old name is still free.
-
-1. If step 6 was done, first apply the four-subject policy from git history again, as in step 1.
-   Check: the Trust relationships tab shows the four subjects.
-2. Rename the repo back to `cadendengel`. The rename back is also a rename after July 15, 2026, so
-   the subject that makes the deploy work is now
-   `repo:cadendengel@133811430/cadendengel@1096075510:ref:refs/heads/main`, not today's. The
-   four-subject policy already covers it.
-   Check: `gh api repos/cadendengel/cadendengel/actions/oidc/customization/sub` shows a
-   `sub_claim_prefix` that, followed by `:ref:refs/heads/main`, is in the role's trust policy.
-3. Re-run the deploy (`deploy.yml`, Run workflow on `main`), and point any clone changed in step 5
-   back at the old name.
-   Check: the run is green, and `git fetch origin` succeeds in each clone.
