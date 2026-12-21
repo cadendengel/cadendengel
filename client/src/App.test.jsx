@@ -121,3 +121,13 @@ describe('visit tracking', () => {
     expect(urls(fetchMock).some((url) => url.includes('website-page-loads/up'))).toBe(false)
   })
 })
+
+describe('how I work', () => {
+  it('links "this site" to the portfolio repo under its new name', async () => {
+    stubFetch(counterValues)
+    render(<App />)
+
+    const link = await screen.findByRole('link', { name: /this site/i })
+    expect(link.getAttribute('href')).toBe('https://github.com/cadendengel/cadendengel.com')
+  })
+})

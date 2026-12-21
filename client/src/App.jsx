@@ -97,7 +97,7 @@ const thenNow = {
     { text: 'Build tools and plugins that help agents do real work' },
     { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },
-    { text: 'Automate deploys with CI/CD, serverless, and infrastructure as code', link: { label: 'this site', href: 'https://github.com/cadendengel/cadendengel' } },
+    { text: 'Automate deploys with CI/CD, serverless, and infrastructure as code', link: { label: 'this site', href: 'https://github.com/cadendengel/cadendengel.com' } },
     { text: '*And much more!' },
   ],
 };

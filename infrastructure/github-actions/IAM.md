@@ -8,7 +8,7 @@ for that role. Nothing applies them automatically: a person with admin rights in
 | File | What it is for | AWS object it maps to |
 | --- | --- | --- |
 | `github-actions-iam-policy.json` | What the deploy can do: sync the `cadendengel` website bucket (list, get, put, delete and abort multipart uploads) and create invalidations on distribution `EEFOQLPBESWP`. It also updates the imported `cadendengel-cloudfront` stack (the job checks it exists first and never creates it in practice), with CloudFront writes scoped to distribution `EEFOQLPBESWP`, the `cadendengel-www-to-apex` function and response headers policies (`response-headers-policy/*`, because a policy's id is assigned when it is created). See *CloudFront stack rights* below. | Role `TrustPolicy_cadendengel`, its permissions policy |
-| `github-actions-trust-policy.json` | Who may assume the role: only GitHub Actions runs on `main` of this repo, under its name today (`cadendengel/cadendengel`) or its new one (`cadendengel/cadendengel.com`). It lists four subjects for the rename: see *Rename to cadendengel.com*. | Role `TrustPolicy_cadendengel`, its trust policy (Trust relationships tab) |
+| `github-actions-trust-policy.json` | Who may assume the role: only GitHub Actions runs on `main` of this repo, `cadendengel/cadendengel.com`. It lists one subject, in GitHub's immutable format (owner and repo ids included). | Role `TrustPolicy_cadendengel`, its trust policy (Trust relationships tab) |
 
 The visit counter is not deployed by any workflow: it is the Cloudflare Worker in
 `infrastructure/counter-worker/`, which a person deploys with wrangler. The role needs no rights
@@ -53,7 +53,7 @@ and re-run the workflow.
 
 - The trust policy admits only `refs/heads/main`: a `workflow_dispatch` run from any other branch
   can no longer assume the role. If a GitHub environment is ever added to the deploy job, the token's
-  `sub` claim becomes `repo:cadendengel/cadendengel:environment:<name>` and the trust policy must be
+  `sub` claim becomes `repo:cadendengel@133811430/cadendengel.com@1096075510:environment:<name>` and the trust policy must be
   changed to match first.
 - If a deploy fails with an AccessDenied on an S3 or CloudFront action, widen the role's permissions
   policy in AWS (keeping the resource scope to the `cadendengel` bucket and `EEFOQLPBESWP`), then
@@ -130,16 +130,20 @@ reverting the pull request that removed the counter proxy code.
 
 ## Rename to cadendengel.com
 
-The repo `cadendengel/cadendengel` is to be renamed to `cadendengel/cadendengel.com`, which frees
+**Status: steps 1 to 5 were done on 2026-12-21**, and the policy file now holds the one subject of step 6.
+Apply it to the role after the release that carries it, then do step 7. The text below is kept as the
+record and for the rollback.
+
+The repo `cadendengel/cadendengel` was to be renamed to `cadendengel/cadendengel.com`, which frees
 the old name for a profile repo. AWS admits a run only if the `sub` claim of its token is exactly one
 of the subjects in the trust policy, so the policy has to accept the new name before the rename.
 GitHub also moves a repo renamed after July 15, 2026 to an immutable subject that carries the owner
 id (`133811430`) and the repo id (`1096075510`)
 ([GitHub's OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)).
 
-| Subject in `github-actions-trust-policy.json` | What it is for |
+| Subject during the rename (the four-subject policy in git history) | What it is for |
 | --- | --- |
-| `repo:cadendengel/cadendengel:ref:refs/heads/main` | Today's name. |
+| `repo:cadendengel/cadendengel:ref:refs/heads/main` | The name before the rename. |
 | `repo:cadendengel/cadendengel.com:ref:refs/heads/main` | The new name in the old format. |
 | `repo:cadendengel@133811430/cadendengel.com@1096075510:ref:refs/heads/main` | The new name in GitHub's immutable format. |
 | `repo:cadendengel@133811430/cadendengel@1096075510:ref:refs/heads/main` | The subject after a rename back (rollback): the old name in the immutable format. |
