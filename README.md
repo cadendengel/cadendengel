@@ -2,7 +2,7 @@
 
 **[cadendengel.com](https://cadendengel.com)**
 
-I build full-stack web apps, the infrastructure that runs them, and the software factory that ships them. I also do QA, so I test my own work the way a user would try to break it.
+I build full-stack web apps, the infrastructure that runs them, and the software factory that ships them. I also do QA work and QA automation.
 
 ## My software factory
 
