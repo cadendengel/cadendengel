@@ -11,7 +11,12 @@
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:cadendengel/cadendengel:ref:refs/heads/main"
+          "token.actions.githubusercontent.com:sub": [
+            "repo:cadendengel/cadendengel:ref:refs/heads/main",
+            "repo:cadendengel/cadendengel.com:ref:refs/heads/main",
+            "repo:cadendengel@133811430/cadendengel.com@1096075510:ref:refs/heads/main",
+            "repo:cadendengel@133811430/cadendengel@1096075510:ref:refs/heads/main"
+          ]
         }
       }
     }
