@@ -4,6 +4,51 @@ import './App.css'
 
 const projects = [
   {
+    id: 'meal-prep-pantry',
+    featured: true,
+    title: 'Meal Prep Pantry',
+    summary: 'A meal builder that tracks macros and cost using real grocery store product data.',
+    tech: ['React', 'Vite', 'Node.js', 'Vercel Serverless', 'MongoDB Atlas', 'Tesseract.js', 'JWT', 'Vitest', 'Playwright'],
+    keyFeatures: ['Save an ingredient once, reuse it in any meal', 'Scan a nutrition label or look up a barcode', 'Macros per meal and per serving', 'Tracks what each meal costs', 'Shopping list grouped by store'],
+    challenge: 'Nutrition labels come in a lot of layouts, and OCR text comes out messy. Getting the right numbers out of all of them took a lot of parser work.',
+    demoLink: 'https://meal-prep-pantry.vercel.app/',
+    repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
+    image: '/img/meal-prep-pantry-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 446
+  },
+  {
+    id: 'caughtondash',
+    featured: true,
+    title: 'CaughtOnDash',
+    summary: 'A dashcam upload and feed app with comments, likes and AI video analysis.',
+    tech: ['Django', 'React', 'Vite', 'PostgreSQL (Supabase)', 'Clerk'],
+    keyFeatures: ['Upload clips as public, unlisted or private', 'Comments, replies and likes', 'Search by title, description or tag', 'AI tags what it sees, like cars, trucks and traffic lights', 'Analysis status updates live on the page'],
+    challenge: "The video analysis doesn't run on the web server. A desktop worker on my own PC picks up approved videos, analyzes them and sends the results back. If it stops halfway, the site has to notice so the video can be queued again.",
+    repoLink: 'https://github.com/cadendengel/CaughtOnDash'
+  },
+  {
+    id: 'factory',
+    featured: true,
+    title: 'Software Factory',
+    summary: "My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over 400 merged pull requests across 7 projects since Dec 12, 2026. The code is private, but I'm happy to walk through it.",
+    tech: ['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'],
+    keyFeatures: ['Turns each request into small tasks with clear acceptance criteria', 'Builder agents write the change and open the pull request', 'Separate tester agents check every criterion, then try to break it', 'Asks me before anything risky', 'Daily release, with the deploy watched afterwards'],
+    challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge."
+  },
+  {
+    id: 'pricewatch',
+    featured: true,
+    title: 'PriceWatch',
+    summary: 'A personal AI agent that checks PC part prices every hour during the day and keeps a live dashboard of the best ones.',
+    tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts'],
+    keyFeatures: ['Quick check every hour, full sweep once a day', 'Checks Slickdeals and eBay, plus retailers on the daily sweep', 'Throws out broken and bid-only listings', 'Live dashboard'],
+    challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the dashboard only shows stuff worth buying.",
+    image: '/img/pricewatch-preview.jpg',
+    imageWidth: 960,
+    imageHeight: 310
+  },
+  {
     id: 'fibersync',
     featured: true,
     title: 'FiberSync',
@@ -19,20 +64,6 @@ const projects = [
     imageHeight: 477
   },
   {
-    id: 'meal-prep-pantry',
-    featured: true,
-    title: 'Meal Prep Pantry',
-    summary: 'A meal builder that tracks macros and cost using real grocery store product data.',
-    tech: ['React', 'Vite', 'Node.js', 'Vercel Serverless', 'MongoDB Atlas', 'Tesseract.js', 'JWT', 'Vitest', 'Playwright'],
-    keyFeatures: ['Save an ingredient once, reuse it in any meal', 'Scan a nutrition label or look up a barcode', 'Macros per meal and per serving', 'Tracks what each meal costs', 'Shopping list grouped by store'],
-    challenge: 'Nutrition labels come in a lot of layouts, and OCR text comes out messy. Getting the right numbers out of all of them took a lot of parser work.',
-    demoLink: 'https://meal-prep-pantry.vercel.app/',
-    repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
-    image: '/img/meal-prep-pantry-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 446
-  },
-  {
     id: 'visionary',
     featured: true,
     title: 'Visionary',
@@ -45,18 +76,6 @@ const projects = [
     image: '/img/visionary-preview.jpg',
     imageWidth: 720,
     imageHeight: 812
-  },
-  {
-    id: 'pricewatch',
-    featured: true,
-    title: 'PriceWatch',
-    summary: 'A personal AI agent that checks PC part prices every hour during the day and keeps a live dashboard of the best ones.',
-    tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts'],
-    keyFeatures: ['Quick check every hour, full sweep once a day', 'Checks Slickdeals and eBay, plus retailers on the daily sweep', 'Throws out broken and bid-only listings', 'Live dashboard'],
-    challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the dashboard only shows stuff worth buying.",
-    image: '/img/pricewatch-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 310
   },
   {
     id: 'sonar',
@@ -94,6 +113,7 @@ const thenNow = {
   now: [
     { text: 'Have AI agents write the code, then review all of it' },
     { text: 'Handle QA for every client project at work, around 150 tickets per month', highlight: true },
+    { text: 'Run my own software factory, where AI agents have merged over 400 pull requests across 7 of my projects since Dec 12', projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
     { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },

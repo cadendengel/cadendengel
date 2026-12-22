@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import App from './App'
 
 const PAGE_LOADS = '/api/counter/v1/cadendengel-portfolio/website-page-loads/'
@@ -119,5 +119,106 @@ describe('visit tracking', () => {
     await screen.findByText(/^Last updated:/)
     expect(urls(fetchMock).some((url) => url.endsWith(PAGE_LOADS))).toBe(true)
     expect(urls(fetchMock).some((url) => url.includes('website-page-loads/up'))).toBe(false)
+  })
+})
+
+describe('projects', () => {
+  const texts = (root, selector) => [...root.querySelectorAll(selector)].map((el) => el.textContent)
+  const cardFor = (title) => screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
+  const openCard = (title) => {
+    fireEvent.click(screen.getByRole('button', { name: `View details for ${title}` }))
+    return screen.getByRole('dialog', { name: title })
+  }
+
+  beforeEach(() => {
+    stubFetch(counterValues)
+  })
+
+  it('shows the featured cards in order', () => {
+    render(<App />)
+
+    expect(texts(document, '#projects .project-title')).toEqual([
+      'Meal Prep Pantry',
+      'CaughtOnDash',
+      'Software Factory',
+      'PriceWatch',
+      'FiberSync',
+      'Visionary',
+      'Sonar',
+    ])
+  })
+
+  it('renders the CaughtOnDash card and opens its modal with only the GitHub link', () => {
+    render(<App />)
+    const summary = 'A dashcam upload and feed app with comments, likes and AI video analysis.'
+    const card = cardFor('CaughtOnDash')
+
+    expect(within(card).getByText(summary)).toBeTruthy()
+    expect(card.querySelector('img')).toBeNull()
+
+    const modal = openCard('CaughtOnDash')
+    expect(within(modal).getByText(summary)).toBeTruthy()
+    expect(texts(modal, '.tech-badge')).toEqual(['Django', 'React', 'Vite', 'PostgreSQL (Supabase)', 'Clerk'])
+    expect(texts(modal, '.project-features li')).toEqual([
+      'Upload clips as public, unlisted or private',
+      'Comments, replies and likes',
+      'Search by title, description or tag',
+      'AI tags what it sees, like cars, trucks and traffic lights',
+      'Analysis status updates live on the page',
+    ])
+    expect(within(modal).getByText("The video analysis doesn't run on the web server. A desktop worker on my own PC picks up approved videos, analyzes them and sends the results back. If it stops halfway, the site has to notice so the video can be queued again.")).toBeTruthy()
+    expect(within(modal).queryByText('My Part')).toBeNull()
+
+    const links = within(modal).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['GitHub →'])
+    expect(links[0].getAttribute('href')).toBe('https://github.com/cadendengel/CaughtOnDash')
+  })
+
+  it('renders the Software Factory card and opens its modal with no links', () => {
+    render(<App />)
+    const summary = "My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over 400 merged pull requests across 7 projects since Dec 12, 2026. The code is private, but I'm happy to walk through it."
+    const card = cardFor('Software Factory')
+
+    expect(within(card).getByText(summary)).toBeTruthy()
+    expect(card.querySelector('img')).toBeNull()
+
+    const modal = openCard('Software Factory')
+    expect(within(modal).getByText(summary)).toBeTruthy()
+    expect(texts(modal, '.tech-badge')).toEqual(['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'])
+    expect(texts(modal, '.project-features li')).toEqual([
+      'Turns each request into small tasks with clear acceptance criteria',
+      'Builder agents write the change and open the pull request',
+      'Separate tester agents check every criterion, then try to break it',
+      'Asks me before anything risky',
+      'Daily release, with the deploy watched afterwards',
+    ])
+    expect(within(modal).getByText("Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge.")).toBeTruthy()
+    expect(within(modal).queryByText('My Part')).toBeNull()
+    expect(within(modal).queryByText('Links')).toBeNull()
+    expect(modal.querySelectorAll('a')).toHaveLength(0)
+  })
+
+  it('links the factory line, directly after the highlighted item, to both new modals', () => {
+    render(<App />)
+    const item = document.querySelector('.then-now-highlight').nextElementSibling
+
+    expect(item.textContent).toBe('Run my own software factory, where AI agents have merged over 400 pull requests across 7 of my projects since Dec 12 → Software Factory, CaughtOnDash')
+    expect(item.classList.contains('then-now-highlight')).toBe(false)
+
+    for (const title of ['Software Factory', 'CaughtOnDash']) {
+      fireEvent.click(within(item).getByRole('link', { name: title }))
+      expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    }
+  })
+
+  it('counts the featured cards in the Portfolio Snapshot', async () => {
+    stubFetch(() => Promise.reject(new TypeError('Failed to fetch')))
+    render(<App />)
+
+    await screen.findByText('Portfolio Snapshot')
+    expect(screen.getByText('Projects', { selector: '.traffic-metric-label' }).nextElementSibling.textContent).toBe('7')
+    expect(document.querySelectorAll('#projects .project-card')).toHaveLength(7)
   })
 })
