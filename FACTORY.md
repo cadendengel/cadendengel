@@ -16,7 +16,9 @@ site to S3", the `deploy` job); no workflow deploys the Worker.
 - CI (the `test` job in `.github/workflows/ci.yml`) runs lint, build and `npm test` on every pull
   request, plus the CloudFront www-redirect and free-plan-check tests, the live check's test
   (`node .github/scripts/check-live.test.mjs`) and the counter Worker's node tests
-  (`npm test` in `infrastructure/counter-worker/`).
+  (`npm test` in `infrastructure/counter-worker/`). It ends with
+  `npm audit --omit=dev --audit-level=high` in `client/`, which fails the check when a package the site
+  ships has a high or critical known flaw.
 
 ## Pre-push checks
 
