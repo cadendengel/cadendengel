@@ -37,5 +37,12 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
+    // Node's own Web Storage global would replace jsdom's localStorage on Node 25+.
+    execArgv: ['--no-experimental-webstorage'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      reporter: ['text', 'text-summary'],
+    },
   },
 })

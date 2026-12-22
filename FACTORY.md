@@ -9,11 +9,8 @@ site to S3", the `deploy` job); no workflow deploys the Worker.
 
 - `cd client`, `npm ci`, then `npm run lint`, `npm run build` and `npm test`. The tests are Vitest
   with jsdom in `client/src/App.test.jsx` (`npm test` runs `vitest run`).
-- On Node 25 or later (Node 26 included) a plain `npm test` fails every test, because Node's built-in
-  Web Storage global replaces jsdom's `localStorage`. Run it with
-  `NODE_OPTIONS=--no-experimental-webstorage`: in bash
-  `NODE_OPTIONS=--no-experimental-webstorage npm test`, in PowerShell
-  `$env:NODE_OPTIONS='--no-experimental-webstorage'; npm test`. CI uses Node 22 and needs no flag.
+- `npm test` needs no flag on Node 22 or 26, and `npm run test:coverage` also reports the coverage of
+  `client/src`.
 - Run it locally: `npm run dev -- --port <port> --strictPort` (under the factory, `FACTORY_PORT`),
   or `npm run build` and `npm run preview -- --port <port>` to see the production build.
 - CI (the `test` job in `.github/workflows/ci.yml`) runs lint, build and `npm test` on every pull
