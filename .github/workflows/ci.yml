@@ -1,5 +1,6 @@
 # Checks every pull request: the site lints, builds and passes its tests, the CloudFront scripts pass
-# their tests, and the counter Worker passes its tests. The deploy (deploy.yml) runs only on main, after the merge.
+# their tests, the counter Worker passes its tests, and npm audit finds no high or critical flaw in the
+# packages the site ships. The deploy (deploy.yml) runs only on main, after the merge.
 name: CI
 
 on:
@@ -40,3 +41,7 @@ jobs:
           cfn-lint infrastructure/cloudfront/template.yaml
       - run: npm test
         working-directory: infrastructure/counter-worker
+      # Only packages that ship are checked (dev dependencies are left out). A new high or critical
+      # flaw turns CI red until the package is updated.
+      - name: Audit shipped packages
+        run: npm audit --omit=dev --audit-level=high
