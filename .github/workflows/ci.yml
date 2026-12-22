@@ -1,6 +1,7 @@
-# Checks every pull request: the site lints, builds and passes its tests, the CloudFront scripts pass
-# their tests, the counter Worker passes its tests, and npm audit finds no high or critical flaw in the
-# packages the site ships. The deploy (deploy.yml) runs only on main, after the merge.
+# Checks every pull request: the site lints, builds and passes its tests, the CloudFront scripts and
+# the live check pass their tests, the counter Worker passes its tests, and npm audit finds no high or
+# critical flaw in the packages the site ships. The deploy (deploy.yml) runs only on main, after the
+# merge.
 name: CI
 
 on:
@@ -31,6 +32,7 @@ jobs:
       - run: node ../infrastructure/cloudfront/www-redirect.test.mjs
       - run: node ../infrastructure/cloudfront/free-plan-check.test.mjs
       - run: node ../infrastructure/cloudfront/template.test.mjs
+      - run: node ../.github/scripts/check-live.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

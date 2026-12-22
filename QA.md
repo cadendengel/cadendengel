@@ -18,7 +18,7 @@ when you are done.
 
 ## Tests
 
-`npm run lint` and `npm run build` must pass.
+`npm run lint`, `npm run build` and `npm test` must pass.
 
 ## Never
 

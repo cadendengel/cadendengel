@@ -40,10 +40,10 @@ const projects = [
     id: 'pricewatch',
     featured: true,
     title: 'PriceWatch',
-    summary: 'A personal AI agent that checks PC part prices every hour during the day and keeps a live dashboard of the best ones.',
-    tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts'],
-    keyFeatures: ['Quick check every hour, full sweep once a day', 'Checks Slickdeals and eBay, plus retailers on the daily sweep', 'Throws out broken and bid-only listings', 'Live dashboard'],
-    challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the dashboard only shows stuff worth buying.",
+    summary: 'A personal AI agent that tracks PC part prices on eBay, Amazon and other stores, checks Facebook Marketplace when I ask, then uses Claude to summarize the deals and chart prices.',
+    tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts', 'Windows Task Scheduler', 'GitHub Actions'],
+    keyFeatures: ['Checks eBay and Slickdeals every hour during the day', 'Checks Amazon and other stores in a full sweep once a day', 'Checks Facebook Marketplace only when I ask, not automatically', 'Throws out broken, bid-only and out-of-stock listings', "Tracks what my old PC's parts are worth, about every 10 minutes", 'Dashboard with price charts and written reports'],
+    challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the charts only show listings I could actually buy when it checked.",
     image: '/img/pricewatch-preview.jpg',
     imageWidth: 960,
     imageHeight: 310
@@ -112,7 +112,7 @@ const thenNow = {
   ],
   now: [
     { text: 'Have AI agents write the code, then review all of it' },
-    { text: 'Handle QA for every client project at work, around 150 tickets per month', highlight: true },
+    { text: 'Handle QA for every client project at work, up to 274 tickets in a month with room for more', highlight: true },
     { text: 'Run my own software factory, where AI agents have merged over 400 pull requests across 7 of my projects since Dec 12', projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
     { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
@@ -473,7 +473,7 @@ function App() {
                 I build and test software with AI agents.
               </h2>
               <p className="lead">I build full-stack apps and the infrastructure that runs them. These days I build most of it with AI agents, and then I make sure it actually works.</p>
-              <p className="lead">At work I set up AI agents to help with QA testing. With them, I handle QA for all of our client projects, around 150 tickets per month. My estimated capacity is around 400 to 500 tickets per month.</p>
+              <p className="lead">At work I set up AI agents to help with QA testing. With them, I handle QA for all of our client projects: 973 tickets in six months, and up to 274 in a month. That was every ticket that came in, and I had room for more.</p>
               <div className="hero-meta">
                 <span className="location">DFW, Austin and San Antonio, TX</span>
               </div>
