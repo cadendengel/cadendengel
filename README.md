@@ -10,7 +10,7 @@ I designed and built a system that takes a request from an idea to a live releas
 
 - **Plan:** each request becomes a card on a Kanban board, with a spec and acceptance criteria.
 - **Build:** automated workers on any of my machines claim cards, write the changes and open pull requests.
-- **Test:** separate QA workers check every criterion, then tries to prove the change wrong.
+- **Test:** separate QA workers check every criterion, then try to prove the change wrong.
 - **Release:** changes that pass go live in a daily release, and the factory watches the deploy.
 
 This software factory is the coolest thing I've built.

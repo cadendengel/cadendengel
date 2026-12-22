@@ -111,7 +111,7 @@ const thenNow = {
     { text: 'Deployed by hand and debugged with print statements' },
   ],
   now: [
-    { text: 'Have AI agents write the code, then review all of it' },
+    { text: 'Have AI agents write the code, with AI and human review' },
     { text: 'Handle QA for every client project at work, up to 274 tickets in a month with room for more', highlight: true },
     { text: 'Run my own software factory, where AI agents have merged over 400 pull requests across 7 of my projects since Dec 12', projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
