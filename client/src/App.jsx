@@ -93,7 +93,7 @@ const thenNow = {
   ],
   now: [
     { text: 'Have AI agents write the code, then review all of it' },
-    { text: 'Built an AI QA tool and handle QA for our client projects: 973 tasks in six months', highlight: true },
+    { text: 'Handle QA for every client project at work, around 150 tickets per month', highlight: true },
     { text: 'Build tools and plugins that help agents do real work' },
     { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },
@@ -453,7 +453,7 @@ function App() {
                 I build and test software with AI agents.
               </h2>
               <p className="lead">I build full-stack apps and the infrastructure that runs them. These days I build most of it with AI agents, and then I make sure it actually works.</p>
-              <p className="lead">At work I built an AI QA assistant, and with it I took over QA for all of our projects. I&apos;ve QA&apos;d 973 tasks in six months, up to 274 in a month, and I give 93% of our client QA verdicts. On the automated side, it QA&apos;d about 2,300 internal tasks in 11 weeks with no one in the loop.</p>
+              <p className="lead">At work I set up AI agents to help with QA testing. With them, I handle QA for all of our client projects, around 150 tickets per month. My estimated capacity is around 400 to 500 tickets per month.</p>
               <div className="hero-meta">
                 <span className="location">DFW, Austin and San Antonio, TX</span>
               </div>
@@ -592,7 +592,7 @@ function App() {
               <h3>About Me</h3>
               <p>I graduated from Texas State University with a CS degree in December 2025. I started out as a full-stack developer, mostly React, Node.js, Python, and MongoDB, plus C++ and Java from school and side projects.</p>
               <p>Now I&apos;m a software engineer focused on QA, and I don&apos;t write much code by hand anymore. Since I work with AI agents, I&apos;m not tied to one stack. I can work in whatever framework or language a project uses.</p>
-              <p>I want to see how much I can hand off to agents, and I build whatever tools I need along the way. I&apos;ve also built my own software factory, where AI agents plan, build and test changes to my projects while I review them. If something turns out useful, I clean it up and share it.</p>
+              <p>I want to see how much I can hand off to agents, and I build whatever tools I need along the way. I&apos;ve also built my own software factory, where AI agents plan, build and test changes to my projects while I set the direction. If something turns out useful, I clean it up and share it.</p>
               <p>Outside of work, I like building PCs and messing with hardware. I built PriceWatch to find deals on parts for my current PC. I also like to play guitar, work out, read, and cook.</p>
             </div>
 
