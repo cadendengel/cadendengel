@@ -98,7 +98,6 @@ const thenNow = {
     { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },
     { text: 'Automate deploys with CI/CD, serverless, and infrastructure as code', link: { label: 'this site', href: 'https://github.com/cadendengel/cadendengel' } },
-    { text: '*And much more!' },
   ],
 };
 
@@ -431,7 +430,7 @@ function App() {
         <div className="container">
           <h1 className="brand">Caden Dengel</h1>
           <div className="controls">
-            <a className="resume-link" href="/img/Caden_Dengel_Resume.pdf" download="Caden_Dengel_Resume.pdf"><span className="resume-link-extra">Download </span>Resume</a>
+            <a className="resume-link" href="/img/Caden_Dengel_Resume.pdf" target="_blank" rel="noopener">Resume</a>
             <button 
               className="theme-toggle" 
               onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')}
@@ -456,7 +455,7 @@ function App() {
               <p className="lead">I build full-stack apps and the infrastructure that runs them. These days I build most of it with AI agents, and then I make sure it actually works.</p>
               <p className="lead">At work I set up AI agents to help with QA testing. With them, I handle QA for all of our client projects, around 150 tickets per month. My estimated capacity is around 400 to 500 tickets per month.</p>
               <div className="hero-meta">
-                <span className="location">San Antonio/Austin, TX Area</span>
+                <span className="location">DFW, Austin and San Antonio, TX</span>
               </div>
               <p>
                 <a className="primary-btn" href="#projects" onClick={handleViewWorkClick}>View My Work</a>
@@ -593,7 +592,7 @@ function App() {
               <h3>About Me</h3>
               <p>I graduated from Texas State University with a CS degree in December 2025. I started out as a full-stack developer, mostly React, Node.js, Python, and MongoDB, plus C++ and Java from school and side projects.</p>
               <p>Now I&apos;m a software engineer focused on QA, and I don&apos;t write much code by hand anymore. Since I work with AI agents, I&apos;m not tied to one stack. I can work in whatever framework or language a project uses.</p>
-              <p>I want to see how much I can hand off to agents, and I build whatever tools I need along the way. If something turns out useful, I clean it up and share it.</p>
+              <p>I want to see how much I can hand off to agents, and I build whatever tools I need along the way. I&apos;ve also built my own software factory, where AI agents plan, build and test changes to my projects while I set the direction. If something turns out useful, I clean it up and share it.</p>
               <p>Outside of work, I like building PCs and messing with hardware. I built PriceWatch to find deals on parts for my current PC. I also like to play guitar, work out, read, and cook.</p>
             </div>
 
@@ -669,7 +668,7 @@ function App() {
             </span>
           </div>
           <div className="footer-location">
-            San Antonio/Austin, TX Area
+            DFW, Austin and San Antonio, TX
           </div>
           <small>© {new Date().getFullYear()} Caden Dengel. All rights reserved.</small>
         </div>
