@@ -7,7 +7,7 @@ const projects = [
     id: 'fibersync',
     featured: true,
     title: 'FiberSync',
-    summary: 'A real-time chat app with channels and DMs. Built with two classmates.',
+    summary: 'A real-time chat app with channels and DMs. Built with two and a half classmates.',
     tech: ['React', 'Python', 'Flask', 'Socket.IO', 'MongoDB', 'Firebase Hosting', 'Render', 'Jest', 'Pytest'],
     keyFeatures: ['Messages show up for everyone in real time', 'Channels and DMs', 'Salted, hashed passwords', 'Tests on the frontend and backend'],
     challenge: 'We started with regular API calls and moved to WebSockets so updates showed up live. Keeping messages in order got tricky, and so did reconnecting after a dropped connection.',
