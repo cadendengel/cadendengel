@@ -61,6 +61,7 @@ client/
 The site is served from S3 behind CloudFront at cadendengel.com. Every merge to `main` runs the GitHub Actions workflow `.github/workflows/deploy.yml` ("Deploy Vite site to S3"):
 
 - The `deploy` job builds `client/`, syncs `dist/` to S3 and invalidates the CloudFront cache.
+- The last job, `check-live`, checks that the apex and www homepages answer with the site's title and turns the run red if they do not. To put the last good version back, follow the [rollback runbook](../infrastructure/ROLLBACK.md).
 - The counter Worker (`infrastructure/counter-worker/`) is not deployed by this workflow; a person deploys it with wrangler ([switch-over runbook](../infrastructure/counter-worker/README.md#switch-over)).
 
 ### Counter API Proxy Requirement
