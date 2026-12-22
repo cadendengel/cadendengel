@@ -111,3 +111,46 @@ describe('project pop-up', () => {
     expect(within(dialog).queryAllByRole('link')).toHaveLength(0)
   })
 })
+
+describe('theme switch', () => {
+  const pageTheme = () => document.documentElement.getAttribute('data-theme')
+  const themeButton = () => screen.getByRole('button', { name: /^Switch to (dark|light) mode$/ })
+
+  it.each([
+    { name: 'a saved dark choice on a light system', saved: 'dark', systemDark: false, expected: 'dark' },
+    { name: 'a saved light choice on a dark system', saved: 'light', systemDark: true, expected: 'light' },
+    { name: 'a dark system when nothing is saved', saved: null, systemDark: true, expected: 'dark' },
+    { name: 'a light system when nothing is saved', saved: null, systemDark: false, expected: 'light' },
+    { name: 'a dark system when the saved value is unknown', saved: 'purple', systemDark: true, expected: 'dark' },
+  ])('starts from $name and switches', ({ saved, systemDark, expected }) => {
+    if (saved) localStorage.setItem('theme', saved)
+    stubMatchMedia({ dark: systemDark })
+    const other = expected === 'dark' ? 'light' : 'dark'
+    render(<App />)
+
+    expect(pageTheme()).toBe(expected)
+    expect(themeButton().getAttribute('aria-label')).toBe(`Switch to ${other} mode`)
+
+    fireEvent.click(themeButton())
+    expect(pageTheme()).toBe(other)
+    expect(themeButton().getAttribute('aria-label')).toBe(`Switch to ${expected} mode`)
+    expect(themeButton().textContent).toBe(expected === 'dark' ? 'Dark Mode' : 'Light Mode')
+    expect(localStorage.getItem('theme')).toBe(other)
+  })
+
+  it('renders in the system theme and still switches when storage is blocked', () => {
+    const blocked = () => {
+      throw new DOMException('Storage is blocked', 'SecurityError')
+    }
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+    stubMatchMedia({ dark: true })
+    render(<App />)
+
+    expect(pageTheme()).toBe('dark')
+    fireEvent.click(themeButton())
+    expect(pageTheme()).toBe('light')
+    expect(getItem).toHaveBeenCalledWith('theme')
+    expect(setItem).toHaveBeenCalledWith('theme', 'light')
+  })
+})
