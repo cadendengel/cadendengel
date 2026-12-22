@@ -154,3 +154,91 @@ describe('theme switch', () => {
     expect(setItem).toHaveBeenCalledWith('theme', 'light')
   })
 })
+
+describe('links', () => {
+  const hrefOf = (name) => screen.getByRole('link', { name }).getAttribute('href')
+
+  // jsdom has no layout: put one element at a known place on a long page.
+  const placeAt = (element, top) => {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({ top, height: 0 })
+  }
+
+  it('point to LinkedIn, GitHub, email, the resume and the main content', () => {
+    render(<App />)
+
+    expect(hrefOf('LinkedIn')).toBe('https://linkedin.com/in/cadendengel')
+    expect(hrefOf('GitHub')).toBe('https://github.com/cadendengel')
+    expect(hrefOf('caden.d.dengel@gmail.com')).toBe('mailto:caden.d.dengel@gmail.com')
+    expect(hrefOf(/Resume/)).toBe('/img/Caden_Dengel_Resume.pdf')
+    expect(hrefOf('Skip to main content')).toBe('#main-content')
+    expect(document.getElementById('main-content')).toBeTruthy()
+  })
+
+  it('are safe when they open a new tab, in the page and in a pop-up', () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+    const newTabLinks = [...document.querySelectorAll('a[target="_blank"]')]
+
+    expect(newTabLinks.some((link) => dialog.contains(link))).toBe(true)
+    expect(newTabLinks.some((link) => !dialog.contains(link))).toBe(true)
+    for (const link of newTabLinks) {
+      expect(link.rel, link.href).toMatch(/\b(noreferrer|noopener)\b/)
+    }
+  })
+
+  it('match the project in its pop-up', () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+
+    expect(within(dialog).getByRole('link', { name: /Live Demo/ }).getAttribute('href')).toBe('https://fibersync-fd2e2.web.app/')
+    expect(within(dialog).getByRole('link', { name: /GitHub/ }).getAttribute('href')).toBe('https://github.com/cadendengel/FiberSync/')
+  })
+
+  it('open the project pop-up from How I Work', () => {
+    render(<App />)
+    const howIWork = screen.getByRole('heading', { name: 'How I Work' }).closest('section')
+
+    fireEvent.click(within(howIWork).getByRole('link', { name: 'FiberSync' }))
+    expect(screen.getByRole('dialog', { name: 'FiberSync' })).toBeTruthy()
+  })
+
+  it('scroll to the projects with View My Work', () => {
+    render(<App />)
+    placeAt(screen.getByRole('heading', { name: 'Projects' }), 600)
+
+    fireEvent.click(screen.getByRole('link', { name: 'View My Work' }))
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 600)
+  })
+
+  it('scroll to the contact section with Get In Touch, then point at the email', async () => {
+    render(<App />)
+    placeAt(document.getElementById('contact'), 900)
+    expect(screen.queryByText('Send me an email here!')).toBeNull()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Get In Touch' }))
+    expect(await screen.findByText('Send me an email here!')).toBeTruthy()
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 900)
+  })
+
+  it('scroll in steps when reduced motion is off', async () => {
+    stubMatchMedia({ reduce: false })
+    render(<App />)
+    placeAt(document.getElementById('contact'), 900)
+    // Each frame reports 400 ms more than the last, so the 1000 ms scroll lands in a few frames.
+    let frames = 0
+    vi.stubGlobal('requestAnimationFrame', (callback) => setTimeout(() => {
+      frames += 1
+      callback(performance.now() + frames * 400)
+    }, 0))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Get In Touch' }))
+    expect(await screen.findByText('Send me an email here!')).toBeTruthy()
+
+    const positions = window.scrollTo.mock.calls.map(([, y]) => y)
+    expect(positions.length).toBeGreaterThan(1)
+    expect(positions[0]).toBeGreaterThan(0)
+    expect(positions[0]).toBeLessThan(900)
+    expect(positions.at(-1)).toBe(900)
+  })
+})
