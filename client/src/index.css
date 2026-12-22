@@ -66,7 +66,6 @@ body{
 .theme-toggle{padding:.45rem .6rem;border-radius:6px;border:1px solid var(--muted);background:transparent;cursor:pointer;color:var(--text)}
 
 @media (max-width:480px){
-  .resume-link-extra{display:none}
   .brand,.resume-link,.theme-toggle{white-space:nowrap}
   .site-header .container{padding:.5rem var(--gutter);gap:.5rem}
   .brand{font-size:1rem}
