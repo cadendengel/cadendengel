@@ -14,7 +14,8 @@ site to S3", the `deploy` job); no workflow deploys the Worker.
 - Run it locally: `npm run dev -- --port <port> --strictPort` (under the factory, `FACTORY_PORT`),
   or `npm run build` and `npm run preview -- --port <port>` to see the production build.
 - CI (the `test` job in `.github/workflows/ci.yml`) runs lint, build and `npm test` on every pull
-  request, plus the CloudFront www-redirect and free-plan-check tests and the counter Worker's node tests
+  request, plus the CloudFront www-redirect and free-plan-check tests, the live check's test
+  (`node .github/scripts/check-live.test.mjs`) and the counter Worker's node tests
   (`npm test` in `infrastructure/counter-worker/`).
 
 ## Pre-push checks

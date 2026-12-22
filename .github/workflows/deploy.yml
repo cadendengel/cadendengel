@@ -134,3 +134,21 @@ jobs:
             --stack-name cadendengel-cloudfront \
             --region us-east-2 \
             --no-fail-on-empty-changeset
+
+  # Opens the live site after every deploy; a failure turns the run red (infrastructure/ROLLBACK.md).
+  # A separate job, not a last step of deploy: it must run after deploy-cloudfront too, and a failed
+  # step inside deploy would make deploy-cloudfront skip. Skipped when nothing was deployed.
+  check-live:
+    needs: [changes, deploy, deploy-cloudfront]
+    if: ${{ !cancelled() && (needs.deploy.result != 'skipped' || needs.deploy-cloudfront.result != 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Check the live site
+        run: bash .github/scripts/check-live.sh https://cadendengel.com/ https://www.cadendengel.com/

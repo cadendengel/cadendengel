@@ -1,5 +1,10 @@
 # Revision history
 
+## 2026-12-22 · FAC-649 · round 1
+**Found:** the rollback runbook's command for the good deploy's js (or css) name also listed files that deploy deleted, so the good and the bad name could both show (AC-6).
+**Root cause:** the command searched the whole run log for asset names, and the step that prunes old assets logs them in `delete:` lines; it had only been tried on a deploy that deleted nothing.
+**Fix:** infrastructure/ROLLBACK.md now takes only the lines that start with `dist/assets/` right after the timestamp, which only the Build step prints, and uses the same command for js and css; checked on real logs, including runs 50335890125 and 50048516810.
+
 ## 2026-12-18 · FAC-474 · round 0
 **Found:** pre-handoff saw local card-474 at origin/dev (544523d) with none of the card's changes (AC-1 to AC-7).
 **Root cause:** the card's five commits were pushed to origin/card-474 (7659ce2), but the worktree's local branch had been recreated at origin/dev, so the check read an empty diff.
