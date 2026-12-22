@@ -1,0 +1,244 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react'
+import App from './App'
+
+// jsdom has no matchMedia: answer the two queries the page asks.
+const stubMatchMedia = ({ dark = false, reduce = true } = {}) => {
+  const answers = {
+    '(prefers-color-scheme: dark)': dark,
+    '(prefers-reduced-motion: reduce)': reduce,
+  }
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: answers[query] ?? false, media: query })))
+}
+
+const resetState = () => {
+  localStorage.clear()
+  sessionStorage.clear()
+  delete window.__cadendengelPortfolioRawLoadCounted__
+  document.documentElement.removeAttribute('data-theme')
+}
+
+const openProject = (title) => {
+  const opener = screen.getByRole('button', { name: `View details for ${title}` })
+  opener.focus()
+  fireEvent.click(opener)
+  return { opener, dialog: screen.getByRole('dialog', { name: title }) }
+}
+
+beforeEach(() => {
+  resetState()
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: 1 }) })))
+  vi.stubGlobal('scrollTo', vi.fn())
+  stubMatchMedia()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  resetState()
+})
+
+describe('project pop-up', () => {
+  const closeButton = () => screen.getByRole('button', { name: 'Close details' })
+
+  it('opens from View details and shows the project', () => {
+    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    const { dialog } = openProject('FiberSync')
+    const texts = (selector) => [...dialog.querySelectorAll(selector)].map((el) => el.textContent)
+
+    expect(within(dialog).getByRole('heading', { name: 'FiberSync' })).toBeTruthy()
+    expect(within(dialog).getByText('A real-time chat app with channels and DMs. Built with two and a half classmates.')).toBeTruthy()
+    expect(texts('.tech-badge')).toEqual(['React', 'Python', 'Flask', 'Socket.IO', 'MongoDB', 'Firebase Hosting', 'Render', 'Jest', 'Pytest'])
+    expect(texts('.project-features li')).toEqual([
+      'Messages show up for everyone in real time',
+      'Channels and DMs',
+      'Salted, hashed passwords',
+      'Tests on the frontend and backend',
+    ])
+    expect(within(dialog).getByText(/^We started with regular API calls and moved to WebSockets/)).toBeTruthy()
+  })
+
+  it.each([
+    ['the Close details button', () => fireEvent.click(closeButton())],
+    ['the Escape key', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ['a click on the overlay', () => fireEvent.click(screen.getByRole('dialog').parentElement)],
+  ])('closes with %s, unlocks scrolling and returns focus to the opener', async (_name, close) => {
+    render(<App />)
+    expect(document.body.style.overflow).toBe('')
+
+    const { opener } = openProject('FiberSync')
+    expect(document.body.style.overflow).toBe('hidden')
+    expect(document.activeElement).toBe(closeButton())
+
+    close()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+  })
+
+  it('stays open on a click inside the panel and on other keys', () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+
+    fireEvent.click(dialog)
+    fireEvent.click(within(dialog).getByRole('heading', { name: 'FiberSync' }))
+    fireEvent.keyDown(document, { key: 'a' })
+
+    expect(screen.getByRole('dialog', { name: 'FiberSync' })).toBeTruthy()
+  })
+
+  it('wraps Tab and Shift+Tab inside the panel', () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+    const lastLink = within(dialog).getAllByRole('link').at(-1)
+
+    fireEvent.keyDown(closeButton(), { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(lastLink)
+
+    fireEvent.keyDown(lastLink, { key: 'Tab' })
+    expect(document.activeElement).toBe(closeButton())
+  })
+
+  it('has no Links section for a project with no links', () => {
+    render(<App />)
+    const { dialog } = openProject('Sonar')
+
+    expect(within(dialog).getByRole('heading', { name: 'Challenge' })).toBeTruthy()
+    expect(within(dialog).queryByRole('heading', { name: 'Links' })).toBeNull()
+    expect(within(dialog).queryAllByRole('link')).toHaveLength(0)
+  })
+})
+
+describe('theme switch', () => {
+  const pageTheme = () => document.documentElement.getAttribute('data-theme')
+  const themeButton = () => screen.getByRole('button', { name: /^Switch to (dark|light) mode$/ })
+
+  it.each([
+    { name: 'a saved dark choice on a light system', saved: 'dark', systemDark: false, expected: 'dark' },
+    { name: 'a saved light choice on a dark system', saved: 'light', systemDark: true, expected: 'light' },
+    { name: 'a dark system when nothing is saved', saved: null, systemDark: true, expected: 'dark' },
+    { name: 'a light system when nothing is saved', saved: null, systemDark: false, expected: 'light' },
+    { name: 'a dark system when the saved value is unknown', saved: 'purple', systemDark: true, expected: 'dark' },
+  ])('starts from $name and switches', ({ saved, systemDark, expected }) => {
+    if (saved) localStorage.setItem('theme', saved)
+    stubMatchMedia({ dark: systemDark })
+    const other = expected === 'dark' ? 'light' : 'dark'
+    render(<App />)
+
+    expect(pageTheme()).toBe(expected)
+    expect(themeButton().getAttribute('aria-label')).toBe(`Switch to ${other} mode`)
+
+    fireEvent.click(themeButton())
+    expect(pageTheme()).toBe(other)
+    expect(themeButton().getAttribute('aria-label')).toBe(`Switch to ${expected} mode`)
+    expect(themeButton().textContent).toBe(expected === 'dark' ? 'Dark Mode' : 'Light Mode')
+    expect(localStorage.getItem('theme')).toBe(other)
+  })
+
+  it('renders in the system theme and still switches when storage is blocked', () => {
+    const blocked = () => {
+      throw new DOMException('Storage is blocked', 'SecurityError')
+    }
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
+    stubMatchMedia({ dark: true })
+    render(<App />)
+
+    expect(pageTheme()).toBe('dark')
+    fireEvent.click(themeButton())
+    expect(pageTheme()).toBe('light')
+    expect(getItem).toHaveBeenCalledWith('theme')
+    expect(setItem).toHaveBeenCalledWith('theme', 'light')
+  })
+})
+
+describe('links', () => {
+  const hrefOf = (name) => screen.getByRole('link', { name }).getAttribute('href')
+
+  // jsdom has no layout: put one element at a known place on a long page.
+  const placeAt = (element, top) => {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({ top, height: 0 })
+  }
+
+  it('point to LinkedIn, GitHub, email, the resume and the main content', () => {
+    render(<App />)
+
+    expect(hrefOf('LinkedIn')).toBe('https://linkedin.com/in/cadendengel')
+    expect(hrefOf('GitHub')).toBe('https://github.com/cadendengel')
+    expect(hrefOf('caden.d.dengel@gmail.com')).toBe('mailto:caden.d.dengel@gmail.com')
+    expect(hrefOf(/Resume/)).toBe('/img/Caden_Dengel_Resume.pdf')
+    expect(hrefOf('Skip to main content')).toBe('#main-content')
+    expect(document.getElementById('main-content')).toBeTruthy()
+  })
+
+  it('are safe when they open a new tab, in the page and in a pop-up', () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+    const newTabLinks = [...document.querySelectorAll('a[target="_blank"]')]
+
+    expect(newTabLinks.some((link) => dialog.contains(link))).toBe(true)
+    expect(newTabLinks.some((link) => !dialog.contains(link))).toBe(true)
+    for (const link of newTabLinks) {
+      expect(link.rel, link.href).toMatch(/\b(noreferrer|noopener)\b/)
+    }
+  })
+
+  it('match the project in its pop-up', () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+
+    expect(within(dialog).getByRole('link', { name: /Live Demo/ }).getAttribute('href')).toBe('https://fibersync-fd2e2.web.app/')
+    expect(within(dialog).getByRole('link', { name: /GitHub/ }).getAttribute('href')).toBe('https://github.com/cadendengel/FiberSync/')
+  })
+
+  it('open the project pop-up from How I Work', () => {
+    render(<App />)
+    const howIWork = screen.getByRole('heading', { name: 'How I Work' }).closest('section')
+
+    fireEvent.click(within(howIWork).getByRole('link', { name: 'FiberSync' }))
+    expect(screen.getByRole('dialog', { name: 'FiberSync' })).toBeTruthy()
+  })
+
+  it('scroll to the projects with View My Work', () => {
+    render(<App />)
+    placeAt(screen.getByRole('heading', { name: 'Projects' }), 600)
+
+    fireEvent.click(screen.getByRole('link', { name: 'View My Work' }))
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 600)
+  })
+
+  it('scroll to the contact section with Get In Touch, then point at the email', async () => {
+    render(<App />)
+    placeAt(document.getElementById('contact'), 900)
+    expect(screen.queryByText('Send me an email here!')).toBeNull()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Get In Touch' }))
+    expect(await screen.findByText('Send me an email here!')).toBeTruthy()
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 900)
+  })
+
+  it('scroll in steps when reduced motion is off', async () => {
+    stubMatchMedia({ reduce: false })
+    render(<App />)
+    placeAt(document.getElementById('contact'), 900)
+    // Each frame reports 400 ms more than the last, so the 1000 ms scroll lands in a few frames.
+    let frames = 0
+    vi.stubGlobal('requestAnimationFrame', (callback) => setTimeout(() => {
+      frames += 1
+      callback(performance.now() + frames * 400)
+    }, 0))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Get In Touch' }))
+    expect(await screen.findByText('Send me an email here!')).toBeTruthy()
+
+    const positions = window.scrollTo.mock.calls.map(([, y]) => y)
+    expect(positions.length).toBeGreaterThan(1)
+    expect(positions[0]).toBeGreaterThan(0)
+    expect(positions[0]).toBeLessThan(900)
+    expect(positions.at(-1)).toBe(900)
+  })
+})
