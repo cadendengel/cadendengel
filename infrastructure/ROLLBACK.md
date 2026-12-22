@@ -96,11 +96,15 @@ been merged into `dev` since the bad release. If the bad change is still there, 
    title apart, so compare the names; both commands must print the same `index-….js`:
 
    ```sh
-   curl -s https://cadendengel.com/ | grep -o 'assets/index-[^"]*\.js'
-   gh run view "$RUN" --log | grep -o 'assets/index-[^ ]*\.js' | sort -u   # printed by the Build step
+   EXT=js
+   curl -s https://cadendengel.com/ | grep -o "assets/index-[^\"]*\.$EXT"
+   gh run view "$RUN" --log | sed -n "s|.*Z dist/\(assets/index-[^ ]*\.$EXT\) .*|\1|p"
    ```
 
-   A release that changed only styles keeps the js name: compare the `.css` name the same way then.
+   The second command reads only the Build step's file list. The rest of the log also names old files that
+   the deploy deleted.
+
+   A release that changed only styles keeps the js name: run both again with `EXT=css` then.
 
 3. The page opens and looks right in a browser.
 4. The next Uptime run is green: `gh run list --workflow uptime.yml --limit 3`
