@@ -112,7 +112,7 @@ const thenNow = {
   ],
   now: [
     { text: 'Have AI agents write the code, then review all of it' },
-    { text: 'Handle QA for every client project at work, around 150 tickets per month', highlight: true },
+    { text: 'Handle QA for every client project at work, up to 274 tickets in a month with room for more', highlight: true },
     { text: 'Run my own software factory, where AI agents have merged over 400 pull requests across 7 of my projects since Dec 12', projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
     { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
@@ -473,7 +473,7 @@ function App() {
                 I build and test software with AI agents.
               </h2>
               <p className="lead">I build full-stack apps and the infrastructure that runs them. These days I build most of it with AI agents, and then I make sure it actually works.</p>
-              <p className="lead">At work I set up AI agents to help with QA testing. With them, I handle QA for all of our client projects, around 150 tickets per month. My estimated capacity is around 400 to 500 tickets per month.</p>
+              <p className="lead">At work I set up AI agents to help with QA testing. With them, I handle QA for all of our client projects: 973 tickets in six months, and up to 274 in a month. That was every ticket that came in, and I had room for more.</p>
               <div className="hero-meta">
                 <span className="location">DFW, Austin and San Antonio, TX</span>
               </div>
