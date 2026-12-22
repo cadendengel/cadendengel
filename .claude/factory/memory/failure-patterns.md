@@ -301,3 +301,9 @@ Driving a local stub from a node harness on Windows: non-ASCII characters in a c
 The Playwright MCP may save screenshots only inside the QA checkout, and it creates .playwright-mcp/ there. Shoot with a bare filename, then move the file and the .playwright-mcp logs into the qa-runs folder and check git status --ignored, or the checkout is dirty. It also blocks file:// URLs, so serve local HTML with python -m http.server on a free FACTORY_PORT+n.
 
 *2026-12-20, from FAC-393, approved in the Inbox.*
+
+## On 2026-12-22 Windows Application Control blocked Playwright MCP's bundled Chromium (ch...
+
+On 2026-12-22 Windows Application Control blocked Playwright MCP's bundled Chromium (chromium-1259, chrome.dll, error 0x11C7), so every mcp__playwright__ call that launches a browser failed. Without touching the policy, the installed signed Edge works: from a node script in the run folder, require playwright-core from the npm _npx cache and call chromium.launch({channel: 'msedge', headless: true}); screenshots can then be written straight to the run folder.
+
+*2026-12-22, from FAC-639, approved in the Inbox.*
