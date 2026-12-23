@@ -103,3 +103,15 @@ In cadendengel QA runs, the host guard blocks any Bash command whose text contai
 When a later dev change deletes the files a card edits, QA can't fix that by sending revisions; the card's scope is in question. Record a client-decision BLOCKED gap and leave the verdict unrecorded so the PM can close or supersede the card.
 
 *2026-12-20, from FAC-471, approved in the Inbox.*
+
+## When a card's requirements ask for a new package, the PM must also put it in the plan's...
+
+When a card's requirements ask for a new package, the PM must also put it in the plan's dependency list: the pre-handoff DEP check bounced FAC-672 because that list was empty, although Requirement 2 named @vitest/coverage-v8, and a build run cannot fix that.
+
+*2026-12-23, from FAC-672, approved in the Inbox.*
+
+## When a card's requirements ask for a new package, also list it with its version range i...
+
+When a card's requirements ask for a new package, also list it with its version range in the plan's dependency list: the pre-handoff DEP check bounced FAC-650 because that list was empty although Requirement 2 named @vitest/coverage-v8.
+
+*2026-12-23, from FAC-672, approved in the Inbox.*

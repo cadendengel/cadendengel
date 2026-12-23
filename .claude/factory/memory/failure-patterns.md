@@ -307,3 +307,27 @@ The Playwright MCP may save screenshots only inside the QA checkout, and it crea
 On 2026-12-22 Windows Application Control blocked Playwright MCP's bundled Chromium (chromium-1259, chrome.dll, error 0x11C7), so every mcp__playwright__ call that launches a browser failed. Without touching the policy, the installed signed Edge works: from a node script in the run folder, require playwright-core from the npm _npx cache and call chromium.launch({channel: 'msedge', headless: true}); screenshots can then be written straight to the run folder.
 
 *2026-12-22, from FAC-639, approved in the Inbox.*
+
+## In cadendengel QA on 2026-12-22, Playwright MCP could not start: Windows Application Co...
+
+In cadendengel QA on 2026-12-22, Playwright MCP could not start: Windows Application Control blocked chrome.dll of its bundled Chromium (0x11C7). Fix: drive the installed Edge with a Node script using the npx-cached playwright-core and chromium.launch({channel:'msedge'}). If the script blocks outside hosts, allow fonts.googleapis.com and fonts.gstatic.com, or the layout is measured in the fallback font instead of Inter.
+
+*2026-12-23, from FAC-644, approved in the Inbox.*
+
+## In cadendengel QA on this machine, the Playwright MCP browser fails to launch because W...
+
+In cadendengel QA on this machine, the Playwright MCP browser fails to launch because Windows Application Control blocks its bundled chrome.dll (0x11C7, chromium-1259). Do not work around the policy: write a node script that loads playwright-core from the npx cache and launches the installed Edge with channel 'msedge', headless, against localhost:FACTORY_PORT.
+
+*2026-12-23, from FAC-645, approved in the Inbox.*
+
+## In cadendengel, grepping a deploy.yml run log (gh run view --log) for asset names also...
+
+In cadendengel, grepping a deploy.yml run log (gh run view --log) for asset names also matches the prune step's 'delete: s3://...' lines, so old bundles show up too. Match only Vite's own lines ('Z dist/assets/' right after the timestamp), since older logs show the step name as UNKNOWN STEP, and test on a run that deleted assets, such as 50048516810.
+
+*2026-12-23, from FAC-649, approved in the Inbox.*
+
+## On the factory machine, a scratch Node script written under the temp folder as .js is r...
+
+On the factory machine, a scratch Node script written under the temp folder as .js is run as an ES module (AppData/Local/Temp/package.json sets type module), so require fails with 'require is not defined'. Name such scripts .cjs.
+
+*2026-12-23, from FAC-673, approved in the Inbox.*
