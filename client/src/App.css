@@ -172,6 +172,10 @@ main > section + section::before,
   transition: transform 0.35s ease;
 }
 
+#project-pricewatch .project-image-wrap img {
+  object-position: left center;
+}
+
 .project-card:hover .project-image-wrap img {
   transform: scale(1.04);
 }
