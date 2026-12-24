@@ -125,6 +125,11 @@ do each step's check before the next.
    "Deploy Vite site to S3" run (the next merge to `main`, or Run workflow on `main`).
    Check: the run is green, including the CloudFront invalidation step.
 
+9. **(i) Delete the old deploy bucket.** Only the removed counter proxy deploy used it. In the AWS
+   console (us-east-2),
+   delete stack `cadendengel-sam-artifacts` if it exists (empty the bucket first).
+   Check: neither the CloudFormation Stacks list nor the S3 Buckets list shows that name.
+
 After (b) the Lambda path is gone, so the Worker Rollback in `infrastructure/counter-worker/README.md`
 no longer applies and the Worker is the only source of truth. Before (b), undoing this is just
 reverting the pull request that removed the counter proxy code.
