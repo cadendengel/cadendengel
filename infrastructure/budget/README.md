@@ -9,7 +9,7 @@ the first budgets in an account, so this one costs nothing.
 ## Why this stack is manual
 
 - No factory session or CI job touches the AWS account.
-- The GitHub Actions deploy role (`infrastructure/counter-proxy/github-actions-iam-policy.json`)
+- The GitHub Actions deploy role (`infrastructure/github-actions/github-actions-iam-policy.json`)
   has no budgets rights, and `.github/workflows/deploy.yml` has no step for this stack.
 - A person with admin rights in account 271995868497 runs every command below, with their own
   credentials.
@@ -35,7 +35,11 @@ aws cloudformation deploy --template-file infrastructure/budget/template.yaml --
 ```
 
 us-east-1 is the AWS Budgets home region; the budget covers the whole account whatever region the
-stack lives in. Email subscribers added this way need no confirmation.
+stack lives in.
+
+A new address gets a verification email from AWS (the sender ends in `@aws.com`), and no alerts
+reach it until it is verified. Open the link in that email while signed in to account 271995868497.
+The link expires 12 hours after it is sent.
 
 ## 3. Confirm
 
@@ -47,6 +51,14 @@ forecasted cost greater than 100%, both sent to your address. With the CLI:
 aws budgets describe-budgets --account-id 271995868497
 aws budgets describe-notifications-for-budget --account-id 271995868497 --budget-name cadendengel-zero-spend
 ```
+
+Then check that your address is verified; the commands above don't show this. In the console, the
+budget's detail page shows each recipient's verification status:
+
+- **Active** or **Active (legacy)**: verified, so alerts reach it.
+- **Pending**: not verified yet. Choose **Resend verification**, open the link in the new email while
+  signed in to the account, then refresh the page.
+- **Inactive**: choose **Send Notification** to get the verification email, then do the same.
 
 ## Console alternative
 
