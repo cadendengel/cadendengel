@@ -66,8 +66,9 @@ Instead of the stack: Billing and Cost Management > Budgets > Create budget > Us
 (simplified) > **Zero spend budget**. Enter a budget name and the same email address, then create
 it. The console template sets a $0.01 budget with an email alert on actual spend. Open the budget
 afterwards and, if it has no forecasted alert, add one (Edit > Add alert threshold, type
-Forecasted, 100%, same email). Don't create it in the console and also deploy the stack: you would have two
-budgets and two emails.
+Forecasted, 100%, same email). Then do the recipient check at the end of step 3: a new address gets
+no alerts until you open the link in AWS's verification email. Don't create it in the console and
+also deploy the stack: you would have two budgets and two emails.
 
 ## Remove it
 
