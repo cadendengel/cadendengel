@@ -26,7 +26,13 @@ I am building far more than I ever thought possible.
 
 ## Skills
 
-JavaScript, React, Vite, Python, Django, Flask, Node.js, MongoDB, PostgreSQL, Vitest, Playwright, Pytest, AWS (S3, CloudFront), Cloudflare Workers, GitHub Actions
+- **Agent engineering:** Claude Code (skills, plugins, hooks), Model Context Protocol (MCP), software factories (planner, builder and tester agents with human gates), multi-agent QA pipelines, agent guardrails, LLM cost tracking
+- **Testing and QA:** Playwright, Playwright MCP, Pytest, Jest, Vitest, JUnit, xUnit, Postman, manual and exploratory testing, test case design, user acceptance testing (UAT), browser-based acceptance testing, defect triage and reporting, regression testing, smoke testing
+- **Languages:** Python, JavaScript, TypeScript, Java, C#, C++, Groovy, Elixir, SQL, MIPS Assembly, Bash/Shell, PowerShell, HTML, CSS
+- **Web and data:** React, Vite, Tailwind CSS, Axios, Django, Django REST Framework, Django Channels, Flask, Flask-SocketIO, Socket.IO, Node.js, Express.js, REST APIs, WebSockets, PostgreSQL, MongoDB, SQLite, Firebase, Supabase, Clerk, JWT auth, Streamlit, pandas, Odoo, Grails, .NET with Avalonia (desktop apps)
+- **Cloud and DevOps:** AWS (S3, CloudFront, IAM, Lambda, SAM), Cloudflare Workers and D1, Vercel, GitHub Actions, GitLab CI, CI/CD, release automation, Git
+- **Machine learning:** PyTorch, Ultralytics YOLO (YOLOv8), OpenCV, scikit-learn, Hugging Face, Tesseract OCR, DeepSORT, Microsoft SEAL (encrypted inference)
+- **Process:** Agile/Scrum, Kanban, Jira
 
 ## Contact
 
