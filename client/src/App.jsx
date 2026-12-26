@@ -60,8 +60,9 @@ const projects = [
     demoLink: 'https://fibersync-fd2e2.web.app/',
     repoLink: 'https://github.com/cadendengel/FiberSync/',
     image: '/img/fibersync-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 477
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'FiberSync chat with a list of channels, a group conversation about a weekend hike, the users online and an open direct message'
   },
   {
     id: 'visionary',

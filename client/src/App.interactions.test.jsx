@@ -120,8 +120,8 @@ describe('project pop-up', () => {
 
     expect(images).toHaveLength(1)
     expect(images[0].getAttribute('src')).toBe('/img/fibersync-preview.jpg')
-    expect(images[0].getAttribute('width')).toBe('960')
-    expect(images[0].getAttribute('height')).toBe('477')
+    expect(images[0].getAttribute('width')).toBe('1600')
+    expect(images[0].getAttribute('height')).toBe('800')
     expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
     expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
     expect(document.activeElement).toBe(closeButton())
@@ -137,7 +137,8 @@ describe('project pop-up', () => {
 
   it.each([
     ['Visionary', 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
-    ['FiberSync', 'FiberSync screenshot'],
+    ['FiberSync', 'FiberSync chat with a list of channels, a group conversation about a weekend hike, the users online and an open direct message'],
+    ['PriceWatch', 'PriceWatch screenshot'],
   ])('describes the picture of %s on its card and in its pop-up', (title, alt) => {
     render(<App />)
     const card = screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
