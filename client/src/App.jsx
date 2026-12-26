@@ -75,7 +75,8 @@ const projects = [
     repoLink: 'https://github.com/CSC121-TXST/CS4398-Grp3-Visionary',
     image: '/img/visionary-preview.jpg',
     imageWidth: 720,
-    imageHeight: 812
+    imageHeight: 812,
+    imageAlt: 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'
   },
   {
     id: 'sonar',
@@ -97,6 +98,8 @@ const projects = [
     repoLink: 'https://github.com/A-J21/Healthcare-Security-Analysis-MLE-Extension'
   },
 ];
+
+const imageAltFor = (project) => project.imageAlt || `${project.title} screenshot`;
 
 const featuredProjects = projects.filter((project) => project.featured);
 const projectsById = Object.fromEntries(projects.map((project) => [project.id, project]));
@@ -531,7 +534,7 @@ function App() {
               <article key={p.id} id={`project-${p.id}`} className="project-card" onClick={() => openProjectDetails(p)}>
                 <div className="project-image-wrap">
                   {p.image
-                    ? <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={`${p.title} screenshot`} loading="lazy" onError={(e) => e.target.style.display = 'none'} />
+                    ? <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={imageAltFor(p)} loading="lazy" onError={(e) => e.target.style.display = 'none'} />
                     : <span className="project-image-placeholder">{p.title}</span>}
                   <div className="project-image-overlay">
                     <span>Project Preview</span>
@@ -561,6 +564,10 @@ function App() {
               <button ref={modalCloseRef} className="modal-close" onClick={closeProjectDetails} aria-label="Close details">✕</button>
               <h3 id={`project-modal-title-${selectedProject.id}`} className="modal-title">{selectedProject.title}</h3>
               <p className="modal-summary">{selectedProject.summary}</p>
+
+              {selectedProject.image && (
+                <img className="modal-image" src={selectedProject.image} width={selectedProject.imageWidth} height={selectedProject.imageHeight} alt={imageAltFor(selectedProject)} onError={(e) => e.target.style.display = 'none'} />
+              )}
 
               <div className="modal-section">
                 <h4>Tech Stack</h4>
