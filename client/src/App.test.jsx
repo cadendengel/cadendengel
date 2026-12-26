@@ -235,4 +235,17 @@ describe('projects', () => {
     expect(screen.getByText('Projects', { selector: '.traffic-metric-label' }).nextElementSibling.textContent).toBe('7')
     expect(document.querySelectorAll('#projects .project-card')).toHaveLength(7)
   })
+
+  it('describes the FiberSync picture', () => {
+    render(<App />)
+    const card = cardFor('FiberSync')
+    const modal = openCard('FiberSync')
+
+    for (const image of [card.querySelector('img'), modal.querySelector('img')]) {
+      expect(image.getAttribute('src')).toBe('/img/fibersync-preview.jpg')
+      expect(image.getAttribute('width')).toBe('1600')
+      expect(image.getAttribute('height')).toBe('800')
+      expect(image.getAttribute('alt')).toBe('FiberSync chat with a list of channels, a group conversation about a weekend hike, the users online and an open direct message')
+    }
+  })
 })
