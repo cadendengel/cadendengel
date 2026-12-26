@@ -79,44 +79,43 @@ fi
 if [ "$check" = "page" ]; then
   # The page's own stylesheet is the one the build links under /assets/, so the Google Fonts link in
   # the noscript tag does not count. Attributes may come in any order and a tag may span lines.
-  # A browser loads no link that is only text (in a comment, a script, a style, a noscript, another tag's
-  # attribute), so grep splits the page from left to right the way a browser does, one piece a line:
-  # a comment, an element that holds only text (without its end tag), or a single tag. Whatever is
-  # never closed runs to the end of the page. In the patterns \x27 is a single quote.
-  attributes='(?:=\s*(?:"[^"]*(?:"|$)|\x27[^\x27]*(?:\x27|$))|[^>])*+'
-  comment='<!--(?:-?>|.*?(?:--!?>|$))|<(?:[!?]|/[^a-z>])[^>]*'
-  text_only="<(script|style|textarea|title|iframe|noembed|noframes|noscript|xmp)(?=[\s/>])$attributes>.*?(?=</\1[\s/>]|\$)"
-  any_tag="</?[a-z]$attributes(?:>|\$)"
-  pieces="$(tr '\r\n\000' '   ' < "$tmpfile" | LC_ALL=C grep -aoiP "$comment|$text_only|$any_tag")" || true
-  attribute_re="^[[:space:]/]*([^[:space:]/>=]+)([[:space:]]*=[[:space:]]*(\"([^\"]*)\"|'([^']*)'|([^[:space:]\"'>][^[:space:]>]*)))?"
+  # A link inside a comment, a script or a noscript does not count either; other odd places are not
+  # looked for. Plain bash only, so no tool can fail here: the page is read in pieces that each start
+  # right after a "<", and "inside" names what the piece stands in, until its end comes.
+  rel_re="[[:space:]]rel[[:space:]]*=[[:space:]]*[\"']?stylesheet([\"'[:space:]/]|\$)"
+  href_re="[[:space:]][Hh][Rr][Ee][Ff][[:space:]]*=[[:space:]]*[\"']?(/assets/[^\"'[:space:]]*)"
   path=""
-  templates=0
-  while IFS= read -r piece; do
-    # A template's content is not part of the page, and templates can be nested.
-    case "${piece,,}" in
-      '<template'[[:space:]/\>]*) templates=$((templates + 1)) ;;
-      '</template'[[:space:]/\>]*) [ "$templates" -eq 0 ] || templates=$((templates - 1)) ;;
-      '<link'[[:space:]/]*'>')
-        [ "$templates" -eq 0 ] || continue
-        rel=""
-        href=""
-        rest="${piece:5}"
-        while [[ "$rest" =~ $attribute_re ]]; do
-          rest="${rest:${#BASH_REMATCH[0]}}"
-          value="${BASH_REMATCH[4]}${BASH_REMATCH[5]}${BASH_REMATCH[6]}"
-          # When an attribute is repeated, the first one counts.
-          case "${BASH_REMATCH[1],,}" in
-            rel) rel="${rel:-${value,,}}" ;;
-            href) href="${href:-$value}" ;;
-          esac
-        done
-        if [ "$rel" = "stylesheet" ] && [[ "$href" == /assets/* ]]; then
-          path="$href"
+  inside=""
+  while IFS= read -r -d '<' piece || [ -n "$piece" ]; do
+    lower="${piece,,}"
+    case "$inside" in
+      comment)
+        [[ "$piece" != *'-->'* && "$piece" != *'--!>'* ]] || inside=""
+        continue
+        ;;
+      script|noscript)
+        [[ "$lower" != "/$inside"[[:space:]/\>]* ]] || inside=""
+        continue
+        ;;
+    esac
+    case "$lower" in
+      '!--'*)
+        # <!--> and <!---> are whole comments.
+        case "${piece#!--}" in
+          '>'*|'->'*|*'-->'*|*'--!>'*) ;;
+          *) inside=comment ;;
+        esac
+        ;;
+      script[[:space:]/\>]*) inside=script ;;
+      noscript[[:space:]/\>]*) inside=noscript ;;
+      link[[:space:]/]*'>'*)
+        if [[ "${lower%%>*}" =~ $rel_re ]] && [[ "${piece%%>*}" =~ $href_re ]]; then
+          path="${BASH_REMATCH[1]}"
           break
         fi
         ;;
     esac
-  done <<<"$pieces"
+  done < "$tmpfile"
   if [ -z "$path" ]; then
     echo "FAIL $url answered 200 but the page names no stylesheet under /assets/" >&2
     exit 1

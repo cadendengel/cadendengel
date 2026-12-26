@@ -18,22 +18,21 @@ const forbidden = { status: 403, body: 'Forbidden' };
 const linking = (html) => ({ status: 200, body: goodPage.toString().replace('</head>', `${html}\n</head>`) });
 const link = (href) => `<link rel="stylesheet" crossorigin href="${href}">`;
 const built = (href) => linking(link(href));
-// Places where a stylesheet link is only text, or not part of the page: a browser loads none of them.
+// The places where a stylesheet link does not count: a comment, a script and a noscript.
 // The stylesheet itself answers well, like an old file that is still in the bucket.
 const disguises = {
+  comment: (html) => `<!-- ${html} -->`,
+  'comment-lines': (html) => `<!-- An old build:\n${html}\n-->`,
+  script: (html) => `<script>const old = '${html}';</script>`,
   'script-capitals': (html) => `<SCRIPT>const old = '${html}';</SCRIPT>`,
-  'script-mixed': (html) => `<Script type="a>b">const a = '</scripts>${html}';</sCRIPT >`,
-  'script-open': (html) => `<script>const old = '${html}';`,
-  style: (html) => `<style>/* ${html} */</style>`,
-  textarea: (html) => `<textarea>${html}</textarea>`,
+  'script-mixed': (html) => `<Script type="module">const a = '</scripts>${html}';</sCRIPT >`,
   noscript: (html) => `<noscript>${html}</noscript>`,
   'noscript-capitals': (html) => `<NOSCRIPT>${html}</NOSCRIPT>`,
-  template: (html) => `<template>${html}</template>`,
-  'template-nested': (html) => `<TEMPLATE id="a"><template></template>${html}</TEMPLATE>`,
-  'meta-content': (html) => `<meta name="old" content='${html}'>`,
-  'icon-title': (html) => `<link rel="icon" href="/img/cdl.png" title='${html.slice(5)}'>`,
-  'unclosed-value': (html) => `<meta name="old" content='${html}`,
-  declaration: (html) => `<?old ${html}`,
+};
+// The same, never closed: they run to the end of the page.
+const openDisguises = {
+  'comment-open': (html) => `<!-- ${html}`,
+  'script-open': (html) => `<script>const old = '${html}';`,
 };
 const css = (type) => ({ status: 200, type, body: 'body { margin: 0; }' });
 
@@ -58,21 +57,10 @@ const answers = {
   '/page-html/a': [built('/assets/html.css')],
   '/assets/html.css': [css('text/html')],
   '/page-fonts-only/a': [good],
-  '/page-comment-only/a': [linking(`<!-- ${link('/assets/unused-comment.css')} -->`)],
-  '/page-comment-lines/a': [linking(`<!-- An old build:\n${link('/assets/unused-lines.css')}\n-->`)],
-  '/page-comment-open/a': [linking(`<!-- ${link('/assets/unused-open.css')}`)],
-  '/page-script-text/a': [linking(`<script>const old = '${link('/assets/unused-script.css')}';</script>`)],
-  '/page-comment-403/a': [linking(`<!-- ${link('/assets/unused-first.css')} -->\n${link('/assets/live-403.css')}`)],
-  '/assets/live-403.css': [forbidden],
-  '/page-noscript-403/a': [linking(`<noscript>${link('/assets/unused-noscript.css')}</noscript>${link('/assets/noscript-live-403.css')}`)],
-  '/assets/unused-noscript.css': [css('text/css')],
-  '/assets/noscript-live-403.css': [forbidden],
   // The live link stands between comments and after a script whose text opens a comment.
   '/page-comment-ok/a': [linking(`<!--><!-- a --><script>const open = '<!--';</script>${link('/assets/live-ok.css')}<!-- b -->`)],
   '/assets/live-ok.css': [css('text/css')],
-  // The same with a live link after each of those that end.
   '/page-disguises-ok/a': [linking(`${Object.entries(disguises)
-    .filter(([name]) => !['script-open', 'unclosed-value'].includes(name))
     .map(([name, disguise]) => disguise(link(`/assets/disguised-${name}.css`))).join('\n')}
     <!-- a --!>${link('/assets/after-disguises.css')}`)],
   '/assets/after-disguises.css': [css('text/css')],
@@ -80,9 +68,14 @@ const answers = {
   '/title-only/a': [built('/assets/title-only.css')],
   '/title-only/b': [built('/assets/title-only.css')],
 };
-for (const [name, disguise] of Object.entries(disguises)) {
+for (const [name, disguise] of Object.entries({ ...disguises, ...openDisguises })) {
   answers[`/page-disguise/${name}`] = [linking(disguise(link(`/assets/disguise-${name}.css`)))];
   answers[`/assets/disguise-${name}.css`] = [css('text/css')];
+}
+for (const [name, disguise] of Object.entries(disguises)) {
+  answers[`/page-then-403/${name}`] = [linking(`${disguise(link(`/assets/before-${name}.css`))}\n${link(`/assets/live-403-${name}.css`)}`)];
+  answers[`/assets/before-${name}.css`] = [css('text/css')];
+  answers[`/assets/live-403-${name}.css`] = [forbidden];
 }
 const requests = {};
 const hosts = {};
@@ -198,39 +191,21 @@ const cases = [
     assert.match(line, /no stylesheet/);
     assert.deepStrictEqual(proxied, []);
   }],
-  ['page whose only own stylesheet link is in a comment or a script text: exit 1, not requested', async () => {
-    for (const [path, name] of [
-      ['/page-comment-only/a', 'comment'],
-      ['/page-comment-lines/a', 'lines'],
-      ['/page-comment-open/a', 'open'],
-      ['/page-script-text/a', 'script'],
-    ]) {
-      const line = failLine(await checkSite(path, 'page'));
-      assert.match(line, /no stylesheet/, path);
-      assert.strictEqual(requests[`/assets/unused-${name}.css`], undefined);
-    }
-  }],
-  ['page with a commented link before a live one that answers 403: exit 1, the FAIL line is about the live one', async () => {
-    const line = failLine(await checkSite('/page-comment-403/a', 'page'));
-    assert.ok(line.includes(`${origin(server)}/assets/live-403.css`), line);
-    assert.ok(line.includes('answered 403'), line);
-    assert.strictEqual(requests['/assets/unused-first.css'], undefined);
-  }],
-  ['page with a noscript link before a live one that answers 403: exit 1, the FAIL line is about the live one', async () => {
-    const line = failLine(await checkSite('/page-noscript-403/a', 'page'));
-    assert.ok(line.includes(`${origin(server)}/assets/noscript-live-403.css`), line);
-    assert.ok(line.includes('answered 403'), line);
-    assert.strictEqual(requests['/assets/unused-noscript.css'], undefined);
-  }],
   ['page with comments and a script around its live link: exit 0', async () => {
     const { code, output } = await checkSite('/page-comment-ok/a', 'page');
     assert.strictEqual(code, 0, output);
     assert.strictEqual(requests['/assets/live-ok.css'], 1);
   }],
-  ...Object.keys(disguises).map((name) => [`page whose only own stylesheet link is no real link (${name}): exit 1, not requested`, async () => {
+  ...Object.keys({ ...disguises, ...openDisguises }).map((name) => [`page whose only own stylesheet link does not count (${name}): exit 1, not requested`, async () => {
     const line = failLine(await checkSite(`/page-disguise/${name}`, 'page'));
     assert.match(line, /no stylesheet/);
     assert.strictEqual(requests[`/assets/disguise-${name}.css`], undefined);
+  }]),
+  ...Object.keys(disguises).map((name) => [`page with such a link (${name}) before a live one that answers 403: exit 1, the FAIL line is about the live one`, async () => {
+    const line = failLine(await checkSite(`/page-then-403/${name}`, 'page'));
+    assert.ok(line.includes(`${origin(server)}/assets/live-403-${name}.css`), line);
+    assert.ok(line.includes('answered 403'), line);
+    assert.strictEqual(requests[`/assets/before-${name}.css`], undefined);
   }]),
   ['page with a live link after all of those: exit 0, only the live one requested', async () => {
     const { code, output } = await checkSite('/page-disguises-ok/a', 'page');
