@@ -65,6 +65,8 @@ const answers = {
     <!-- a --!>${link('/assets/after-disguises.css')}`)],
   '/assets/after-disguises.css': [css('text/css')],
   '/page-old-title/a': [{ status: 200, body: '<title>An old title</title><link rel="stylesheet" href="/assets/unused.css">' }],
+  '/page-tool-error/a': [built('/assets/tool-error.css')],
+  '/assets/tool-error.css': [css('text/css')],
   '/title-only/a': [built('/assets/title-only.css')],
   '/title-only/b': [built('/assets/title-only.css')],
 };
@@ -217,6 +219,13 @@ const cases = [
     const line = failLine(await checkSite('/page-old-title/a', 'page'));
     assert.match(line, /title/);
     assert.strictEqual(requests['/assets/unused.css'], undefined);
+  }],
+  ['page when grep itself fails: exit 1, the FAIL line says the page could not be read', async () => {
+    // Bash takes this variable as a function named grep, which stands in for the real one.
+    const line = failLine(await checkSite('/page-tool-error/a', 'page', { 'BASH_FUNC_grep%%': '() { return 2; }' }));
+    assert.match(line, /could not be read/);
+    assert.doesNotMatch(line, /no stylesheet|title/);
+    assert.strictEqual(requests['/assets/tool-error.css'], undefined);
   }],
   ['title, named or by default: no stylesheet request', async () => {
     for (const [path, check] of [['/title-only/a', 'title'], ['/title-only/b', undefined]]) {

@@ -71,7 +71,14 @@ if [ "$check" = "counter" ]; then
   exit 0
 fi
 
-if ! grep -qF "$EXPECTED_TITLE" "$tmpfile"; then
+# grep exits 1 when it finds nothing and higher when it could not search at all.
+grep_rc=0
+grep -qF "$EXPECTED_TITLE" "$tmpfile" || grep_rc=$?
+if [ "$grep_rc" -gt 1 ]; then
+  echo "FAIL $url answered 200 but the page could not be read (grep exit $grep_rc)" >&2
+  exit 1
+fi
+if [ "$grep_rc" -ne 0 ]; then
   echo "FAIL $url answered 200 but the expected title was not found: $EXPECTED_TITLE" >&2
   exit 1
 fi
