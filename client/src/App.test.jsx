@@ -138,14 +138,28 @@ describe('projects', () => {
     render(<App />)
 
     expect(texts(document, '#projects .project-title')).toEqual([
-      'Meal Prep Pantry',
-      'CaughtOnDash',
       'Software Factory',
+      'CaughtOnDash',
+      'Meal Prep Pantry',
       'PriceWatch',
+      'Sonar',
       'FiberSync',
       'Visionary',
-      'Sonar',
     ])
+  })
+
+  it('opens the right project from every How I Work link', () => {
+    render(<App />)
+    const howIWork = screen.getByRole('heading', { name: 'How I Work' }).closest('section')
+    const links = [...howIWork.querySelectorAll('a[href^="#project-"]')]
+    expect(links).toHaveLength(8)
+
+    for (const link of links) {
+      fireEvent.click(link)
+      expect(screen.getByRole('dialog', { name: link.textContent })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    }
   })
 
   it('renders the CaughtOnDash card and opens its modal with only the GitHub link', () => {
