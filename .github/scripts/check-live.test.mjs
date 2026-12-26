@@ -18,6 +18,21 @@ const forbidden = { status: 403, body: 'Forbidden' };
 const linking = (html) => ({ status: 200, body: goodPage.toString().replace('</head>', `${html}\n</head>`) });
 const link = (href) => `<link rel="stylesheet" crossorigin href="${href}">`;
 const built = (href) => linking(link(href));
+// Places where a stylesheet link is only text, or not part of the page: a browser loads none of them.
+// The stylesheet itself answers well, like an old file that is still in the bucket.
+const disguises = {
+  'script-capitals': (html) => `<SCRIPT>const old = '${html}';</SCRIPT>`,
+  'script-mixed': (html) => `<Script type="a>b">const a = '</scripts>${html}';</sCRIPT >`,
+  'script-open': (html) => `<script>const old = '${html}';`,
+  style: (html) => `<style>/* ${html} */</style>`,
+  textarea: (html) => `<textarea>${html}</textarea>`,
+  template: (html) => `<template>${html}</template>`,
+  'template-nested': (html) => `<TEMPLATE id="a"><template></template>${html}</TEMPLATE>`,
+  'meta-content': (html) => `<meta name="old" content='${html}'>`,
+  'icon-title': (html) => `<link rel="icon" href="/img/cdl.png" title='${html.slice(5)}'>`,
+  'unclosed-value': (html) => `<meta name="old" content='${html}`,
+  declaration: (html) => `<?old ${html}`,
+};
 const css = (type) => ({ status: 200, type, body: 'body { margin: 0; }' });
 
 // Each path answers with its list in order and then keeps repeating the last answer.
@@ -50,10 +65,20 @@ const answers = {
   // The live link stands between comments and after a script whose text opens a comment.
   '/page-comment-ok/a': [linking(`<!--><!-- a --><script>const open = '<!--';</script>${link('/assets/live-ok.css')}<!-- b -->`)],
   '/assets/live-ok.css': [css('text/css')],
+  // The same with a live link after each of those that end.
+  '/page-disguises-ok/a': [linking(`${Object.entries(disguises)
+    .filter(([name]) => !['script-open', 'unclosed-value'].includes(name))
+    .map(([name, disguise]) => disguise(link(`/assets/disguised-${name}.css`))).join('\n')}
+    <!-- a --!>${link('/assets/after-disguises.css')}`)],
+  '/assets/after-disguises.css': [css('text/css')],
   '/page-old-title/a': [{ status: 200, body: '<title>An old title</title><link rel="stylesheet" href="/assets/unused.css">' }],
   '/title-only/a': [built('/assets/title-only.css')],
   '/title-only/b': [built('/assets/title-only.css')],
 };
+for (const [name, disguise] of Object.entries(disguises)) {
+  answers[`/page-disguise/${name}`] = [linking(disguise(link(`/assets/disguise-${name}.css`)))];
+  answers[`/assets/disguise-${name}.css`] = [css('text/css')];
+}
 const requests = {};
 const hosts = {};
 
@@ -190,6 +215,17 @@ const cases = [
     const { code, output } = await checkSite('/page-comment-ok/a', 'page');
     assert.strictEqual(code, 0, output);
     assert.strictEqual(requests['/assets/live-ok.css'], 1);
+  }],
+  ...Object.keys(disguises).map((name) => [`page whose only own stylesheet link is no real link (${name}): exit 1, not requested`, async () => {
+    const line = failLine(await checkSite(`/page-disguise/${name}`, 'page'));
+    assert.match(line, /no stylesheet/);
+    assert.strictEqual(requests[`/assets/disguise-${name}.css`], undefined);
+  }]),
+  ['page with a live link after all of those: exit 0, only the live one requested', async () => {
+    const { code, output } = await checkSite('/page-disguises-ok/a', 'page');
+    assert.strictEqual(code, 0, output);
+    assert.strictEqual(requests['/assets/after-disguises.css'], 1);
+    assert.deepStrictEqual(Object.keys(requests).filter((path) => path.startsWith('/assets/disguised-')), []);
   }],
   ['page with an old title: exit 1, the stylesheet is not requested', async () => {
     const line = failLine(await checkSite('/page-old-title/a', 'page'));
