@@ -101,8 +101,11 @@ const projects = [
 
 const imageAltFor = (project) => project.imageAlt || `${project.title} screenshot`;
 
-const featuredProjects = projects.filter((project) => project.featured);
+// Sets the order of the project cards; every project needs its id in this list.
+const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle'];
+
 const projectsById = Object.fromEntries(projects.map((project) => [project.id, project]));
+const featuredProjects = projectOrder.map((id) => projectsById[id]).filter((project) => project.featured);
 
 const thenNow = {
   then: [
