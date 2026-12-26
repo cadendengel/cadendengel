@@ -84,16 +84,37 @@ async function serve(dist) {
   return server;
 }
 
-// The one handler every load uses: it only lets reads through and turns a counted visit into a read.
+// The one rule for every request: null when it must not be sent, or the address to ask for. That address is
+// the request's own, except that a counted visit becomes a read.
+function readOnlyUrl(method, address) {
+  if (!['GET', 'HEAD'].includes(method)) return null;
+  const url = new URL(address);
+  if (!url.pathname.startsWith('/api/counter/') || !url.pathname.endsWith('/up')) return address;
+  url.pathname = url.pathname.slice(0, -'up'.length);
+  return url.href;
+}
+
+// The page.route handler every load uses.
 async function allowReadsOnly(route) {
   const request = route.request();
-  if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
-  const url = new URL(request.url());
-  if (url.pathname.startsWith('/api/counter/') && url.pathname.endsWith('/up')) {
-    url.pathname = url.pathname.slice(0, -'up'.length);
-    return route.continue({ url: url.href });
-  }
-  return route.continue();
+  const url = readOnlyUrl(request.method(), request.url());
+  if (url === null) return route.abort();
+  return route.continue(url === request.url() ? {} : { url });
+}
+
+// page.route never sees a popup's requests, the target of a redirect or what a page sends while it closes.
+// The browser's own session sees every request of every page, so the same rule is applied there too.
+async function guardBrowser(browser) {
+  const session = await browser.newBrowserCDPSession();
+  session.on('Fetch.requestPaused', ({ requestId, request }) => {
+    const url = readOnlyUrl(request.method, request.url);
+    const answer = url === null
+      ? session.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
+      : session.send('Fetch.continueRequest', { requestId, ...(url !== request.url && { url }) });
+    // The request may be gone already, for example because its page was closed.
+    answer.catch(() => {});
+  });
+  await session.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
 }
 
 // Records the answer to every stylesheet and script request, under the address the page asked for.
@@ -255,6 +276,7 @@ async function run({ dist, urls, attempts, wait, channel, screenshots }) {
   }
   let server;
   try {
+    await guardBrowser(browser);
     server = await serve(dist);
     const referenceUrl = `http://127.0.0.1:${server.address().port}/`;
     const loads = urls.flatMap((url, i) =>

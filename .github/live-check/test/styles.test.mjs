@@ -52,7 +52,7 @@ function copy(file, change) {
 const withCss = (rule) => copy(cssName, (css) => css + rule);
 const withHtml = (html) => copy('index.html', (page) => page.replace('</body>', `${html}</body>`));
 
-// Serves dir. answer(path, count) may return { type, body } to answer the count-th request for a path.
+// Serves dir. answer(path, count) may return { type, body } or { location } to answer the count-th request for a path.
 async function startStub(t, dir, answer = () => undefined) {
   const log = [];
   const server = createServer((req, res) => {
@@ -61,6 +61,7 @@ async function startStub(t, dir, answer = () => undefined) {
     const send = (status, type, body) => res.writeHead(status, { 'content-type': type }).end(body);
     if (path.startsWith('/api/counter/')) return send(200, 'application/json', '{"value":0}');
     const special = answer(path, log.filter((entry) => entry.path === path).length);
+    if (special?.location) return res.writeHead(302, { location: special.location }).end();
     if (special) return send(200, special.type, special.body);
     if (!existsSync(join(dir, path))) return send(404, 'text/plain', 'Not Found');
     return send(200, types[extname(path)] ?? 'application/octet-stream', readFileSync(join(dir, path)));
@@ -183,6 +184,28 @@ test('requests that are not reads never reach the server', async (t) => {
   assert.equal(stub.count('/api/counter/v1/x/y/?z=1'), 4);
   assert.deepEqual(stub.log.filter(({ path }) => /\/up\b/.test(path)), []);
 });
+
+// Page scripts that count a visit where page.route does not see it. The read that arrives instead proves
+// that the script ran, except while the page closes: then the stopped request is dropped with the page.
+const up = '/api/counter/v1/x/y/up';
+for (const [name, script, closing = false] of [
+  ['from a popup', `window.open('${up}')`],
+  ['through a redirect', `fetch('/moved')`],
+  ['through a redirect in a popup', `window.open('/moved')`],
+  ['through a redirect in a frame', `document.body.append(Object.assign(document.createElement('iframe'), { src: '/moved' }))`],
+  ['from a worker through a redirect', `new Worker(URL.createObjectURL(new Blob(["fetch('" + location.origin + "/moved')"])))`],
+  ['while the page closes', `addEventListener('pagehide', () => fetch('${up}', { keepalive: true }))`, true],
+  ['while the page closes, as a beacon', `addEventListener('pagehide', () => navigator.sendBeacon('${up}', 'x'))`, true],
+]) {
+  test(`a visit counted ${name} never reaches the server`, async (t) => {
+    const stub = await startStub(t, withHtml(`<script>${script}</script>`), (path) =>
+      path === '/moved' ? { location: up } : undefined);
+    const result = await check(['--dist', good, stub.url]);
+    assert.equal(result.code, 0, result.output);
+    assertOnlyReads(stub);
+    if (!closing) assert.equal(stub.count('/api/counter/v1/x/y/'), 4, JSON.stringify(stub.log));
+  });
+}
 
 test('an empty stylesheet first and the right one later passes, and only the failed load is opened again', async (t) => {
   const stub = await startStub(t, good, (path, count) =>
