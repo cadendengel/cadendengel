@@ -1,0 +1,297 @@
+// Opens each URL in a real browser, in light and dark and at phone and desktop width, and compares its look
+// with a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It never counts a visit.
+// Usage: node .github/live-check/check.mjs --dist client/dist <url> [<url>...]
+//   ATTEMPTS=<n>                  tries per load (default 5); only failed loads are tried again
+//   WAIT=<seconds>                wait between tries (default 20)
+//   LIVE_CHECK_CHANNEL=<channel>  installed browser to start (default chrome, msedge on Windows)
+//   LIVE_CHECK_SCREENSHOTS=<dir>  where a failed load's screenshot goes (default screenshots/ beside this file)
+// Exit code: 0 every load is good, 1 a load never was, 2 wrong use.
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, resolve, sep } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { chromium, errors } from 'playwright-core';
+import * as styles from './checks/styles.mjs';
+
+// Each check has measure(page, files), run on the site and on the reference, and
+// compare(site, reference), which returns a list of problems.
+const checks = [styles];
+
+const themes = ['light', 'dark'];
+const widths = [390, 1280];
+const loadTimeout = 30_000;
+const renderTimeout = 10_000;
+
+const contentTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+};
+
+function readOptions() {
+  const { values, positionals: urls } = parseArgs({
+    options: { dist: { type: 'string' } },
+    allowPositionals: true,
+  });
+  if (!values.dist) throw new Error('--dist is missing');
+  const dist = resolve(values.dist);
+  if (!existsSync(join(dist, 'index.html'))) throw new Error(`no index.html in ${dist}`);
+  if (urls.length === 0) throw new Error('no URL given');
+  for (const url of urls) {
+    if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) throw new Error(`not a web address: ${url}`);
+  }
+  const attempts = process.env.ATTEMPTS || '5';
+  if (!/^[1-9]\d*$/.test(attempts)) throw new Error('ATTEMPTS must be a whole number of at least 1');
+  const wait = process.env.WAIT || '20';
+  if (!/^\d+(\.\d+)?$/.test(wait)) throw new Error('WAIT must be a number of seconds, 0 or more');
+  return {
+    dist,
+    urls,
+    attempts: Number(attempts),
+    wait: Number(wait),
+    channel: process.env.LIVE_CHECK_CHANNEL || (process.platform === 'win32' ? 'msedge' : 'chrome'),
+    screenshots: resolve(process.env.LIVE_CHECK_SCREENSHOTS || fileURLToPath(new URL('screenshots/', import.meta.url))),
+  };
+}
+
+async function serve(dist) {
+  const server = createServer(async (req, res) => {
+    const send = (status, type, body) => res.writeHead(status, { 'content-type': type }).end(body);
+    try {
+      const pathname = decodeURIComponent(req.url.split('?')[0]);
+      if (pathname.startsWith('/api/counter/')) return send(200, contentTypes['.json'], '{"value":0}');
+      const file = resolve(dist, `.${pathname === '/' ? '/index.html' : pathname}`);
+      if (!file.startsWith(dist + sep)) throw new Error('outside the dist folder');
+      const body = await readFile(file);
+      return send(200, contentTypes[extname(file).toLowerCase()] ?? 'application/octet-stream', body);
+    } catch {
+      return send(404, 'text/plain; charset=utf-8', 'Not Found');
+    }
+  });
+  await new Promise((done, fail) => {
+    server.on('error', fail);
+    server.listen(0, '127.0.0.1', done);
+  });
+  return server;
+}
+
+// The one handler every load uses: it only lets reads through and turns a counted visit into a read.
+async function allowReadsOnly(route) {
+  const request = route.request();
+  if (!['GET', 'HEAD'].includes(request.method())) return route.abort();
+  const url = new URL(request.url());
+  if (url.pathname.startsWith('/api/counter/') && url.pathname.endsWith('/up')) {
+    url.pathname = url.pathname.slice(0, -'up'.length);
+    return route.continue({ url: url.href });
+  }
+  return route.continue();
+}
+
+// Records the answer to every stylesheet and script request, under the address the page asked for.
+function recordFiles(page) {
+  const files = new Map();
+  const entry = (request) => {
+    let first = request;
+    while (first.redirectedFrom()) first = first.redirectedFrom();
+    const type = first.resourceType();
+    if (type !== 'stylesheet' && type !== 'script') return {};
+    const url = first.url().split('#')[0];
+    if (!files.has(url)) files.set(url, { type });
+    return files.get(url);
+  };
+  page.on('request', entry);
+  page.on('response', (response) => {
+    Object.assign(entry(response.request()), {
+      status: response.status(),
+      contentType: response.headers()['content-type'] ?? '',
+    });
+  });
+  page.on('requestfailed', (request) => {
+    entry(request).failure = request.failure()?.errorText ?? 'request failed';
+  });
+  return files;
+}
+
+const firstLine = (error) => String(error?.message ?? error).split('\n')[0];
+
+// page.evaluate has no timeout of its own.
+async function within(ms, promise, what) {
+  let timer;
+  const timeout = new Promise((_, fail) => {
+    timer = setTimeout(() => fail(new Error(`${what} took over ${ms / 1000} s`)), ms);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function waitUntilRendered(page) {
+  await page.locator('.project-card').first().waitFor({ state: 'attached', timeout: renderTimeout });
+  await within(renderTimeout, page.evaluate(async () => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    await frame();
+    await frame();
+    await document.fonts.ready;
+    const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    await Promise.allSettled(transitions.map((transition) => transition.finished));
+  }), 'fonts and transitions');
+}
+
+// Opens url in a fresh context and hands use() the page, what was wrong with loading it and each check's
+// measurements (null when the page could not be measured).
+async function open(browser, url, { theme, width }, use) {
+  const context = await browser.newContext({
+    colorScheme: theme,
+    viewport: { width, height: 900 },
+    serviceWorkers: 'block',
+  });
+  try {
+    const page = await context.newPage();
+    const files = recordFiles(page);
+    await page.route('**/*', allowReadsOnly);
+    const problems = [];
+    let measured = null;
+    try {
+      try {
+        const response = await page.goto(url, { waitUntil: 'load', timeout: loadTimeout });
+        if (response && response.status() >= 400) throw new Error(`the page answered ${response.status()}`);
+      } catch (error) {
+        if (!(error instanceof errors.TimeoutError)) throw error;
+        problems.push(`the page did not finish loading in ${loadTimeout / 1000} s`);
+      }
+      try {
+        await waitUntilRendered(page);
+      } catch (error) {
+        problems.push(`the page was not rendered in time (${firstLine(error)})`);
+      }
+      measured = await within(
+        renderTimeout,
+        Promise.all(checks.map((check) => check.measure(page, files))),
+        'measuring the page',
+      );
+    } catch (error) {
+      problems.push(firstLine(error));
+    }
+    return await use({ page, problems, measured });
+  } finally {
+    await context.close();
+  }
+}
+
+function findProblems(site, reference) {
+  const problems = [
+    ...site.problems,
+    ...reference.problems.map((problem) => `reference build: ${problem}`),
+  ];
+  if (site.measured && reference.measured) {
+    checks.forEach((check, i) => problems.push(...check.compare(site.measured[i], reference.measured[i])));
+  }
+  return problems;
+}
+
+async function saveScreenshot(page, folder, load) {
+  const name = `${load.number}-${new URL(load.url).host}-${load.theme}-${load.width}.png`.replace(/[^\w.-]/g, '_');
+  const path = join(folder, name);
+  try {
+    await page.screenshot({ path, fullPage: true });
+    console.log(`Screenshot: ${path}`);
+  } catch (error) {
+    console.log(`No screenshot of ${describe(load)}: ${firstLine(error)}`);
+  }
+}
+
+const describe = ({ url, theme, width }) => `${url} ${theme} ${width} px`;
+
+// Tries every load once and returns the ones that failed, with their problems.
+async function tryLoads(browser, referenceUrl, loads, screenshots) {
+  const failed = [];
+  for (const theme of themes) {
+    for (const width of widths) {
+      const group = loads.filter((load) => load.theme === theme && load.width === width);
+      if (group.length === 0) continue;
+      // Measured again on every try: a web font the reference missed once must not fail all later tries.
+      const reference = await open(browser, referenceUrl, { theme, width }, async (result) => result)
+        .catch((error) => ({ problems: [firstLine(error)], measured: null }));
+      for (const load of group) {
+        const problems = await open(browser, load.url, load, async (site) => {
+          const found = findProblems(site, reference);
+          if (found.length > 0 && screenshots) await saveScreenshot(site.page, screenshots, load);
+          return found;
+        }).catch((error) => [firstLine(error)]);
+        if (problems.length > 0) failed.push({ load, problems });
+        else console.log(`OK ${describe(load)}`);
+      }
+    }
+  }
+  return failed;
+}
+
+function fail(summary) {
+  if (process.env.GITHUB_ACTIONS) {
+    const escaped = summary.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+    console.log(`::error::${escaped}`);
+  }
+  console.log(summary);
+  return 1;
+}
+
+async function run({ dist, urls, attempts, wait, channel, screenshots }) {
+  let browser;
+  try {
+    browser = await chromium.launch({ channel });
+  } catch (error) {
+    return fail(`Live check failed: the browser "${channel}" did not start (${firstLine(error)}). Set LIVE_CHECK_CHANNEL to an installed one.`);
+  }
+  let server;
+  try {
+    server = await serve(dist);
+    const referenceUrl = `http://127.0.0.1:${server.address().port}/`;
+    const loads = urls.flatMap((url, i) =>
+      themes.flatMap((theme) => widths.map((width) => ({ number: i + 1, url, theme, width }))));
+
+    let failed = [];
+    let remaining = loads;
+    for (let attempt = 1; attempt <= attempts && remaining.length > 0; attempt += 1) {
+      if (attempt > 1) {
+        console.log(`Try ${attempt - 1} of ${attempts}: ${remaining.length} of ${loads.length} loads not good yet, trying again in ${wait} s`);
+        await sleep(wait * 1000);
+      }
+      failed = await tryLoads(browser, referenceUrl, remaining, attempt === attempts && screenshots);
+      remaining = failed.map(({ load }) => load);
+    }
+
+    for (const { load, problems } of failed) {
+      // On one line, so text from the page cannot start a line of its own in the CI log.
+      console.log(`FAIL ${describe(load)}: ${problems.join('; ').replace(/\s+/g, ' ')}`);
+    }
+    if (failed.length > 0) {
+      return fail(`Live check failed: ${failed.length} of ${loads.length} loads are wrong after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
+    }
+    console.log(`Live check passed: all ${loads.length} loads are good`);
+    return 0;
+  } finally {
+    await browser.close();
+    server?.close();
+    server?.closeAllConnections();
+  }
+}
+
+let options;
+try {
+  options = readOptions();
+} catch (error) {
+  console.error(`${error.message}\nUsage: node .github/live-check/check.mjs --dist <folder> <url> [<url>...]`);
+  process.exitCode = 2;
+}
+if (options) process.exitCode = await run(options);
