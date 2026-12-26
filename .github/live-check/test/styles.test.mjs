@@ -207,6 +207,25 @@ for (const [name, script, closing = false] of [
   });
 }
 
+// Chrome opens these addresses ahead of time, unseen by page.route and the browser's session. Edge starts none
+// of them here, so only a run with Chrome (as in CI) proves the guard.
+for (const [name, kind, address] of [
+  ['prefetched', 'prefetch', up],
+  ['prerendered', 'prerender', up],
+  ['prefetched through a redirect', 'prefetch', '/moved'],
+  ['prerendered through a redirect', 'prerender', '/moved'],
+]) {
+  test(`a visit ${name} by speculation rules never reaches the server`, async (t) => {
+    const rules = JSON.stringify({ [kind]: [{ urls: [address] }] });
+    const stub = await startStub(t, withHtml(`<script type="speculationrules">${rules}</script>`), (path) =>
+      path === '/moved' ? { location: up } : undefined);
+    const result = await check(['--dist', good, stub.url]);
+    assert.equal(result.code, 0, result.output);
+    assertOnlyReads(stub);
+    assert.equal(stub.count('/moved'), 0);
+  });
+}
+
 test('an empty stylesheet first and the right one later passes, and only the failed load is opened again', async (t) => {
   const stub = await startStub(t, good, (path, count) =>
     path === `/${cssName}` && count === 1 ? { type: 'text/css', body: '' } : undefined);

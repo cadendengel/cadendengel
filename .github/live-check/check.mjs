@@ -7,8 +7,9 @@
 //   LIVE_CHECK_SCREENSHOTS=<dir>  where a failed load's screenshot goes (default screenshots/ beside this file)
 // Exit code: 0 every load is good, 1 a load never was, 2 wrong use.
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -102,8 +103,32 @@ async function allowReadsOnly(route) {
   return route.continue(url === request.url() ? {} : { url });
 }
 
+// Starts the browser with a profile of its own that turns preloading off: neither page.route nor the browser's
+// session sees what Chrome prefetches or prerenders for a page's speculation rules. No switch turns that off,
+// only this preference (2 is "never"), and every new context takes it over from the profile.
+async function startBrowser(channel) {
+  const profile = await mkdtemp(join(tmpdir(), 'live-check-profile-'));
+  const removeProfile = () => rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    .catch((error) => console.log(`The browser profile ${profile} was not removed: ${firstLine(error)}`));
+  try {
+    await mkdir(join(profile, 'Default'));
+    await writeFile(join(profile, 'Default', 'Preferences'), JSON.stringify({ net: { network_prediction_options: 2 } }));
+    const context = await chromium.launchPersistentContext(profile, { channel });
+    return {
+      browser: context.browser(),
+      close: async () => {
+        await context.close();
+        await removeProfile();
+      },
+    };
+  } catch (error) {
+    await removeProfile();
+    throw error;
+  }
+}
+
 // page.route never sees a popup's requests, the target of a redirect or what a page sends while it closes.
-// The browser's own session sees every request of every page, so the same rule is applied there too.
+// The browser's own session does, so the same rule is applied there too.
 async function guardBrowser(browser) {
   const session = await browser.newBrowserCDPSession();
   session.on('Fetch.requestPaused', ({ requestId, request }) => {
@@ -268,12 +293,13 @@ function fail(summary) {
 }
 
 async function run({ dist, urls, attempts, wait, channel, screenshots }) {
-  let browser;
+  let started;
   try {
-    browser = await chromium.launch({ channel });
+    started = await startBrowser(channel);
   } catch (error) {
     return fail(`Live check failed: the browser "${channel}" did not start (${firstLine(error)}). Set LIVE_CHECK_CHANNEL to an installed one.`);
   }
+  const { browser } = started;
   let server;
   try {
     await guardBrowser(browser);
@@ -303,7 +329,7 @@ async function run({ dist, urls, attempts, wait, channel, screenshots }) {
     console.log(`Live check passed: all ${loads.length} loads are good`);
     return 0;
   } finally {
-    await browser.close();
+    await started.close();
     server?.close();
     server?.closeAllConnections();
   }
