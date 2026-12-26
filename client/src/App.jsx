@@ -45,8 +45,9 @@ const projects = [
     keyFeatures: ['Checks eBay and Slickdeals every hour during the day', 'Checks Amazon and other stores in a full sweep once a day', 'Checks Facebook Marketplace only when I ask, not automatically', 'Throws out broken, bid-only and out-of-stock listings', "Tracks what my old PC's parts are worth, about every 10 minutes", 'Dashboard with price charts and written reports'],
     challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the charts only show listings I could actually buy when it checked.",
     image: '/img/pricewatch-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 310
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'Price graphs in PriceWatch with example prices for a graphics card, a processor, a memory kit and an SSD'
   },
   {
     id: 'fibersync',

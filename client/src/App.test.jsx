@@ -212,6 +212,19 @@ describe('projects', () => {
     expect(modal.querySelectorAll('a')).toHaveLength(0)
   })
 
+  it('describes the PriceWatch picture', () => {
+    render(<App />)
+    const alt = 'Price graphs in PriceWatch with example prices for a graphics card, a processor, a memory kit and an SSD'
+    const card = cardFor('PriceWatch')
+
+    for (const root of [card, openCard('PriceWatch')]) {
+      const image = within(root).getByRole('img', { name: alt })
+      expect(image.getAttribute('src')).toBe('/img/pricewatch-preview.jpg')
+      expect(image.getAttribute('width')).toBe('1600')
+      expect(image.getAttribute('height')).toBe('800')
+    }
+  })
+
   it('links the factory line, directly after the highlighted item, to both new modals', () => {
     render(<App />)
     const item = document.querySelector('.then-now-highlight').nextElementSibling
