@@ -331,3 +331,9 @@ In cadendengel, grepping a deploy.yml run log (gh run view --log) for asset name
 On the factory machine, a scratch Node script written under the temp folder as .js is run as an ES module (AppData/Local/Temp/package.json sets type module), so require fails with 'require is not defined'. Name such scripts .cjs.
 
 *2026-12-23, from FAC-673, approved in the Inbox.*
+
+## In QA on Windows, Git Bash rewrites a git argument such as origin/dev:.github/scripts/x...
+
+In QA on Windows, Git Bash rewrites a git argument such as origin/dev:.github/scripts/x.sh into a Windows path, so git show fails and a redirected copy is empty; an empty script then exits 0 and looks like a passing base version. Prefix the command with MSYS_NO_PATHCONV=1 and check the copy's line count before comparing.
+
+*2026-12-26, from FAC-1337.*
