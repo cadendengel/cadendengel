@@ -79,13 +79,13 @@ fi
 if [ "$check" = "page" ]; then
   # The page's own stylesheet is the one the build links under /assets/, so the Google Fonts link in
   # the noscript tag does not count. Attributes may come in any order and a tag may span lines.
-  # A browser loads no link that is only text (in a comment, a script, a style, another tag's
+  # A browser loads no link that is only text (in a comment, a script, a style, a noscript, another tag's
   # attribute), so grep splits the page from left to right the way a browser does, one piece a line:
   # a comment, an element that holds only text (without its end tag), or a single tag. Whatever is
   # never closed runs to the end of the page. In the patterns \x27 is a single quote.
   attributes='(?:=\s*(?:"[^"]*(?:"|$)|\x27[^\x27]*(?:\x27|$))|[^>])*+'
   comment='<!--(?:-?>|.*?(?:--!?>|$))|<(?:[!?]|/[^a-z>])[^>]*'
-  text_only="<(script|style|textarea|title|iframe|noembed|noframes|xmp)(?=[\s/>])$attributes>.*?(?=</\1[\s/>]|\$)"
+  text_only="<(script|style|textarea|title|iframe|noembed|noframes|noscript|xmp)(?=[\s/>])$attributes>.*?(?=</\1[\s/>]|\$)"
   any_tag="</?[a-z]$attributes(?:>|\$)"
   pieces="$(tr '\r\n\000' '   ' < "$tmpfile" | LC_ALL=C grep -aoiP "$comment|$text_only|$any_tag")" || true
   attribute_re="^[[:space:]/]*([^[:space:]/>=]+)([[:space:]]*=[[:space:]]*(\"([^\"]*)\"|'([^']*)'|([^[:space:]\"'>][^[:space:]>]*)))?"

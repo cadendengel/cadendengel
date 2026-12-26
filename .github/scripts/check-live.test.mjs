@@ -26,6 +26,8 @@ const disguises = {
   'script-open': (html) => `<script>const old = '${html}';`,
   style: (html) => `<style>/* ${html} */</style>`,
   textarea: (html) => `<textarea>${html}</textarea>`,
+  noscript: (html) => `<noscript>${html}</noscript>`,
+  'noscript-capitals': (html) => `<NOSCRIPT>${html}</NOSCRIPT>`,
   template: (html) => `<template>${html}</template>`,
   'template-nested': (html) => `<TEMPLATE id="a"><template></template>${html}</TEMPLATE>`,
   'meta-content': (html) => `<meta name="old" content='${html}'>`,
@@ -62,6 +64,9 @@ const answers = {
   '/page-script-text/a': [linking(`<script>const old = '${link('/assets/unused-script.css')}';</script>`)],
   '/page-comment-403/a': [linking(`<!-- ${link('/assets/unused-first.css')} -->\n${link('/assets/live-403.css')}`)],
   '/assets/live-403.css': [forbidden],
+  '/page-noscript-403/a': [linking(`<noscript>${link('/assets/unused-noscript.css')}</noscript>${link('/assets/noscript-live-403.css')}`)],
+  '/assets/unused-noscript.css': [css('text/css')],
+  '/assets/noscript-live-403.css': [forbidden],
   // The live link stands between comments and after a script whose text opens a comment.
   '/page-comment-ok/a': [linking(`<!--><!-- a --><script>const open = '<!--';</script>${link('/assets/live-ok.css')}<!-- b -->`)],
   '/assets/live-ok.css': [css('text/css')],
@@ -210,6 +215,12 @@ const cases = [
     assert.ok(line.includes(`${origin(server)}/assets/live-403.css`), line);
     assert.ok(line.includes('answered 403'), line);
     assert.strictEqual(requests['/assets/unused-first.css'], undefined);
+  }],
+  ['page with a noscript link before a live one that answers 403: exit 1, the FAIL line is about the live one', async () => {
+    const line = failLine(await checkSite('/page-noscript-403/a', 'page'));
+    assert.ok(line.includes(`${origin(server)}/assets/noscript-live-403.css`), line);
+    assert.ok(line.includes('answered 403'), line);
+    assert.strictEqual(requests['/assets/unused-noscript.css'], undefined);
   }],
   ['page with comments and a script around its live link: exit 0', async () => {
     const { code, output } = await checkSite('/page-comment-ok/a', 'page');
