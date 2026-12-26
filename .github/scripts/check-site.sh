@@ -79,6 +79,30 @@ fi
 if [ "$check" = "page" ]; then
   # The page's own stylesheet is the one the build links under /assets/, so the Google Fonts link in
   # the noscript tag does not count. Attributes may come in any order and a tag may span lines.
+  # A browser loads no link that stands in a comment or in a script's text, so both are cut out first:
+  # whichever opens first goes, up to its end (or to the end of the page when it is never closed).
+  html="$(tr '\r\n\t\000' '    ' < "$tmpfile")"
+  live=""
+  while [[ "$html" == *'<!--'* || "$html" == *'<script'* ]]; do
+    to_comment="${html%%<!--*}"
+    to_script="${html%%<script*}"
+    if [ "${#to_comment}" -lt "${#to_script}" ]; then
+      live+="$to_comment "
+      # The two opening dashes stay, because <!--> is a whole comment.
+      html="${html:${#to_comment}+2}"
+      end='-->'
+    else
+      live+="$to_script "
+      html="${html:${#to_script}}"
+      end='</script>'
+    fi
+    if [[ "$html" == *"$end"* ]]; then
+      html="${html#*"$end"}"
+    else
+      html=""
+    fi
+  done
+  live+="$html"
   rel_re='[[:space:]]rel="stylesheet"'
   href_re='[[:space:]]href="(/assets/[^"]*)"'
   path=""
@@ -87,7 +111,7 @@ if [ "$check" = "page" ]; then
       path="${BASH_REMATCH[1]}"
       break
     fi
-  done < <(tr '\r\n\t' '   ' < "$tmpfile" | grep -ao '<link [^>]*>')
+  done < <(printf '%s\n' "$live" | grep -ao '<link [^>]*>')
   if [ -z "$path" ]; then
     echo "FAIL $url answered 200 but the page names no stylesheet under /assets/" >&2
     exit 1

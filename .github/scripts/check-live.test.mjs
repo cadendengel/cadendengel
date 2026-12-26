@@ -15,8 +15,9 @@ const good = { status: 200, body: goodPage };
 const oldTitle = { status: 200, body: '<title>An old title</title>' };
 const forbidden = { status: 403, body: 'Forbidden' };
 // The good page with a link added the way the build adds its stylesheet.
-const linking = (link) => ({ status: 200, body: goodPage.toString().replace('</head>', `${link}\n</head>`) });
-const built = (href) => linking(`<link rel="stylesheet" crossorigin href="${href}">`);
+const linking = (html) => ({ status: 200, body: goodPage.toString().replace('</head>', `${html}\n</head>`) });
+const link = (href) => `<link rel="stylesheet" crossorigin href="${href}">`;
+const built = (href) => linking(link(href));
 const css = (type) => ({ status: 200, type, body: 'body { margin: 0; }' });
 
 // Each path answers with its list in order and then keeps repeating the last answer.
@@ -40,6 +41,15 @@ const answers = {
   '/page-html/a': [built('/assets/html.css')],
   '/assets/html.css': [css('text/html')],
   '/page-fonts-only/a': [good],
+  '/page-comment-only/a': [linking(`<!-- ${link('/assets/unused-comment.css')} -->`)],
+  '/page-comment-lines/a': [linking(`<!-- An old build:\n${link('/assets/unused-lines.css')}\n-->`)],
+  '/page-comment-open/a': [linking(`<!-- ${link('/assets/unused-open.css')}`)],
+  '/page-script-text/a': [linking(`<script>const old = '${link('/assets/unused-script.css')}';</script>`)],
+  '/page-comment-403/a': [linking(`<!-- ${link('/assets/unused-first.css')} -->\n${link('/assets/live-403.css')}`)],
+  '/assets/live-403.css': [forbidden],
+  // The live link stands between comments and after a script whose text opens a comment.
+  '/page-comment-ok/a': [linking(`<!--><!-- a --><script>const open = '<!--';</script>${link('/assets/live-ok.css')}<!-- b -->`)],
+  '/assets/live-ok.css': [css('text/css')],
   '/page-old-title/a': [{ status: 200, body: '<title>An old title</title><link rel="stylesheet" href="/assets/unused.css">' }],
   '/title-only/a': [built('/assets/title-only.css')],
   '/title-only/b': [built('/assets/title-only.css')],
@@ -157,6 +167,29 @@ const cases = [
     const line = failLine(await checkSite('/page-fonts-only/a', 'page', { https_proxy: proxy, HTTPS_PROXY: proxy }));
     assert.match(line, /no stylesheet/);
     assert.deepStrictEqual(proxied, []);
+  }],
+  ['page whose only own stylesheet link is in a comment or a script text: exit 1, not requested', async () => {
+    for (const [path, name] of [
+      ['/page-comment-only/a', 'comment'],
+      ['/page-comment-lines/a', 'lines'],
+      ['/page-comment-open/a', 'open'],
+      ['/page-script-text/a', 'script'],
+    ]) {
+      const line = failLine(await checkSite(path, 'page'));
+      assert.match(line, /no stylesheet/, path);
+      assert.strictEqual(requests[`/assets/unused-${name}.css`], undefined);
+    }
+  }],
+  ['page with a commented link before a live one that answers 403: exit 1, the FAIL line is about the live one', async () => {
+    const line = failLine(await checkSite('/page-comment-403/a', 'page'));
+    assert.ok(line.includes(`${origin(server)}/assets/live-403.css`), line);
+    assert.ok(line.includes('answered 403'), line);
+    assert.strictEqual(requests['/assets/unused-first.css'], undefined);
+  }],
+  ['page with comments and a script around its live link: exit 0', async () => {
+    const { code, output } = await checkSite('/page-comment-ok/a', 'page');
+    assert.strictEqual(code, 0, output);
+    assert.strictEqual(requests['/assets/live-ok.css'], 1);
   }],
   ['page with an old title: exit 1, the stylesheet is not requested', async () => {
     const line = failLine(await checkSite('/page-old-title/a', 'page'));
