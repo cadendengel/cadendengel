@@ -110,6 +110,55 @@ describe('project pop-up', () => {
     expect(within(dialog).queryByRole('heading', { name: 'Links' })).toBeNull()
     expect(within(dialog).queryAllByRole('link')).toHaveLength(0)
   })
+
+  const techStackSection = (dialog) => within(dialog).getByRole('heading', { name: 'Tech Stack' }).parentElement
+
+  it("shows the project's picture in the pop-up", () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+    const images = dialog.querySelectorAll('img')
+
+    expect(images).toHaveLength(1)
+    expect(images[0].getAttribute('src')).toBe('/img/fibersync-preview.jpg')
+    expect(images[0].getAttribute('width')).toBe('960')
+    expect(images[0].getAttribute('height')).toBe('477')
+    expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
+    expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
+    expect(document.activeElement).toBe(closeButton())
+  })
+
+  it('has no picture for a project without one', () => {
+    render(<App />)
+    const { dialog } = openProject('Sonar')
+
+    expect(dialog.querySelector('img')).toBeNull()
+    expect(dialog.querySelector('.modal-summary').nextElementSibling).toBe(techStackSection(dialog))
+  })
+
+  it.each([
+    ['Visionary', 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
+    ['FiberSync', 'FiberSync screenshot'],
+  ])('describes the picture of %s on its card and in its pop-up', (title, alt) => {
+    render(<App />)
+    const card = screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
+    const { dialog } = openProject(title)
+
+    expect(card.querySelector('img').getAttribute('alt')).toBe(alt)
+    expect(dialog.querySelector('img').getAttribute('alt')).toBe(alt)
+  })
+
+  it('hides a picture that fails to load', () => {
+    render(<App />)
+    const { dialog } = openProject('FiberSync')
+    const image = dialog.querySelector('img')
+
+    fireEvent.error(image)
+
+    expect(image.style.display).toBe('none')
+    expect(within(dialog).getByRole('heading', { name: 'FiberSync' })).toBeTruthy()
+    expect(dialog.querySelector('.modal-summary')).toBeTruthy()
+    expect(techStackSection(dialog)).toBeTruthy()
+  })
 })
 
 describe('theme switch', () => {
