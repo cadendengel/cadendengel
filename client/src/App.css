@@ -173,7 +173,7 @@ main > section + section::before,
 }
 
 #project-pricewatch .project-image-wrap img {
-  object-position: left center;
+  object-position: center top;
 }
 
 .project-card:hover .project-image-wrap img {
