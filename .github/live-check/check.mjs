@@ -103,6 +103,14 @@ async function allowReadsOnly(route) {
   return route.continue(url === request.url() ? {} : { url });
 }
 
+// No request guard sees a WebSocket's handshake, a GET the counter would count, and page.routeWebSocket misses
+// those of workers. So every WebSocket is sent to a proxy that is not there, and all other requests go direct.
+// Without <-loopback> the browser would not use the proxy for 127.0.0.1.
+const noWebSockets = [
+  '--proxy-server=http=direct://;https=direct://;socks=socks5://127.0.0.1:9',
+  '--proxy-bypass-list=<-loopback>',
+];
+
 // Starts the browser with a profile of its own that turns preloading off: neither page.route nor the browser's
 // session sees what Chrome prefetches or prerenders for a page's speculation rules. No switch turns that off,
 // only this preference (2 is "never"), and every new context takes it over from the profile.
@@ -113,7 +121,7 @@ async function startBrowser(channel) {
   try {
     await mkdir(join(profile, 'Default'));
     await writeFile(join(profile, 'Default', 'Preferences'), JSON.stringify({ net: { network_prediction_options: 2 } }));
-    const context = await chromium.launchPersistentContext(profile, { channel });
+    const context = await chromium.launchPersistentContext(profile, { channel, args: noWebSockets });
     return {
       browser: context.browser(),
       close: async () => {

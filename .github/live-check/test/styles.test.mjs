@@ -66,6 +66,11 @@ async function startStub(t, dir, answer = () => undefined) {
     if (!existsSync(join(dir, path))) return send(404, 'text/plain', 'Not Found');
     return send(200, types[extname(path)] ?? 'application/octet-stream', readFileSync(join(dir, path)));
   });
+  // A wss: address reaches this plain server as bytes that are not HTTP.
+  server.on('clientError', (error, socket) => {
+    if (error.code?.startsWith('HPE_')) log.push({ method: 'not HTTP', path: '' });
+    socket.destroy();
+  });
   await new Promise((resolve, reject) => {
     server.on('error', reject);
     server.listen(0, '127.0.0.1', resolve);
@@ -223,6 +228,28 @@ for (const [name, kind, address] of [
     assert.equal(result.code, 0, result.output);
     assertOnlyReads(stub);
     assert.equal(stub.count('/moved'), 0);
+  });
+}
+
+// No request guard sees a WebSocket's handshake, which is a GET the counter would count. The request for /opened
+// proves that the script ran.
+const socket = (scheme) => `new WebSocket('${scheme}://' + location.host + '${up}'); fetch('/opened');`;
+const socketFiles = {
+  '/socket.js': { type: 'text/javascript', body: socket('ws') },
+  '/socket.html': { type: 'text/html', body: `<!doctype html><title>Popup</title><script>${socket('ws')}</script>` },
+};
+for (const [name, script] of [
+  ['a WebSocket', socket('ws')],
+  ['a secure WebSocket', socket('wss')],
+  ['a WebSocket in a worker', "new Worker('/socket.js')"],
+  ['a WebSocket in a popup', "window.open('/socket.html')"],
+]) {
+  test(`a visit counted through ${name} never reaches the server`, async (t) => {
+    const stub = await startStub(t, withHtml(`<script>${script}</script>`), (path) => socketFiles[path]);
+    const result = await check(['--dist', good, stub.url]);
+    assert.equal(result.code, 0, result.output);
+    assertOnlyReads(stub);
+    assert.equal(stub.count('/opened'), 4, JSON.stringify(stub.log));
   });
 }
 
