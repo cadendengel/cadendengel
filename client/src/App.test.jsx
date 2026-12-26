@@ -166,11 +166,21 @@ describe('projects', () => {
     render(<App />)
     const summary = 'A dashcam upload and feed app with comments, likes and AI video analysis.'
     const card = cardFor('CaughtOnDash')
+    const expectPicture = (container) => {
+      const images = container.querySelectorAll('img')
+      expect(images).toHaveLength(1)
+      expect(images[0].getAttribute('src')).toBe('/img/caughtondash-preview.jpg')
+      expect(images[0].getAttribute('width')).toBe('1600')
+      expect(images[0].getAttribute('height')).toBe('800')
+      expect(images[0].getAttribute('alt')).toBe('CaughtOnDash clip page: a dashcam video paused at a city traffic light with its tags and AI summary, beside a thread of viewer comments')
+    }
 
     expect(within(card).getByText(summary)).toBeTruthy()
-    expect(card.querySelector('img')).toBeNull()
+    expectPicture(card)
+    expect(card.querySelector('.project-image-placeholder')).toBeNull()
 
     const modal = openCard('CaughtOnDash')
+    expectPicture(modal)
     expect(within(modal).getByText(summary)).toBeTruthy()
     expect(texts(modal, '.tech-badge')).toEqual(['Django', 'React', 'Vite', 'PostgreSQL (Supabase)', 'Clerk'])
     expect(texts(modal, '.project-features li')).toEqual([
