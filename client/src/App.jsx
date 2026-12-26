@@ -34,7 +34,11 @@ const projects = [
     summary: "My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over 400 merged pull requests across 7 projects since Dec 12, 2026. The code is private, but I'm happy to walk through it.",
     tech: ['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'],
     keyFeatures: ['Turns each request into small tasks with clear acceptance criteria', 'Builder agents write the change and open the pull request', 'Separate tester agents check every criterion, then try to break it', 'Asks me before anything risky', 'Daily release, with the deploy watched afterwards'],
-    challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge."
+    challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge.",
+    image: '/img/software-factory-preview.jpg',
+    imageWidth: 1600,
+    imageHeight: 828,
+    imageAlt: 'Task board of the software factory with example tasks in columns from Backlog through Ready, In Progress and QA to Live'
   },
   {
     id: 'pricewatch',

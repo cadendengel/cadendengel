@@ -176,6 +176,10 @@ main > section + section::before,
   object-position: left center;
 }
 
+#project-factory .project-image-wrap img {
+  object-position: center top;
+}
+
 .project-card:hover .project-image-wrap img {
   transform: scale(1.04);
 }

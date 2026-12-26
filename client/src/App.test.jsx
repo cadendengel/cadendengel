@@ -194,9 +194,17 @@ describe('projects', () => {
     const card = cardFor('Software Factory')
 
     expect(within(card).getByText(summary)).toBeTruthy()
-    expect(card.querySelector('img')).toBeNull()
+    expect(card.querySelector('.project-image-placeholder')).toBeNull()
 
     const modal = openCard('Software Factory')
+    for (const place of [card, modal]) {
+      const images = place.querySelectorAll('img')
+      expect(images).toHaveLength(1)
+      expect(images[0].getAttribute('src')).toBe('/img/software-factory-preview.jpg')
+      expect(images[0].getAttribute('width')).toBe('1600')
+      expect(images[0].getAttribute('height')).toBe('828')
+      expect(images[0].getAttribute('alt')).toBe('Task board of the software factory with example tasks in columns from Backlog through Ready, In Progress and QA to Live')
+    }
     expect(within(modal).getByText(summary)).toBeTruthy()
     expect(texts(modal, '.tech-badge')).toEqual(['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'])
     expect(texts(modal, '.project-features li')).toEqual([
