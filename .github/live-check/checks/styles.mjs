@@ -2,13 +2,12 @@
 // web fonts with the reference build, and fails on a stylesheet or script that did not load and on a page
 // that scrolls sideways.
 
-const selectors = ['body', '.site-header', '.hero-grid', '.primary-btn', '.project-list', '.project-card'];
 const fileTypes = {
   stylesheet: /^text\/css\b/i,
   script: /^(text|application)\/(x-)?(java|ecma)script\b/i,
 };
 
-export async function measure(page, files) {
+export async function measure(page, files, watched, { selectors }) {
   const measured = await page.evaluate((names) => {
     const absolute = (address) => address.split('#')[0];
     const elements = {};
@@ -43,8 +42,8 @@ export async function measure(page, files) {
   return { ...measured, fileProblems: fileProblems(measured, files) };
 }
 
-export function compare(site, reference) {
-  const problems = [...site.fileProblems, ...referenceProblems(reference)];
+export function compare(site, reference, { selectors }) {
+  const problems = [...site.fileProblems, ...referenceProblems(reference, selectors)];
   for (const selector of selectors) {
     const found = site.elements[selector];
     const expected = reference.elements[selector];
@@ -66,7 +65,7 @@ export function compare(site, reference) {
 }
 
 // A broken reference would make a broken site look right, so it fails the load too.
-function referenceProblems(reference) {
+function referenceProblems(reference, selectors) {
   const problems = [...reference.fileProblems];
   if (!reference.stylesheets.some((url) => new URL(url).pathname.startsWith('/assets/'))) {
     problems.push('no stylesheet from /assets/');

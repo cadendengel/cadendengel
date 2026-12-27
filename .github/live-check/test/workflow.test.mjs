@@ -71,9 +71,9 @@ test('the title check gets both addresses', () => {
   assert.ok(stepWith('check-live.sh').split('\n').includes(`        run: bash .github/scripts/check-live.sh ${urls}`));
 });
 
-test('the browser check gets only --dist and both addresses', () => {
+test('the browser check gets only --dist, both addresses and the page with all projects', () => {
   const lines = stepWith('check.mjs').split('\n');
-  assert.ok(lines.includes(`        run: node .github/live-check/check.mjs --dist client/dist ${urls}`));
+  assert.ok(lines.includes(`        run: node .github/live-check/check.mjs --dist client/dist ${urls} https://cadendengel.com/projects.html`));
   assert.doesNotMatch(live, /--lists/);
   assert.doesNotMatch(live, /checks\//);
   assert.doesNotMatch(live, /^\s*env:/m);

@@ -1,10 +1,11 @@
 // Opens each URL in a real browser, in light and dark and at phone and desktop width, and compares its look and
-// content with a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It also fails on
-// errors in the page and compares every file of the build with what the URL serves. Then it loads each page
+// content with the same page of a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It also
+// fails on errors in the page and compares every file of the build with what the site serves. Then it loads each page
 // again with the public ad-block lists on, and fails when they block a file of the page or hide its content.
 // It never counts a visit. It also asks every link of the page and its project pop-ups once whether it still
 // works (checks/links.mjs).
 // Usage: node .github/live-check/check.mjs --dist client/dist [--lists <file>] <url> [<url>...]
+//   <url>                         a page of the site: its path is / or /projects.html
 //   --lists <file>                use the ad-block rules in this file and download none
 //   ATTEMPTS=<n>                  tries per check and link (default 5); only failed ones are tried again
 //   WAIT=<seconds>                wait between tries (default 20)
@@ -29,12 +30,29 @@ import * as content from './checks/content.mjs';
 import * as styles from './checks/styles.mjs';
 import * as version from './checks/version.mjs';
 
-// Each check has measure(page, files, watched), run on the site and on the reference, and
-// compare(site, reference), which returns a list of problems. It may also have watch(page), called before the
-// page is opened, whose result is measure's third argument, and timeout, how long measure may take in ms.
+// Each check has measure(page, files, watched, expected), run on the site and on the reference, and
+// compare(site, reference, expected), which returns a list of problems. expected is the page's entry in pages. A
+// check may also have watch(page), called before the page is opened, whose result is measure's third argument, and
+// timeout, how long measure may take in ms.
 // They measure one after another in this order, the styles first because the content check scrolls the page.
 // links is not in this list: it runs once per run, in tryLinks, not in every load.
 const checks = [styles, content];
+
+// The pages that can be checked, by path, and what each must have: the elements whose styles are compared
+// (selectors), the parts that must be visible and have text (sections) and whether it shows the visit counter.
+const pages = new Map([
+  ['/', {
+    selectors: ['body', '.site-header', '.hero-grid', '.primary-btn', '.project-list', '.project-card'],
+    sections: ['#skills', '#projects', '.about', '#contact'],
+    counter: true,
+  }],
+  ['/projects.html', {
+    selectors: ['body', '.site-header', '.project-list', '.project-card', '.back-link'],
+    sections: ['.site-header', '.project-list', '#contact', 'a[href="/"]:text-is("Back to homepage")'],
+    counter: false,
+  }],
+]);
+const pathOf = (url) => new URL(url).pathname;
 
 const themes = ['light', 'dark'];
 const widths = [390, 1280];
@@ -65,6 +83,9 @@ function readOptions() {
   if (urls.length === 0) throw new Error('no URL given');
   for (const url of urls) {
     if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) throw new Error(`not a web address: ${url}`);
+    if (!pages.has(pathOf(url))) {
+      throw new Error(`no page this check knows: ${url} (its path must be ${[...pages.keys()].join(' or ')})`);
+    }
   }
   const attempts = process.env.ATTEMPTS || '5';
   if (!/^[1-9]\d*$/.test(attempts)) throw new Error('ATTEMPTS must be a whole number of at least 1');
@@ -72,9 +93,16 @@ function readOptions() {
   if (!/^\d+(\.\d+)?$/.test(wait)) throw new Error('WAIT must be a number of seconds, 0 or more');
   const checkLinks = process.env.LIVE_CHECK_LINKS || 'on';
   if (!['on', 'off'].includes(checkLinks)) throw new Error('LIVE_CHECK_LINKS must be on or off');
+  // A rollback can bring back a build from before projects.html, while the workflow still names the page.
+  const isBuilt = (url) => pathOf(url) === '/' || existsSync(join(dist, pathOf(url)));
+  const builtUrls = urls.filter(isBuilt);
+  if (builtUrls.length === 0) throw new Error(`${dist} has none of the pages to check: ${urls.join(' ')}`);
+  for (const url of urls.filter((address) => !isBuilt(address))) {
+    warn(`${url} is not checked: the build has no ${pathOf(url)}`);
+  }
   return {
     dist,
-    urls,
+    urls: builtUrls,
     checkLinks: checkLinks === 'on',
     lists: values.lists === undefined ? null : readFileSync(values.lists, 'utf8'),
     attempts: Number(attempts),
@@ -264,7 +292,7 @@ async function open(browser, url, { theme, width, engine }, use) {
         try {
           measured[i] = await within(
             check.timeout ?? renderTimeout,
-            check.measure(page, files, watched[i]),
+            check.measure(page, files, watched[i], pages.get(pathOf(url))),
             'measuring the page',
           );
         } catch (error) {
@@ -280,14 +308,14 @@ async function open(browser, url, { theme, width, engine }, use) {
   }
 }
 
-function findProblems(site, reference) {
+function findProblems(site, reference, expected) {
   const problems = [
     ...site.problems,
     ...reference.problems.map((problem) => `reference build: ${problem}`),
   ];
   checks.forEach((check, i) => {
     if (site.measured[i] && reference.measured[i]) {
-      problems.push(...check.compare(site.measured[i], reference.measured[i]));
+      problems.push(...check.compare(site.measured[i], reference.measured[i], expected));
     }
   });
   return problems;
@@ -320,13 +348,14 @@ async function tryItems(browser, referenceUrl, dist, items, screenshots) {
   const references = new Map();
   for (const load of items.filter(({ theme }) => theme)) {
     const { theme, width } = load;
-    const key = `${theme} ${width}`;
+    const path = pathOf(load.url);
+    const key = `${path} ${theme} ${width}`;
     if (!references.has(key)) {
-      references.set(key, await open(browser, referenceUrl, { theme, width }, async (result) => result)
+      references.set(key, await open(browser, new URL(path, referenceUrl).href, { theme, width }, async (result) => result)
         .catch((error) => ({ problems: [firstLine(error)], measured: [] })));
     }
     const problems = await open(browser, load.url, load, async (site) => {
-      const found = findProblems(site, references.get(key));
+      const found = findProblems(site, references.get(key), pages.get(path));
       if (found.length > 0 && screenshots) await saveScreenshot(site.page, screenshots, load);
       return found;
     }).catch((error) => [firstLine(error)]);
@@ -405,11 +434,12 @@ async function run({ dist, urls, lists, checkLinks, attempts, wait, channel, scr
     server = await serve(dist);
     const adBlock = buildEngine(lists ?? await downloadLists({ wait, warn }));
     const referenceUrl = `http://127.0.0.1:${server.address().port}/`;
-    // All loads without the ad-block lists first, then the same ones with them, and then the file comparisons.
+    // All loads without the ad-block lists first, then the same ones with them, and then one file
+    // comparison per site: its pages share the files.
     const items = [
       ...[null, adBlock].flatMap((engine) => themes.flatMap((theme) => widths.flatMap((width) =>
         urls.map((url, i) => ({ number: i + 1, url, theme, width, engine }))))),
-      ...urls.map((url) => ({ url })),
+      ...[...new Set(urls.map((url) => new URL(url).origin))].map((origin) => ({ url: `${origin}/` })),
     ];
 
     const linkState = startLinks(checkLinks ? urls : []);
