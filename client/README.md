@@ -52,8 +52,10 @@ client/
 │   ├── ProjectClip.jsx # Silent clip in place of a project's still picture
 │   ├── App.css        # Component-specific styles
 │   ├── index.css      # Global styles and theme variables
-│   └── main.jsx       # Application entry point
-├── index.html         # HTML template
+│   ├── main.jsx       # Homepage entry point
+│   └── projects.jsx   # Entry point of the page with every project
+├── index.html         # Homepage HTML template
+├── projects.html      # HTML template of /projects.html, the page with every project
 └── package.json       # Dependencies and scripts
 ```
 

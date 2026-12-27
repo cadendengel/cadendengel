@@ -1,11 +1,12 @@
 // Runs check.mjs with its link check on copies of client/dist. In the copies every outside address leads to a
 // second stub server, so no request leaves 127.0.0.1. Run `npm run build` in client first.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  allLoads, assertLoads, assertOnlyReads, bothPasses, check as runCheck, copy, edit, fallbackList, good, startStub,
+  allLoads, assertLoads, assertOnlyReads, bothPasses, check as runCheck, copy, edit, fallbackList, good, scriptName,
+  startStub,
 } from '../testing/site.mjs';
 
 // Every page is also opened with an ad blocker. With --lists no list is downloaded, so there is no warning for one.
@@ -29,12 +30,6 @@ const outsidePaths = [
   '/github.com/cadendengel/meal-prep-pantry/',
 ].sort();
 
-const scriptName = () => {
-  const scripts = readdirSync(join(good, 'assets')).filter((name) => name.endsWith('.js'));
-  assert.equal(scripts.length, 1);
-  return `assets/${scripts[0]}`;
-};
-
 // A second server for the outside world, on a port of its own: a refusal counts as one only from another site.
 // answer works as in startStub; every other address is good.
 async function startOutside(t, answer = () => undefined) {
@@ -43,8 +38,8 @@ async function startOutside(t, answer = () => undefined) {
 
 // Only the page's own links are changed: React has https:// addresses of its own in the same file.
 function siteWithLinksTo(outside) {
-  const dir = copy(scriptName(), (script) => script.replace(/(href|demoLink|repoLink):(["'`])https:\/\//g, `$1:$2${outside.url}`));
-  assert.doesNotMatch(readFileSync(join(dir, scriptName()), 'utf8'), /(href|demoLink|repoLink):\s*["'`]https:/);
+  const dir = copy(scriptName, (script) => script.replace(/(href|demoLink|repoLink):(["'`])https:\/\//g, `$1:$2${outside.url}`));
+  assert.doesNotMatch(readFileSync(join(dir, scriptName), 'utf8'), /(href|demoLink|repoLink):\s*["'`]https:/);
   return dir;
 }
 
@@ -128,7 +123,7 @@ for (const [name, answer, message] of [
 
 test('an in-page link without its target fails', async (t) => {
   const { result, site } = await checkLinks(t, {
-    change: (dir) => edit(dir, scriptName(), (script) => script.replace(/\bid:(["'`])contact\1/, 'id:$1gone$1')),
+    change: (dir) => edit(dir, scriptName, (script) => script.replace(/\bid:(["'`])contact\1/, 'id:$1gone$1')),
     // The content check needs the contact section too, so every load fails beside the link.
     goodLoads: [],
   });

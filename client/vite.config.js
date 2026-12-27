@@ -55,6 +55,7 @@ export default defineConfig({
   ],
   build: {
     rolldownOptions: {
+      input: ['index.html', 'projects.html'],
       output: { hashCharacters: 'hex' },
     },
   },

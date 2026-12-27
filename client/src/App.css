@@ -454,6 +454,19 @@ main > section + section::before,
   top: 0;
 }
 
+/* Projects page */
+.back-link {
+  display: inline-block;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+
+.projects h2 {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 1.75rem;
+}
+
 /* Hero Meta Information */
 .hero-meta {
   display: flex;
@@ -602,6 +615,8 @@ main > section + section::before,
 }
 
 .project-image-placeholder {
+  padding: 0 1rem;
+  text-align: center;
   position: absolute;
   inset: 0;
   display: flex;
