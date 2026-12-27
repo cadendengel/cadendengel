@@ -49,6 +49,7 @@ client/
 │   └── img/           # Images and static assets
 ├── src/
 │   ├── App.jsx        # Main application component
+│   ├── ProjectClip.jsx # Silent clip in place of a project's still picture
 │   ├── App.css        # Component-specific styles
 │   ├── index.css      # Global styles and theme variables
 │   └── main.jsx       # Application entry point
