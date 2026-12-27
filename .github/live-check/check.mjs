@@ -1,15 +1,19 @@
 // Opens each URL in a real browser, in light and dark and at phone and desktop width, and compares its look
-// with a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It never counts a visit.
-// It also asks every link of the page and its project pop-ups once whether it still works (checks/links.mjs).
-// Usage: node .github/live-check/check.mjs --dist client/dist <url> [<url>...]
+// with a fresh build of the same commit (the --dist folder, served on 127.0.0.1). Then it does the same
+// with the public ad-block lists on, and fails when they block a file of the page or hide its content.
+// It never counts a visit. It also asks every link of the page and its project pop-ups once whether it still
+// works (checks/links.mjs).
+// Usage: node .github/live-check/check.mjs --dist client/dist [--lists <file>] <url> [<url>...]
+//   --lists <file>                use the ad-block rules in this file and download none
 //   ATTEMPTS=<n>                  tries per load and link (default 5); only failed ones are tried again
 //   WAIT=<seconds>                wait between tries (default 20)
 //   LIVE_CHECK_CHANNEL=<channel>  installed browser to start (default chrome, msedge on Windows)
 //   LIVE_CHECK_SCREENSHOTS=<dir>  where a failed load's screenshot goes (default screenshots/ beside this file)
 //   LIVE_CHECK_LINKS=on|off       whether to check the links (default on)
+//   LIVE_CHECK_LISTS_BASE=<url>   where easylist.txt and easyprivacy.txt are (default https://easylist.to/easylist)
 // Exit code: 0 every load and link is good, 1 one never was, 2 wrong use. A link to another site that refuses
 // automated visitors is only a warning.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -19,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium, errors } from 'playwright-core';
 import * as links from './checks/links.mjs';
+import { blockingRule, buildEngine, downloadLists, hideContent } from './adblock.mjs';
 import * as styles from './checks/styles.mjs';
 
 // Each check has measure(page, files), run on the site and on the reference, and
@@ -46,7 +51,7 @@ const contentTypes = {
 
 function readOptions() {
   const { values, positionals: urls } = parseArgs({
-    options: { dist: { type: 'string' } },
+    options: { dist: { type: 'string' }, lists: { type: 'string' } },
     allowPositionals: true,
   });
   if (!values.dist) throw new Error('--dist is missing');
@@ -66,6 +71,7 @@ function readOptions() {
     dist,
     urls,
     checkLinks: checkLinks === 'on',
+    lists: values.lists === undefined ? null : readFileSync(values.lists, 'utf8'),
     attempts: Number(attempts),
     wait: Number(wait),
     channel: process.env.LIVE_CHECK_CHANNEL || (process.platform === 'win32' ? 'msedge' : 'chrome'),
@@ -104,9 +110,11 @@ function readOnlyUrl(method, address) {
   return url.href;
 }
 
-// The page.route handler every load uses.
-async function allowReadsOnly(route) {
+// The page.route handler every load uses. blockedBy returns the ad-block rule for a request, or null; it is asked
+// first, about the address the page itself used.
+async function handleRequest(route, blockedBy) {
   const request = route.request();
+  if (blockedBy(request)) return route.abort('blockedbyclient');
   const url = readOnlyUrl(request.method(), request.url());
   if (url === null) return route.abort();
   return route.continue(url === request.url() ? {} : { url });
@@ -211,9 +219,9 @@ async function waitUntilRendered(page) {
   }), 'fonts and transitions');
 }
 
-// Opens url in a fresh context and hands use() the page, what was wrong with loading it and each check's
-// measurements (null when the page could not be measured).
-async function open(browser, url, { theme, width }, use) {
+// Opens url in a fresh context, with the ad-block rules of engine when there is one. Hands use() the page, what
+// was wrong with loading it and each check's measurements (null when the page could not be measured).
+async function open(browser, url, { theme, width, engine }, use) {
   const context = await browser.newContext({
     colorScheme: theme,
     viewport: { width, height: 900 },
@@ -222,7 +230,12 @@ async function open(browser, url, { theme, width }, use) {
   try {
     const page = await context.newPage();
     const files = recordFiles(page);
-    await page.route('**/*', allowReadsOnly);
+    const blocked = new Set();
+    await page.route('**/*', (route) => handleRequest(route, (request) => {
+      const rule = engine && blockingRule(engine, request, url);
+      if (rule) blocked.add(`${request.resourceType()} ${request.url()} is blocked by ${rule}`);
+      return rule;
+    }));
     const problems = [];
     let measured = null;
     try {
@@ -238,6 +251,9 @@ async function open(browser, url, { theme, width }, use) {
       } catch (error) {
         problems.push(`the page was not rendered in time (${firstLine(error)})`);
       }
+      if (engine) {
+        problems.push(...await within(renderTimeout, hideContent(page, engine, url), 'applying the hiding rules'));
+      }
       measured = await within(
         renderTimeout,
         Promise.all(checks.map((check) => check.measure(page, files))),
@@ -246,7 +262,7 @@ async function open(browser, url, { theme, width }, use) {
     } catch (error) {
       problems.push(firstLine(error));
     }
-    return await use({ page, problems, measured });
+    return await use({ page, problems: [...blocked, ...problems], measured });
   } finally {
     await context.close();
   }
@@ -264,7 +280,7 @@ function findProblems(site, reference) {
 }
 
 async function saveScreenshot(page, folder, load) {
-  const name = `${load.number}-${new URL(load.url).host}-${load.theme}-${load.width}.png`.replace(/[^\w.-]/g, '_');
+  const name = `${load.number}-${new URL(load.url).host}-${load.theme}-${load.width}${load.engine ? '-adblock' : ''}.png`.replace(/[^\w.-]/g, '_');
   const path = join(folder, name);
   try {
     await page.screenshot({ path, fullPage: true });
@@ -274,28 +290,28 @@ async function saveScreenshot(page, folder, load) {
   }
 }
 
-const describe = ({ url, theme, width }) => `${url} ${theme} ${width} px`;
+const describe = ({ url, theme, width, engine }) => `${url} ${theme} ${width} px${engine ? ' with an ad blocker' : ''}`;
 
 // Tries every load once and returns the ones that failed, with their problems.
 async function tryLoads(browser, referenceUrl, loads, screenshots) {
   const failed = [];
-  for (const theme of themes) {
-    for (const width of widths) {
-      const group = loads.filter((load) => load.theme === theme && load.width === width);
-      if (group.length === 0) continue;
-      // Measured again on every try: a web font the reference missed once must not fail all later tries.
-      const reference = await open(browser, referenceUrl, { theme, width }, async (result) => result)
-        .catch((error) => ({ problems: [firstLine(error)], measured: null }));
-      for (const load of group) {
-        const problems = await open(browser, load.url, load, async (site) => {
-          const found = findProblems(site, reference);
-          if (found.length > 0 && screenshots) await saveScreenshot(site.page, screenshots, load);
-          return found;
-        }).catch((error) => [firstLine(error)]);
-        if (problems.length > 0) failed.push({ load, problems });
-        else console.log(`OK ${describe(load)}`);
-      }
+  // Measured again on every try: a web font the reference missed once must not fail all later tries. It is
+  // opened without the ad-block lists, or a file they block would be missing on both sides.
+  const references = new Map();
+  for (const load of loads) {
+    const { theme, width } = load;
+    const key = `${theme} ${width}`;
+    if (!references.has(key)) {
+      references.set(key, await open(browser, referenceUrl, { theme, width }, async (result) => result)
+        .catch((error) => ({ problems: [firstLine(error)], measured: null })));
     }
+    const problems = await open(browser, load.url, load, async (site) => {
+      const found = findProblems(site, references.get(key));
+      if (found.length > 0 && screenshots) await saveScreenshot(site.page, screenshots, load);
+      return found;
+    }).catch((error) => [firstLine(error)]);
+    if (problems.length > 0) failed.push({ load, problems });
+    else console.log(`OK ${describe(load)}`);
   }
   return failed;
 }
@@ -352,7 +368,7 @@ function fail(summary) {
   return 1;
 }
 
-async function run({ dist, urls, checkLinks, attempts, wait, channel, screenshots }) {
+async function run({ dist, urls, lists, checkLinks, attempts, wait, channel, screenshots }) {
   let started;
   try {
     started = await startBrowser(channel);
@@ -364,9 +380,11 @@ async function run({ dist, urls, checkLinks, attempts, wait, channel, screenshot
   try {
     await guardBrowser(browser);
     server = await serve(dist);
+    const adBlock = buildEngine(lists ?? await downloadLists({ wait, warn }));
     const referenceUrl = `http://127.0.0.1:${server.address().port}/`;
-    const loads = urls.flatMap((url, i) =>
-      themes.flatMap((theme) => widths.map((width) => ({ number: i + 1, url, theme, width }))));
+    // All loads without the ad-block lists first, then the same ones with them.
+    const loads = [null, adBlock].flatMap((engine) => themes.flatMap((theme) => widths.flatMap((width) =>
+      urls.map((url, i) => ({ number: i + 1, url, theme, width, engine })))));
 
     const linkState = startLinks(checkLinks ? urls : []);
     const count = (badLoads) => `${badLoads} of ${loads.length} loads`
@@ -410,7 +428,7 @@ let options;
 try {
   options = readOptions();
 } catch (error) {
-  console.error(`${error.message}\nUsage: node .github/live-check/check.mjs --dist <folder> <url> [<url>...]`);
+  console.error(`${error.message}\nUsage: node .github/live-check/check.mjs --dist <folder> [--lists <file>] <url> [<url>...]`);
   process.exitCode = 2;
 }
 if (options) process.exitCode = await run(options);

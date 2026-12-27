@@ -1,0 +1,56 @@
+# Checks the live site: the title on both addresses, then their look in a real browser against a fresh
+# build of the checked-out commit. deploy.yml calls it after every deploy, and a person can start it by
+# hand without deploying: gh workflow run live-check.yml --ref main
+# It only reads the site. A failed run keeps the browser check's screenshots for 14 days.
+name: Live check
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Build the reference site
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install the browser check
+        id: install
+        working-directory: .github/live-check
+        run: npm ci
+
+      - name: Check the title of the live site
+        run: bash .github/scripts/check-live.sh https://cadendengel.com/ https://www.cadendengel.com/
+
+      # Also after a failed title check, but not when the build or the install before it failed.
+      - name: Check the live site in a browser
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node .github/live-check/check.mjs --dist client/dist https://cadendengel.com/ https://www.cadendengel.com/
+
+      - name: Keep the screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-check-screenshots
+          path: .github/live-check/screenshots
+          retention-days: 14
+          if-no-files-found: ignore

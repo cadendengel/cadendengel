@@ -4,7 +4,12 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { allLoads, assertLoads, assertOnlyReads, check, copy, edit, good, startStub } from '../testing/site.mjs';
+import {
+  allLoads, assertLoads, assertOnlyReads, bothPasses, check as runCheck, copy, edit, fallbackList, good, startStub,
+} from '../testing/site.mjs';
+
+// Every page is also opened with an ad blocker. With --lists no list is downloaded, so there is no warning for one.
+const check = (args, env) => runCheck(['--lists', fallbackList, ...args], env);
 
 const resume = '/img/Caden_Dengel_Resume.pdf';
 const linkedIn = '/linkedin.com/in/cadendengel';
@@ -50,7 +55,7 @@ async function checkLinks(t, { outside, site, change = () => {}, env } = {}) {
   change(dir);
   const siteStub = await startStub(t, dir, site);
   const result = await check(['--dist', good, siteStub.url], { LIVE_CHECK_LINKS: 'on', ...env });
-  assertLoads(result.ok, 'OK', siteStub.url, allLoads, result.output);
+  assertLoads(result.ok, 'OK', siteStub.url, bothPasses(allLoads), result.output);
   assertOnlyReads(siteStub);
   assert.equal(result.summary.length, 1, result.output);
   assert.equal(result.last, result.summary[0]);
@@ -75,9 +80,9 @@ test('good links pass, and each address is asked once for all URLs together', as
   assert.deepEqual([result.fail, result.warnings], [[], []], result.output);
   assert.deepEqual(asked(outside), outsidePaths);
   for (const site of sites) {
-    // One resume per host, and one page more than the four loads.
+    // One resume per host, and one page more than the eight loads.
     assert.equal(site.count(resume), 1);
-    assert.equal(site.count('/index.html'), 5);
+    assert.equal(site.count('/index.html'), 9);
     assertOnlyReads(site);
   }
 });
@@ -155,7 +160,7 @@ test('only the link that failed is asked again', async (t) => {
   assert.equal(result.fail.length, 0, result.output);
   assert.deepEqual(asked(outside), [...outsidePaths, demo].sort());
   assert.equal(site.count(resume), 1);
-  assert.equal(site.count('/index.html'), 5);
+  assert.equal(site.count('/index.html'), 9);
 });
 
 test('LIVE_CHECK_LINKS=off asks no link', async (t) => {
@@ -163,5 +168,5 @@ test('LIVE_CHECK_LINKS=off asks no link', async (t) => {
   assert.equal(result.code, 0, result.output);
   assert.deepEqual(outside.log, []);
   assert.equal(site.count(resume), 0);
-  assert.equal(site.count('/index.html'), 4);
+  assert.equal(site.count('/index.html'), 8);
 });

@@ -12,7 +12,11 @@ import { fileURLToPath } from 'node:url';
 const checkFile = fileURLToPath(new URL('../check.mjs', import.meta.url));
 const built = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
+export const fallbackList = fileURLToPath(new URL('../lists/fallback.txt', import.meta.url));
 export const allLoads = ['light 390', 'light 1280', 'dark 390', 'dark 1280'];
+export const normalLoads = (loads) => loads.map((load) => `${load} px`);
+export const adBlockLoads = (loads) => loads.map((load) => `${load} px with an ad blocker`);
+export const bothPasses = (loads) => [...normalLoads(loads), ...adBlockLoads(loads)];
 
 export let root;
 export let good;
@@ -85,10 +89,20 @@ export async function startStub(t, dir, answer = () => undefined) {
 }
 
 // Asynchronous on purpose: spawnSync would block the stub server in this process. The links are left out unless
-// env turns them on: they lead to other sites, and no test request may leave this machine.
+// env turns them on: they lead to other sites, and no test request may leave this machine. For the same reason no
+// test downloads the public lists: without --lists they are looked for where nothing answers, unless the test
+// names a stub.
 export async function check(args, env = {}) {
   const screenshots = mkdtempSync(join(root, 'screenshots-'));
-  const childEnv = { ...process.env, ATTEMPTS: '1', WAIT: '0', LIVE_CHECK_LINKS: 'off', LIVE_CHECK_SCREENSHOTS: screenshots, ...env };
+  const childEnv = {
+    ...process.env,
+    ATTEMPTS: '1',
+    WAIT: '0',
+    LIVE_CHECK_LINKS: 'off',
+    LIVE_CHECK_SCREENSHOTS: screenshots,
+    LIVE_CHECK_LISTS_BASE: 'http://127.0.0.1:9',
+    ...env,
+  };
   if (!('GITHUB_ACTIONS' in env)) delete childEnv.GITHUB_ACTIONS;
   const { code, stdout, stderr } = await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [checkFile, ...args], { env: childEnv });
@@ -116,7 +130,8 @@ export async function check(args, env = {}) {
 export function assertLoads(lines, word, url, loads, output) {
   assert.equal(lines.length, loads.length, output);
   for (const load of loads) {
-    assert.ok(lines.some((line) => line.startsWith(`${word} ${url} ${load} px`)), `no ${word} line for ${load}\n${output}`);
+    const start = `${word} ${url} ${load}`;
+    assert.ok(lines.some((line) => line === start || line.startsWith(`${start}: `)), `no ${word} line for ${load}\n${output}`);
   }
 }
 
