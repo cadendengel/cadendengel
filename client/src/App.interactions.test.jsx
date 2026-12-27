@@ -134,10 +134,10 @@ describe('project pop-up', () => {
   })
 
   it('has no picture for a project without one', () => {
-    render(<App />)
-    const { dialog } = openProject('Haystack')
+    render(<App page="projects" />)
+    const { dialog } = openProject('MLE Healthcare Extension')
 
-    expect(dialog.querySelector('img')).toBeNull()
+    expect(dialog.querySelector('img, video')).toBeNull()
     expect(dialog.querySelector('.modal-summary').nextElementSibling).toBe(techStackSection(dialog))
   })
 

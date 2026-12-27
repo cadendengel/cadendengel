@@ -300,6 +300,30 @@ describe('projects', () => {
     }
   })
 
+  it('plays the described clip of the program on its card and in its pop-up', () => {
+    const observers = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) { this.callback = callback; observers.push(this) }
+      observe(target) { this.target = target }
+      disconnect() {}
+    })
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const { title } = projects.find((project) => project.clip === '/img/haystack-preview.mp4')
+    const alt = 'The program runs in a terminal: it scores 41,386 made-up companies, then lists the five best leads with their scores'
+    render(<App />)
+
+    for (const findRoot of [() => cardFor(title), () => openCard(title)]) {
+      const video = within(findRoot()).getByLabelText(alt)
+      expect(video.getAttribute('poster')).toBe('/img/haystack-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+
+      act(() => observers.find((o) => o.target === video).callback([{ isIntersecting: true }]))
+      expect(video.getAttribute('src')).toBe('/img/haystack-preview.mp4')
+      expect(play.mock.contexts).toContain(video)
+    }
+  })
+
   it('links the factory line, directly after the highlighted item, to both new modals', () => {
     render(<App />)
     const item = document.querySelector('.then-now-highlight').nextElementSibling
