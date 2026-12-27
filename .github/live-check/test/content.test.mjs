@@ -11,7 +11,7 @@ const withScript = (change) => copy(scriptName, change);
 const json = (body, status = 200) => ({ status, type: 'application/json', body });
 const isCounter = (path) => path.startsWith('/api/counter/');
 const loadsCounter = '/api/counter/v1/cadendengel-portfolio/website-page-loads/';
-const picture = '/img/meal-prep-pantry-preview.jpg';
+const picture = '/img/pricewatch-preview.jpg';
 
 test('a complete page passes, and every file is compared', async (t) => {
   const stub = await startStub(t, good, (path) =>

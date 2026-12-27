@@ -18,8 +18,10 @@ export const projects = [
     demoLink: 'https://meal-prep-pantry.vercel.app/',
     repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
     image: '/img/meal-prep-pantry-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 446
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: "Meal Prep Pantry's list of nine meals such as Chicken Rice Bowl and Turkey Chili, then one meal's ingredients, calories, macros and cost per serving, which update as its servings change from 4 to 6, before going back to the list",
+    clip: '/img/meal-prep-pantry-preview.mp4'
   },
   {
     id: 'caughtondash',

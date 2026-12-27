@@ -30,6 +30,12 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: 1 }) })))
   vi.stubGlobal('scrollTo', vi.fn())
   stubMatchMedia()
+  // jsdom has no IntersectionObserver and no media playback: no clip is ever in view.
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -138,7 +144,7 @@ describe('project pop-up', () => {
 
   it.each([
     ['Visionary', 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
-    ['Meal Prep Pantry', 'Meal Prep Pantry screenshot'],
+    ['PriceWatch', 'PriceWatch screenshot'],
   ])('describes the picture of %s on its card and in its pop-up', (title, alt) => {
     render(<App page="projects" />)
     const card = screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
@@ -150,13 +156,13 @@ describe('project pop-up', () => {
 
   it('hides a picture that fails to load', () => {
     render(<App />)
-    const { dialog } = openProject('Meal Prep Pantry')
+    const { dialog } = openProject('PriceWatch')
     const image = dialog.querySelector('img')
 
     fireEvent.error(image)
 
     expect(image.style.display).toBe('none')
-    expect(within(dialog).getByRole('heading', { name: 'Meal Prep Pantry' })).toBeTruthy()
+    expect(within(dialog).getByRole('heading', { name: 'PriceWatch' })).toBeTruthy()
     expect(dialog.querySelector('.modal-summary')).toBeTruthy()
     expect(techStackSection(dialog)).toBeTruthy()
   })
@@ -215,7 +221,7 @@ describe('project clip', () => {
     render(<App />)
     const video = clipIn(sonarCard())
 
-    expect(document.querySelectorAll('video')).toHaveLength(1)
+    expect(document.querySelectorAll('.project-card video')).toHaveLength(projects.filter((project) => project.clip && document.getElementById(`project-${project.id}`)).length)
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
     expect(video.hasAttribute('playsinline')).toBe(true)
@@ -334,7 +340,8 @@ describe('project clip', () => {
     render(<App />)
     const { dialog } = openProject('Sonar')
 
-    expect(document.querySelector('video')).toBeNull()
+    expect(clipIn(sonarCard())).toBeNull()
+    expect(clipIn(dialog)).toBeNull()
     expect(sonarCard().querySelector('.project-image-placeholder').textContent).toBe('Sonar')
     expect(dialog.querySelector('.modal-clip')).toBeNull()
   })
