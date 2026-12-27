@@ -118,7 +118,8 @@ const withModalClip = (project, picture) => (project.clip
 const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle'];
 
 const projectsById = Object.fromEntries(projects.map((project) => [project.id, project]));
-const featuredProjects = projectOrder.map((id) => projectsById[id]).filter((project) => project.featured);
+const allProjects = projectOrder.map((id) => projectsById[id]);
+const featuredProjects = allProjects.filter((project) => project.featured);
 
 const thenNow = {
   then: [
@@ -217,24 +218,61 @@ const getInitialTheme = () => {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
 
-function App() {
+function SiteHeader() {
   const [theme, setTheme] = useState(getInitialTheme);
-  const [emailNudgeKey, setEmailNudgeKey] = useState(0);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    safeSetItem('localStorage', 'theme', theme);
+  }, [theme]);
+
+  return (
+    <header className="site-header">
+      <div className="container">
+        <h1 className="brand">Caden Dengel</h1>
+        <div className="controls">
+          <a className="resume-link" href="/img/Caden_Dengel_Resume.pdf" target="_blank" rel="noopener">Resume</a>
+          <button
+            className="theme-toggle"
+            onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')}
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+          >
+            {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function ProjectList({ projects, onOpen, popupOpen }) {
+  return (
+    <div className="project-list">
+      {projects.map(p => (
+        <article key={p.id} id={`project-${p.id}`} className="project-card" onClick={() => onOpen(p)}>
+          <div className="project-image-wrap">
+            {p.image
+              ? withClip(p, <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={imageAltFor(p)} loading="lazy" onError={(e) => e.target.style.display = 'none'} />, popupOpen)
+              : <span className="project-image-placeholder">{p.title}</span>}
+            <div className="project-image-overlay">
+              <span>Project Preview</span>
+            </div>
+          </div>
+          <div className="project-card-body">
+            <h4 className="project-title">{p.title}</h4>
+            <p className="project-summary">{p.summary}</p>
+            <button className="project-details-btn" aria-label={`View details for ${p.title}`}>View Details →</button>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+// Holds the open project, and gives the focus back to what opened it.
+function useProjectPopup() {
   const [selectedProject, setSelectedProject] = useState(null);
-  const [rawPageLoadCount, setRawPageLoadCount] = useState(null);
-  const [uniqueSessionCount, setUniqueSessionCount] = useState(null);
-  const [isTrafficLoading, setIsTrafficLoading] = useState(true);
-  const [showTrafficFallback, setShowTrafficFallback] = useState(false);
-  const [trafficUpdatedAt, setTrafficUpdatedAt] = useState('');
-  const heroRef = useRef(null);
-  const modalPanelRef = useRef(null);
-  const modalCloseRef = useRef(null);
   const lastFocusedElementRef = useRef(null);
-  const uniqueTechCount = new Set(projects.flatMap((project) => project.tech)).size;
-  const portfolioSnapshot = [
-    { label: 'Projects', value: featuredProjects.length.toLocaleString() },
-    { label: 'Technologies Used', value: uniqueTechCount.toLocaleString() },
-  ];
 
   const closeProjectDetails = () => {
     setSelectedProject(null);
@@ -251,8 +289,15 @@ function App() {
     setSelectedProject(project);
   };
 
+  return { selectedProject, openProjectDetails, closeProjectDetails };
+}
+
+function ProjectPopup({ project, onClose }) {
+  const modalPanelRef = useRef(null);
+  const modalCloseRef = useRef(null);
+
   const handleModalKeyDown = (event) => {
-    if (!selectedProject || event.key !== 'Tab') return;
+    if (event.key !== 'Tab') return;
 
     const panel = modalPanelRef.current;
     if (!panel) return;
@@ -279,22 +324,133 @@ function App() {
   };
 
   useEffect(() => {
-    if (!selectedProject) return;
-
     modalCloseRef.current?.focus();
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') closeProjectDetails();
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
     document.body.style.overflow = 'hidden';
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
     };
-  }, [selectedProject]);
+  }, []);
+
+  // Apart from the effect above, so a new onClose does not move the focus.
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  return createPortal(
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="modal-panel"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={handleModalKeyDown}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`project-modal-title-${project.id}`}
+        ref={modalPanelRef}
+      >
+        <button ref={modalCloseRef} className="modal-close" onClick={onClose} aria-label="Close details">✕</button>
+        <h3 id={`project-modal-title-${project.id}`} className="modal-title">{project.title}</h3>
+        <p className="modal-summary">{project.summary}</p>
+
+        {project.image && withModalClip(project, (
+          <img className="modal-image" src={project.image} width={project.imageWidth} height={project.imageHeight} alt={imageAltFor(project)} onError={(e) => e.target.style.display = 'none'} />
+        ))}
+
+        <div className="modal-section">
+          <h4>Tech Stack</h4>
+          <div className="project-tech">
+            {project.tech.map(t => <span key={t} className="tech-badge">{t}</span>)}
+          </div>
+        </div>
+
+        <div className="modal-section">
+          <h4>Key Features</h4>
+          <ul className="project-features">
+            {project.keyFeatures.map((f, i) => <li key={i}>{f}</li>)}
+          </ul>
+        </div>
+
+        <div className="modal-section">
+          <h4>Challenge</h4>
+          <p className="modal-challenge">{project.challenge}</p>
+        </div>
+
+        {project.role && (
+          <div className="modal-section">
+            <h4>My Part</h4>
+            <p className="modal-challenge">{project.role}</p>
+          </div>
+        )}
+
+        {(project.demoLink || project.repoLink) && (
+          <div className="modal-section">
+            <h4>Links</h4>
+            <div className="modal-links">
+              {project.demoLink && (
+                <a href={project.demoLink} target="_blank" rel="noreferrer" className="modal-link-btn modal-link-demo">Live Demo →</a>
+              )}
+              {project.repoLink && (
+                <a href={project.repoLink} target="_blank" rel="noreferrer" className="modal-link-btn modal-link-github">GitHub →</a>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function SiteFooter({ emailNudgeKey = 0, onEmailNudgeEnd }) {
+  return (
+    <footer className="site-footer" id="contact">
+      <div className="container footer-content">
+        <div className="footer-contact">
+          <span className="footer-label">Get In Touch</span>
+          <span className="footer-email-wrap">
+            {emailNudgeKey > 0 && (
+              <span
+                key={emailNudgeKey}
+                className="email-nudge"
+                role="status"
+                onAnimationEnd={(e) => {
+                  if (e.animationName === 'email-nudge-life' || e.animationName === 'email-nudge-fade') onEmailNudgeEnd();
+                }}
+              >
+                Send me an email here!
+              </span>
+            )}
+            <a className="footer-email" href={mailtoLink}>{emailAddress}</a>
+          </span>
+        </div>
+        <div className="footer-location">
+          DFW, Austin and San Antonio, TX
+        </div>
+        <small>© {new Date().getFullYear()} Caden Dengel. All rights reserved.</small>
+      </div>
+    </footer>
+  );
+}
+
+function HomePage() {
+  const { selectedProject, openProjectDetails, closeProjectDetails } = useProjectPopup();
+  const [emailNudgeKey, setEmailNudgeKey] = useState(0);
+  const [rawPageLoadCount, setRawPageLoadCount] = useState(null);
+  const [uniqueSessionCount, setUniqueSessionCount] = useState(null);
+  const [isTrafficLoading, setIsTrafficLoading] = useState(true);
+  const [showTrafficFallback, setShowTrafficFallback] = useState(false);
+  const [trafficUpdatedAt, setTrafficUpdatedAt] = useState('');
+  const heroRef = useRef(null);
+  const uniqueTechCount = new Set(projects.flatMap((project) => project.tech)).size;
+  const portfolioSnapshot = [
+    { label: 'Projects', value: featuredProjects.length.toLocaleString() },
+    { label: 'Technologies Used', value: uniqueTechCount.toLocaleString() },
+  ];
 
   useEffect(() => {
     let isMounted = true;
@@ -391,11 +547,6 @@ function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    safeSetItem('localStorage', 'theme', theme);
-  }, [theme]);
-
-  useEffect(() => {
     let frameId = null;
 
     const updateScrollProgress = () => {
@@ -464,22 +615,8 @@ function App() {
   return (
     <div className="site-wrap">
       <a href="#main-content" className="skip-link">Skip to main content</a>
-      
-      <header className="site-header">
-        <div className="container">
-          <h1 className="brand">Caden Dengel</h1>
-          <div className="controls">
-            <a className="resume-link" href="/img/Caden_Dengel_Resume.pdf" target="_blank" rel="noopener">Resume</a>
-            <button 
-              className="theme-toggle" 
-              onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')}
-              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-            >
-              {theme === 'light' ? 'Dark Mode' : 'Light Mode'}
-            </button>
-          </div>
-        </div>
-      </header>
+
+      <SiteHeader />
 
       <main id="main-content">
         <section className="hero" ref={heroRef}>
@@ -545,89 +682,10 @@ function App() {
 
         <section id="projects" className="container projects">
           <h3>Projects</h3>
-          <div className="project-list">
-            {featuredProjects.map(p => (
-              <article key={p.id} id={`project-${p.id}`} className="project-card" onClick={() => openProjectDetails(p)}>
-                <div className="project-image-wrap">
-                  {p.image
-                    ? withClip(p, <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={imageAltFor(p)} loading="lazy" onError={(e) => e.target.style.display = 'none'} />, Boolean(selectedProject))
-                    : <span className="project-image-placeholder">{p.title}</span>}
-                  <div className="project-image-overlay">
-                    <span>Project Preview</span>
-                  </div>
-                </div>
-                <div className="project-card-body">
-                  <h4 className="project-title">{p.title}</h4>
-                  <p className="project-summary">{p.summary}</p>
-                  <button className="project-details-btn" aria-label={`View details for ${p.title}`}>View Details →</button>
-                </div>
-              </article>
-            ))}
-          </div>
+          <ProjectList projects={featuredProjects} onOpen={openProjectDetails} popupOpen={Boolean(selectedProject)} />
         </section>
 
-        {selectedProject && createPortal(
-          <div className="modal-overlay" onClick={closeProjectDetails}>
-            <div
-              className="modal-panel"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={handleModalKeyDown}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={`project-modal-title-${selectedProject.id}`}
-              ref={modalPanelRef}
-            >
-              <button ref={modalCloseRef} className="modal-close" onClick={closeProjectDetails} aria-label="Close details">✕</button>
-              <h3 id={`project-modal-title-${selectedProject.id}`} className="modal-title">{selectedProject.title}</h3>
-              <p className="modal-summary">{selectedProject.summary}</p>
-
-              {selectedProject.image && withModalClip(selectedProject, (
-                <img className="modal-image" src={selectedProject.image} width={selectedProject.imageWidth} height={selectedProject.imageHeight} alt={imageAltFor(selectedProject)} onError={(e) => e.target.style.display = 'none'} />
-              ))}
-
-              <div className="modal-section">
-                <h4>Tech Stack</h4>
-                <div className="project-tech">
-                  {selectedProject.tech.map(t => <span key={t} className="tech-badge">{t}</span>)}
-                </div>
-              </div>
-
-              <div className="modal-section">
-                <h4>Key Features</h4>
-                <ul className="project-features">
-                  {selectedProject.keyFeatures.map((f, i) => <li key={i}>{f}</li>)}
-                </ul>
-              </div>
-
-              <div className="modal-section">
-                <h4>Challenge</h4>
-                <p className="modal-challenge">{selectedProject.challenge}</p>
-              </div>
-
-              {selectedProject.role && (
-                <div className="modal-section">
-                  <h4>My Part</h4>
-                  <p className="modal-challenge">{selectedProject.role}</p>
-                </div>
-              )}
-
-              {(selectedProject.demoLink || selectedProject.repoLink) && (
-                <div className="modal-section">
-                  <h4>Links</h4>
-                  <div className="modal-links">
-                    {selectedProject.demoLink && (
-                      <a href={selectedProject.demoLink} target="_blank" rel="noreferrer" className="modal-link-btn modal-link-demo">Live Demo →</a>
-                    )}
-                    {selectedProject.repoLink && (
-                      <a href={selectedProject.repoLink} target="_blank" rel="noreferrer" className="modal-link-btn modal-link-github">GitHub →</a>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>,
-          document.body
-        )}
+        {selectedProject && <ProjectPopup project={selectedProject} onClose={closeProjectDetails} />}
 
         <section className="about">
           <div className="container about-layout">
@@ -690,34 +748,13 @@ function App() {
 
       </main>
 
-      <footer className="site-footer" id="contact">
-        <div className="container footer-content">
-          <div className="footer-contact">
-            <span className="footer-label">Get In Touch</span>
-            <span className="footer-email-wrap">
-              {emailNudgeKey > 0 && (
-                <span
-                  key={emailNudgeKey}
-                  className="email-nudge"
-                  role="status"
-                  onAnimationEnd={(e) => {
-                    if (e.animationName === 'email-nudge-life' || e.animationName === 'email-nudge-fade') setEmailNudgeKey(0);
-                  }}
-                >
-                  Send me an email here!
-                </span>
-              )}
-              <a className="footer-email" href={mailtoLink}>{emailAddress}</a>
-            </span>
-          </div>
-          <div className="footer-location">
-            DFW, Austin and San Antonio, TX
-          </div>
-          <small>© {new Date().getFullYear()} Caden Dengel. All rights reserved.</small>
-        </div>
-      </footer>
+      <SiteFooter emailNudgeKey={emailNudgeKey} onEmailNudgeEnd={() => setEmailNudgeKey(0)} />
     </div>
   );
+}
+
+function App() {
+  return <HomePage />;
 }
 
 export default App
