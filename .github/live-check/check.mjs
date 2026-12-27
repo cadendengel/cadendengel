@@ -1,11 +1,12 @@
-// Opens each URL in a real browser, in light and dark and at phone and desktop width, and compares its look
-// with a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It never counts a visit.
+// Opens each URL in a real browser, in light and dark and at phone and desktop width, and compares its look and
+// content with a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It also fails on
+// errors in the page and compares every file of the build with what the URL serves. It never counts a visit.
 // Usage: node .github/live-check/check.mjs --dist client/dist <url> [<url>...]
-//   ATTEMPTS=<n>                  tries per load (default 5); only failed loads are tried again
+//   ATTEMPTS=<n>                  tries per check (default 5); only failed ones are tried again
 //   WAIT=<seconds>                wait between tries (default 20)
 //   LIVE_CHECK_CHANNEL=<channel>  installed browser to start (default chrome, msedge on Windows)
 //   LIVE_CHECK_SCREENSHOTS=<dir>  where a failed load's screenshot goes (default screenshots/ beside this file)
-// Exit code: 0 every load is good, 1 a load never was, 2 wrong use.
+// Exit code: 0 every load and file comparison is good, 1 one never was, 2 wrong use.
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -17,6 +18,7 @@ import { parseArgs } from 'node:util';
 import { chromium, errors } from 'playwright-core';
 import * as content from './checks/content.mjs';
 import * as styles from './checks/styles.mjs';
+import * as version from './checks/version.mjs';
 
 // Each check has measure(page, files, watched), run on the site and on the reference, and
 // compare(site, reference), which returns a list of problems. It may also have watch(page), called before the
@@ -277,14 +279,19 @@ async function saveScreenshot(page, folder, load) {
   }
 }
 
-const describe = ({ url, theme, width }) => `${url} ${theme} ${width} px`;
+const describe = ({ url, theme, width }) => (theme ? `${url} ${theme} ${width} px` : `${url} files`);
 
-// Tries every load once and returns the ones that failed, with their problems.
-async function tryLoads(browser, referenceUrl, loads, screenshots) {
+// Tries every load once, then every file comparison (an item without a theme), and returns the ones that
+// failed, with their problems.
+async function tryItems(browser, referenceUrl, dist, items, screenshots) {
   const failed = [];
+  const report = (item, problems) => {
+    if (problems.length > 0) failed.push({ item, problems });
+    else console.log(`OK ${describe(item)}`);
+  };
   for (const theme of themes) {
     for (const width of widths) {
-      const group = loads.filter((load) => load.theme === theme && load.width === width);
+      const group = items.filter((load) => load.theme === theme && load.width === width);
       if (group.length === 0) continue;
       // Measured again on every try: a web font the reference missed once must not fail all later tries.
       const reference = await open(browser, referenceUrl, { theme, width }, async (result) => result)
@@ -295,10 +302,12 @@ async function tryLoads(browser, referenceUrl, loads, screenshots) {
           if (found.length > 0 && screenshots) await saveScreenshot(site.page, screenshots, load);
           return found;
         }).catch((error) => [firstLine(error)]);
-        if (problems.length > 0) failed.push({ load, problems });
-        else console.log(`OK ${describe(load)}`);
+        report(load, problems);
       }
     }
+  }
+  for (const item of items.filter(({ theme }) => !theme)) {
+    report(item, await version.check(item.url, dist).catch((error) => [firstLine(error)]));
   }
   return failed;
 }
@@ -325,28 +334,30 @@ async function run({ dist, urls, attempts, wait, channel, screenshots }) {
     await guardBrowser(browser);
     server = await serve(dist);
     const referenceUrl = `http://127.0.0.1:${server.address().port}/`;
-    const loads = urls.flatMap((url, i) =>
-      themes.flatMap((theme) => widths.map((width) => ({ number: i + 1, url, theme, width }))));
+    const items = urls.flatMap((url, i) => [
+      ...themes.flatMap((theme) => widths.map((width) => ({ number: i + 1, url, theme, width }))),
+      { url },
+    ]);
 
     let failed = [];
-    let remaining = loads;
+    let remaining = items;
     for (let attempt = 1; attempt <= attempts && remaining.length > 0; attempt += 1) {
       if (attempt > 1) {
-        console.log(`Try ${attempt - 1} of ${attempts}: ${remaining.length} of ${loads.length} loads not good yet, trying again in ${wait} s`);
+        console.log(`Try ${attempt - 1} of ${attempts}: ${remaining.length} of ${items.length} checks not good yet, trying again in ${wait} s`);
         await sleep(wait * 1000);
       }
-      failed = await tryLoads(browser, referenceUrl, remaining, attempt === attempts && screenshots);
-      remaining = failed.map(({ load }) => load);
+      failed = await tryItems(browser, referenceUrl, dist, remaining, attempt === attempts && screenshots);
+      remaining = failed.map(({ item }) => item);
     }
 
-    for (const { load, problems } of failed) {
+    for (const { item, problems } of failed) {
       // On one line, so text from the page cannot start a line of its own in the CI log.
-      console.log(`FAIL ${describe(load)}: ${problems.join('; ').replace(/\s+/g, ' ')}`);
+      console.log(`FAIL ${describe(item)}: ${problems.join('; ').replace(/\s+/g, ' ')}`);
     }
     if (failed.length > 0) {
-      return fail(`Live check failed: ${failed.length} of ${loads.length} loads are wrong after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
+      return fail(`Live check failed: ${failed.length} of ${items.length} checks are wrong after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
     }
-    console.log(`Live check passed: all ${loads.length} loads are good`);
+    console.log(`Live check passed: all ${items.length} checks are good`);
     return 0;
   } finally {
     await started.close();
