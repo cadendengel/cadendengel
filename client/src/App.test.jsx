@@ -1,6 +1,9 @@
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
-import App from './App'
+import App, { projects } from './App'
 
 const PAGE_LOADS = '/api/counter/v1/cadendengel-portfolio/website-page-loads/'
 const SESSIONS = '/api/counter/v1/cadendengel-portfolio/website-unique-sessions/'
@@ -246,6 +249,49 @@ describe('projects', () => {
       expect(image.getAttribute('width')).toBe('1600')
       expect(image.getAttribute('height')).toBe('800')
       expect(image.getAttribute('alt')).toBe('FiberSync chat with a list of channels, a group conversation about a weekend hike, the users online and an open direct message')
+    }
+  })
+})
+
+describe('clips in the projects array', () => {
+  const MAX_CLIP_BYTES = 2 * 1024 * 1024
+
+  const clipProblems = (list, publicDir) => list.filter((project) => project.clip !== undefined).flatMap(({ id, clip, image }) => {
+    const problems = image ? [] : [`${id}: a clip needs an image`]
+    if (!/^\/img\/.+\.mp4$/.test(clip)) return [...problems, `${id}: ${clip} is not an .mp4 under /img/`]
+    const file = statSync(join(publicDir, clip), { throwIfNoEntry: false })
+    if (!file?.isFile()) problems.push(`${id}: ${clip} does not exist`)
+    else if (file.size > MAX_CLIP_BYTES) problems.push(`${id}: ${clip} is over 2 MB`)
+    return problems
+  })
+
+  it('exist, are at most 2 MB and have an image', () => {
+    expect(clipProblems(projects, join(import.meta.dirname, '../public'))).toEqual([])
+  })
+
+  it('are reported when they are missing, too big, without an image or not an .mp4 under /img/', () => {
+    const publicDir = mkdtempSync(join(tmpdir(), 'clips-'))
+    try {
+      mkdirSync(join(publicDir, 'img'))
+      writeFileSync(join(publicDir, 'img/limit.mp4'), new Uint8Array(MAX_CLIP_BYTES))
+      writeFileSync(join(publicDir, 'img/big.mp4'), new Uint8Array(MAX_CLIP_BYTES + 1))
+      const image = '/img/still.jpg'
+
+      expect(clipProblems([
+        { id: 'no-clip' },
+        { id: 'good', image, clip: '/img/limit.mp4' },
+        { id: 'missing', image, clip: '/img/missing.mp4' },
+        { id: 'big', image, clip: '/img/big.mp4' },
+        { id: 'no-image', clip: '/img/limit.mp4' },
+        { id: 'gif', image, clip: '/img/clip.gif' },
+      ], publicDir)).toEqual([
+        'missing: /img/missing.mp4 does not exist',
+        'big: /img/big.mp4 is over 2 MB',
+        'no-image: a clip needs an image',
+        'gif: /img/clip.gif is not an .mp4 under /img/',
+      ])
+    } finally {
+      rmSync(publicDir, { recursive: true, force: true })
     }
   })
 })

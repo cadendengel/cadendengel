@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react'
-import App from './App'
+import { render, screen, cleanup, fireEvent, within, waitFor, act } from '@testing-library/react'
+import App, { projects } from './App'
 
 // jsdom has no matchMedia: answer the two queries the page asks.
 const stubMatchMedia = ({ dark = false, reduce = true } = {}) => {
@@ -159,6 +159,184 @@ describe('project pop-up', () => {
     expect(within(dialog).getByRole('heading', { name: 'FiberSync' })).toBeTruthy()
     expect(dialog.querySelector('.modal-summary')).toBeTruthy()
     expect(techStackSection(dialog)).toBeTruthy()
+  })
+})
+
+describe('project clip', () => {
+  const sonar = projects.find((project) => project.id === 'sonar')
+  const original = { ...sonar }
+  const PICTURE = '/img/made-up.jpg'
+  const CLIP = '/img/made-up.mp4'
+  let observers
+  let play
+
+  // jsdom has no layout: say by hand which clip is in view.
+  const setInView = (video, isIntersecting) => act(() => {
+    observers.filter((o) => o.targets.has(video)).forEach((o) => o.callback([{ target: video, isIntersecting }]))
+  })
+  const sonarCard = () => document.getElementById('project-sonar')
+  const clipIn = (root) => root.querySelector('video')
+  const clipButton = (root, action) => within(root).queryByRole('button', { name: `${action} the Sonar clip` })
+
+  beforeEach(() => {
+    Object.assign(sonar, { image: PICTURE, imageWidth: 960, imageHeight: 540, imageAlt: 'A made-up clip', clip: CLIP })
+    stubMatchMedia({ reduce: false })
+    observers = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) {
+        this.callback = callback
+        this.targets = new Set()
+        observers.push(this)
+      }
+      observe(target) { this.targets.add(target) }
+      disconnect() { this.targets.clear() }
+    })
+    // jsdom does not play media: keep only the state and the events.
+    const running = new WeakSet()
+    play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function () {
+      if (!running.has(this)) {
+        running.add(this)
+        fireEvent.play(this)
+      }
+      return Promise.resolve()
+    })
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function () {
+      if (running.delete(this)) fireEvent.pause(this)
+    })
+  })
+
+  afterEach(() => {
+    cleanup()
+    for (const key of Object.keys(sonar)) delete sonar[key]
+    Object.assign(sonar, original)
+  })
+
+  it('is a muted, looping, inline video with the picture as poster, on that card only', () => {
+    render(<App />)
+    const video = clipIn(sonarCard())
+
+    expect(document.querySelectorAll('video')).toHaveLength(1)
+    expect(video.muted).toBe(true)
+    expect(video.loop).toBe(true)
+    expect(video.hasAttribute('playsinline')).toBe(true)
+    expect(video.getAttribute('preload')).toBe('none')
+    expect(video.getAttribute('poster')).toBe(PICTURE)
+    expect(video.getAttribute('width')).toBe('960')
+    expect(video.getAttribute('height')).toBe('540')
+    expect(video.getAttribute('aria-label')).toBe('A made-up clip')
+    expect(sonarCard().querySelector('img')).toBeNull()
+  })
+
+  it('names no file before it is in view, plays in view and stops out of view', () => {
+    render(<App />)
+    const video = clipIn(sonarCard())
+    expect(video.hasAttribute('src')).toBe(false)
+    expect(play).not.toHaveBeenCalled()
+
+    setInView(video, true)
+    expect(video.getAttribute('src')).toBe(CLIP)
+    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+
+    setInView(video, false)
+    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+
+    setInView(video, true)
+    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+  })
+
+  it('pauses and starts with the button without opening the pop-up, and stays paused after scrolling', () => {
+    render(<App />)
+    const video = clipIn(sonarCard())
+    setInView(video, true)
+
+    fireEvent.click(clipButton(sonarCard(), 'Pause'))
+    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+    setInView(video, false)
+    setInView(video, true)
+    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+
+    fireEvent.click(clipButton(sonarCard(), 'Play'))
+    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    fireEvent.click(video)
+    expect(screen.getByRole('dialog', { name: 'Sonar' })).toBeTruthy()
+  })
+
+  it('waits for the button with reduced motion', () => {
+    stubMatchMedia({ reduce: true })
+    render(<App />)
+    const video = clipIn(sonarCard())
+
+    setInView(video, true)
+    expect(video.hasAttribute('src')).toBe(false)
+    expect(play).not.toHaveBeenCalled()
+
+    fireEvent.click(clipButton(sonarCard(), 'Play'))
+    expect(video.getAttribute('src')).toBe(CLIP)
+    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+  })
+
+  it('keeps the button on Play when the browser refuses to start the clip', async () => {
+    play.mockImplementation(() => Promise.reject(new DOMException('Not allowed', 'NotAllowedError')))
+    render(<App />)
+
+    setInView(clipIn(sonarCard()), true)
+    await act(async () => {})
+    expect(play).toHaveBeenCalled()
+    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+  })
+
+  it('plays in the pop-up while the clip on the card is stopped', () => {
+    render(<App />)
+    setInView(clipIn(sonarCard()), true)
+    const { dialog } = openProject('Sonar')
+    const video = clipIn(dialog)
+
+    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+    expect(video.getAttribute('poster')).toBe(PICTURE)
+    expect(video.hasAttribute('src')).toBe(false)
+    setInView(video, true)
+    expect(video.getAttribute('src')).toBe(CLIP)
+
+    // Sonar has no links, so the clip's button is the last stop.
+    const button = clipButton(dialog, 'Pause')
+    button.focus()
+    fireEvent.keyDown(button, { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close details' }))
+
+    fireEvent.click(button)
+    expect(clipButton(dialog, 'Play')).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+  })
+
+  it('shows the still picture when the clip fails, and keeps the focus in place', () => {
+    render(<App />)
+    const { dialog } = openProject('Sonar')
+
+    for (const [root, focusName] of [[sonarCard(), 'View details for Sonar'], [dialog, 'Close details']]) {
+      clipButton(root, 'Play').focus()
+      fireEvent.error(clipIn(root))
+
+      expect(clipIn(root)).toBeNull()
+      expect(clipButton(root, 'Play')).toBeNull()
+      expect(root.querySelector('img').getAttribute('src')).toBe(PICTURE)
+      expect(root.querySelector('img').getAttribute('alt')).toBe('A made-up clip')
+      expect(document.activeElement).toBe(within(root).getByRole('button', { name: focusName }))
+    }
+  })
+
+  it('ignores a clip without a picture', () => {
+    delete sonar.image
+    render(<App />)
+    const { dialog } = openProject('Sonar')
+
+    expect(document.querySelector('video')).toBeNull()
+    expect(sonarCard().querySelector('.project-image-placeholder').textContent).toBe('Sonar')
+    expect(dialog.querySelector('.modal-clip')).toBeNull()
   })
 })
 
