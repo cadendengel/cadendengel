@@ -1,8 +1,7 @@
-// Is everything on the page, and does it work? Compares the headings, project cards and picture addresses with
-// the reference build, and fails on a hidden or empty section, a broken picture, an error in the console, a
-// failed request and a visit counter without a number.
+// Is everything on the page, and does it work? Compares the title, headings, project cards and picture
+// addresses with the reference build, and fails on a hidden or empty section, a broken picture, an error in the
+// console, a failed request and, on a page that has one, a visit counter without a number.
 
-const sections = ['#skills', '#projects', '.about', '#contact'];
 const waitTimeout = 15_000;
 
 // The pictures and the counter may each take waitTimeout.
@@ -45,7 +44,7 @@ function watchedProblems({ errors, requests }) {
   return [...new Set(problems)];
 }
 
-export async function measure(page, files, watched) {
+export async function measure(page, files, watched, { sections }) {
   const content = await page.evaluate(async (limit) => {
     const texts = (selector) =>
       [...document.querySelectorAll(selector)].map((element) => element.textContent.replace(/\s+/g, ' ').trim());
@@ -81,7 +80,7 @@ export async function measure(page, files, watched) {
       await pause();
       counter = readCounter();
     }
-    return { headings, cards, pictures, counter };
+    return { title: document.title, headings, cards, pictures, counter };
   }, waitTimeout);
 
   const sectionProblems = [];
@@ -93,17 +92,23 @@ export async function measure(page, files, watched) {
   return { ...content, sectionProblems, watchedProblems: watchedProblems(watched) };
 }
 
-export function compare(site, reference) {
+export function compare(site, reference, { counter }) {
   const addresses = ({ pictures }) => pictures.map(({ address }) => address);
   return [
+    ...titleProblems(site.title, reference.title),
     ...listProblems('heading', site.headings, reference.headings),
     ...listProblems('project card', site.cards, reference.cards),
     ...listProblems('picture', addresses(site), addresses(reference)),
     ...site.sectionProblems,
     ...pictureProblems(site.pictures),
-    ...counterProblems(site.counter),
+    ...(counter ? counterProblems(site.counter) : []),
     ...site.watchedProblems,
   ];
+}
+
+function titleProblems(found, expected) {
+  if (!expected) return ['reference build: the page has no title'];
+  return found === expected ? [] : [`the page title is "${found}", expected "${expected}"`];
 }
 
 function listProblems(what, found, expected) {

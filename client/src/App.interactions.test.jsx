@@ -52,19 +52,20 @@ describe('project pop-up', () => {
     render(<App />)
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
     const texts = (selector) => [...dialog.querySelectorAll(selector)].map((el) => el.textContent)
 
-    expect(within(dialog).getByRole('heading', { name: 'FiberSync' })).toBeTruthy()
-    expect(within(dialog).getByText('A real-time chat app with channels and DMs. Built with two and a half classmates.')).toBeTruthy()
-    expect(texts('.tech-badge')).toEqual(['React', 'Python', 'Flask', 'Socket.IO', 'MongoDB', 'Firebase Hosting', 'Render', 'Jest', 'Pytest'])
+    expect(within(dialog).getByRole('heading', { name: 'Meal Prep Pantry' })).toBeTruthy()
+    expect(within(dialog).getByText('A meal builder that tracks macros and cost using real grocery store product data.')).toBeTruthy()
+    expect(texts('.tech-badge')).toEqual(['React', 'Vite', 'Node.js', 'Vercel Serverless', 'MongoDB Atlas', 'Tesseract.js', 'JWT', 'Vitest', 'Playwright'])
     expect(texts('.project-features li')).toEqual([
-      'Messages show up for everyone in real time',
-      'Channels and DMs',
-      'Salted, hashed passwords',
-      'Tests on the frontend and backend',
+      'Save an ingredient once, reuse it in any meal',
+      'Scan a nutrition label or look up a barcode',
+      'Macros per meal and per serving',
+      'Tracks what each meal costs',
+      'Shopping list grouped by store',
     ])
-    expect(within(dialog).getByText(/^We started with regular API calls and moved to WebSockets/)).toBeTruthy()
+    expect(within(dialog).getByText(/^Nutrition labels come in a lot of layouts/)).toBeTruthy()
   })
 
   it.each([
@@ -75,7 +76,7 @@ describe('project pop-up', () => {
     render(<App />)
     expect(document.body.style.overflow).toBe('')
 
-    const { opener } = openProject('FiberSync')
+    const { opener } = openProject('Meal Prep Pantry')
     expect(document.body.style.overflow).toBe('hidden')
     expect(document.activeElement).toBe(closeButton())
 
@@ -87,18 +88,18 @@ describe('project pop-up', () => {
 
   it('stays open on a click inside the panel and on other keys', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
 
     fireEvent.click(dialog)
-    fireEvent.click(within(dialog).getByRole('heading', { name: 'FiberSync' }))
+    fireEvent.click(within(dialog).getByRole('heading', { name: 'Meal Prep Pantry' }))
     fireEvent.keyDown(document, { key: 'a' })
 
-    expect(screen.getByRole('dialog', { name: 'FiberSync' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Meal Prep Pantry' })).toBeTruthy()
   })
 
   it('wraps Tab and Shift+Tab inside the panel', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
     const lastLink = within(dialog).getAllByRole('link').at(-1)
 
     fireEvent.keyDown(closeButton(), { key: 'Tab', shiftKey: true })
@@ -121,13 +122,13 @@ describe('project pop-up', () => {
 
   it("shows the project's picture in the pop-up", () => {
     render(<App />)
-    const { dialog } = openProject('Visionary')
+    const { dialog } = openProject('Meal Prep Pantry')
     const images = dialog.querySelectorAll('img')
 
     expect(images).toHaveLength(1)
-    expect(images[0].getAttribute('src')).toBe('/img/visionary-preview.jpg')
-    expect(images[0].getAttribute('width')).toBe('720')
-    expect(images[0].getAttribute('height')).toBe('812')
+    expect(images[0].getAttribute('src')).toBe('/img/meal-prep-pantry-preview.jpg')
+    expect(images[0].getAttribute('width')).toBe('960')
+    expect(images[0].getAttribute('height')).toBe('446')
     expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
     expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
     expect(document.activeElement).toBe(closeButton())
@@ -145,7 +146,7 @@ describe('project pop-up', () => {
     ['Visionary', 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
     ['Meal Prep Pantry', 'Meal Prep Pantry screenshot'],
   ])('describes the picture of %s on its card and in its pop-up', (title, alt) => {
-    render(<App />)
+    render(<App page="projects" />)
     const card = screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
     const { dialog } = openProject(title)
 
@@ -155,13 +156,13 @@ describe('project pop-up', () => {
 
   it('hides a picture that fails to load', () => {
     render(<App />)
-    const { dialog } = openProject('Visionary')
+    const { dialog } = openProject('Meal Prep Pantry')
     const image = dialog.querySelector('img')
 
     fireEvent.error(image)
 
     expect(image.style.display).toBe('none')
-    expect(within(dialog).getByRole('heading', { name: 'Visionary' })).toBeTruthy()
+    expect(within(dialog).getByRole('heading', { name: 'Meal Prep Pantry' })).toBeTruthy()
     expect(dialog.querySelector('.modal-summary')).toBeTruthy()
     expect(techStackSection(dialog)).toBeTruthy()
   })
@@ -217,10 +218,10 @@ describe('project clip', () => {
   })
 
   it('is a muted, looping, inline video with the picture as poster, on that card only', () => {
-    render(<App />)
+    render(<App page="projects" />)
     const video = clipIn(sonarCard())
 
-    expect(document.querySelectorAll('.project-card video')).toHaveLength(projects.filter((project) => project.featured && project.clip).length)
+    expect(document.querySelectorAll('.project-card video')).toHaveLength(projects.filter((project) => project.clip).length)
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
     expect(video.hasAttribute('playsinline')).toBe(true)
@@ -411,7 +412,7 @@ describe('links', () => {
 
   it('are safe when they open a new tab, in the page and in a pop-up', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
     const newTabLinks = [...document.querySelectorAll('a[target="_blank"]')]
 
     expect(newTabLinks.some((link) => dialog.contains(link))).toBe(true)
@@ -423,18 +424,25 @@ describe('links', () => {
 
   it('match the project in its pop-up', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
 
-    expect(within(dialog).getByRole('link', { name: /Live Demo/ }).getAttribute('href')).toBe('https://fibersync-fd2e2.web.app/')
-    expect(within(dialog).getByRole('link', { name: /GitHub/ }).getAttribute('href')).toBe('https://github.com/cadendengel/FiberSync/')
+    expect(within(dialog).getByRole('link', { name: /Live Demo/ }).getAttribute('href')).toBe('https://meal-prep-pantry.vercel.app/')
+    expect(within(dialog).getByRole('link', { name: /GitHub/ }).getAttribute('href')).toBe('https://github.com/cadendengel/meal-prep-pantry/')
   })
 
-  it('open the project pop-up from How I Work', () => {
+  it.each(['FiberSync', 'Visionary', 'MLE Healthcare Extension'])('open the pop-up of %s, which has no card, from How I Work and take the focus back', async (title) => {
     render(<App />)
+    expect(screen.queryByRole('button', { name: `View details for ${title}` })).toBeNull()
     const howIWork = screen.getByRole('heading', { name: 'How I Work' }).closest('section')
+    const link = within(howIWork).getByRole('link', { name: title })
 
-    fireEvent.click(within(howIWork).getByRole('link', { name: 'FiberSync' }))
-    expect(screen.getByRole('dialog', { name: 'FiberSync' })).toBeTruthy()
+    link.focus()
+    fireEvent.click(link)
+    expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(link))
   })
 
   it('scroll to the projects with View My Work', () => {

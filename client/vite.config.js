@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
+import { factoryNumbers, lastKnownNumbers } from './src/factoryNumbers.js'
 
 // Answers /api/counter locally with {"value":0} on the dev and preview servers,
 // so no page load calls a third-party counter. Production uses CloudFront + the Cloudflare Worker.
@@ -45,6 +47,33 @@ function safeAssetNames() {
   }
 }
 
+// Serves virtual:factory-numbers, the numbers in the homepage text, read from public/stats.json while
+// Vite builds, so they are part of the script.
+function factoryNumbersModule() {
+  const moduleId = 'virtual:factory-numbers'
+
+  return {
+    name: 'factory-numbers',
+    resolveId(id) {
+      if (id === moduleId) return `\0${moduleId}`
+    },
+    load(id) {
+      if (id !== `\0${moduleId}`) return
+      let text = null
+      try {
+        text = readFileSync(new URL('./public/stats.json', import.meta.url), 'utf8')
+      } catch {
+        // Any read error counts as no file.
+      }
+      const numbers = factoryNumbers(text)
+      if (numbers === lastKnownNumbers) {
+        console.warn('Warning: public/stats.json is missing or unusable, so the page shows the last known factory numbers.')
+      }
+      return `export default ${JSON.stringify(numbers)}`
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -52,9 +81,11 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     counterStub(),
     safeAssetNames(),
+    factoryNumbersModule(),
   ],
   build: {
     rolldownOptions: {
+      input: ['index.html', 'projects.html'],
       output: { hashCharacters: 'hex' },
     },
   },
