@@ -29,6 +29,8 @@ beforeEach(() => {
   resetState()
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: 1 }) })))
   vi.stubGlobal('scrollTo', vi.fn())
+  // jsdom has no IntersectionObserver: no project clip comes into view.
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   stubMatchMedia()
   // jsdom has no layout and plays no media: project clips stay out of view unless a test says otherwise.
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })

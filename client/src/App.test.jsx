@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react'
 import App, { projects } from './App'
 
 // The real numbers come from public/stats.json, which changes daily. These also differ from the last
@@ -257,6 +257,30 @@ describe('projects', () => {
     expect(within(modal).queryByText('My Part')).toBeNull()
     expect(within(modal).queryByText('Links')).toBeNull()
     expect(modal.querySelectorAll('a')).toHaveLength(0)
+  })
+
+  it('plays the described PriceWatch clip on the card and in the pop-up', () => {
+    const observers = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) { this.callback = callback; observers.push(this) }
+      observe(target) { this.target = target }
+      disconnect() {}
+    })
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    render(<App />)
+    const alt = 'Time lapse of the PriceWatch dashboard over one week: used prices of the parts in two PCs change, and their totals and graphs move with them'
+
+    for (const findRoot of [() => cardFor('PriceWatch'), () => openCard('PriceWatch')]) {
+      const video = within(findRoot()).getByLabelText(alt)
+      expect(video.getAttribute('poster')).toBe('/img/pricewatch-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+
+      act(() => observers.find((o) => o.target === video).callback([{ isIntersecting: true }]))
+      expect(video.getAttribute('src')).toBe('/img/pricewatch-preview.mp4')
+      expect(play.mock.contexts).toContain(video)
+    }
   })
 
   it('links the factory line, directly after the highlighted item, to both new modals', () => {
