@@ -84,10 +84,11 @@ export async function startStub(t, dir, answer = () => undefined) {
   return { url: `http://127.0.0.1:${server.address().port}/`, log, count: (path) => log.filter((entry) => entry.path === path).length };
 }
 
-// Asynchronous on purpose: spawnSync would block the stub server in this process.
+// Asynchronous on purpose: spawnSync would block the stub server in this process. The links are left out unless
+// env turns them on: they lead to other sites, and no test request may leave this machine.
 export async function check(args, env = {}) {
   const screenshots = mkdtempSync(join(root, 'screenshots-'));
-  const childEnv = { ...process.env, ATTEMPTS: '1', WAIT: '0', LIVE_CHECK_SCREENSHOTS: screenshots, ...env };
+  const childEnv = { ...process.env, ATTEMPTS: '1', WAIT: '0', LIVE_CHECK_LINKS: 'off', LIVE_CHECK_SCREENSHOTS: screenshots, ...env };
   if (!('GITHUB_ACTIONS' in env)) delete childEnv.GITHUB_ACTIONS;
   const { code, stdout, stderr } = await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [checkFile, ...args], { env: childEnv });

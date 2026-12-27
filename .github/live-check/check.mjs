@@ -1,11 +1,14 @@
 // Opens each URL in a real browser, in light and dark and at phone and desktop width, and compares its look
 // with a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It never counts a visit.
+// It also asks every link of the page and its project pop-ups once whether it still works (checks/links.mjs).
 // Usage: node .github/live-check/check.mjs --dist client/dist <url> [<url>...]
-//   ATTEMPTS=<n>                  tries per load (default 5); only failed loads are tried again
+//   ATTEMPTS=<n>                  tries per load and link (default 5); only failed ones are tried again
 //   WAIT=<seconds>                wait between tries (default 20)
 //   LIVE_CHECK_CHANNEL=<channel>  installed browser to start (default chrome, msedge on Windows)
 //   LIVE_CHECK_SCREENSHOTS=<dir>  where a failed load's screenshot goes (default screenshots/ beside this file)
-// Exit code: 0 every load is good, 1 a load never was, 2 wrong use.
+//   LIVE_CHECK_LINKS=on|off       whether to check the links (default on)
+// Exit code: 0 every load and link is good, 1 one never was, 2 wrong use. A link to another site that refuses
+// automated visitors is only a warning.
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -15,16 +18,19 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium, errors } from 'playwright-core';
+import * as links from './checks/links.mjs';
 import * as styles from './checks/styles.mjs';
 
 // Each check has measure(page, files), run on the site and on the reference, and
 // compare(site, reference), which returns a list of problems.
+// links is not in this list: it runs once per run, in tryLinks, not in every load.
 const checks = [styles];
 
 const themes = ['light', 'dark'];
 const widths = [390, 1280];
 const loadTimeout = 30_000;
 const renderTimeout = 10_000;
+const collectTimeout = 120_000;
 
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -54,9 +60,12 @@ function readOptions() {
   if (!/^[1-9]\d*$/.test(attempts)) throw new Error('ATTEMPTS must be a whole number of at least 1');
   const wait = process.env.WAIT || '20';
   if (!/^\d+(\.\d+)?$/.test(wait)) throw new Error('WAIT must be a number of seconds, 0 or more');
+  const checkLinks = process.env.LIVE_CHECK_LINKS || 'on';
+  if (!['on', 'off'].includes(checkLinks)) throw new Error('LIVE_CHECK_LINKS must be on or off');
   return {
     dist,
     urls,
+    checkLinks: checkLinks === 'on',
     attempts: Number(attempts),
     wait: Number(wait),
     channel: process.env.LIVE_CHECK_CHANNEL || (process.platform === 'win32' ? 'msedge' : 'chrome'),
@@ -291,16 +300,59 @@ async function tryLoads(browser, referenceUrl, loads, screenshots) {
   return failed;
 }
 
-function fail(summary) {
-  if (process.env.GITHUB_ACTIONS) {
-    const escaped = summary.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
-    console.log(`::error::${escaped}`);
+// What is known about the links so far. pages holds the URLs whose links are still to be read, addresses every
+// address found, with the page it is on; both with the last problem, which is null once an address is settled.
+function startLinks(urls) {
+  return {
+    pages: new Map(urls.map((url) => [url, []])),
+    addresses: new Map(),
+    ownHosts: new Set(urls.map((url) => new URL(url).host)),
+    // One check per page, for its in-page links and pop-ups, and one per address.
+    total() { return new Set(urls).size + this.addresses.size; },
+    unsettled() { return [...this.addresses].filter(([, { problem }]) => problem !== null); },
+    failed() { return this.pages.size + this.unsettled().length; },
+  };
+}
+
+// Reads the links of the pages that are left, then asks every address that is not settled once.
+async function tryLinks(browser, state) {
+  for (const url of [...state.pages.keys()]) {
+    const problems = await open(browser, url, { theme: 'light', width: 1280 }, async (site) => {
+      if (!site.measured) return site.problems;
+      state.ownHosts.add(new URL(site.page.url()).host);
+      const found = await within(collectTimeout, links.collect(site.page), 'reading the links');
+      for (const address of found.addresses) {
+        if (!state.addresses.has(address)) state.addresses.set(address, { page: url, problem: 'was not asked' });
+      }
+      return [...site.problems, ...found.problems];
+    }).catch((error) => [firstLine(error)]);
+    if (problems.length > 0) state.pages.set(url, problems);
+    else state.pages.delete(url);
   }
+  await Promise.all(state.unsettled().map(async ([address, link]) => {
+    const { problem = null, warning } = await links.ask(address, state.ownHosts);
+    link.problem = problem;
+    if (warning) warn(`${address}: ${warning} (linked from ${link.page})`);
+  }));
+}
+
+// A GitHub Actions command, which shows text on the run's page.
+function annotation(kind, text) {
+  const escaped = text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  return `::${kind}::${escaped}`;
+}
+
+function warn(text) {
+  console.log(process.env.GITHUB_ACTIONS ? annotation('warning', text) : `Warning: ${text}`);
+}
+
+function fail(summary) {
+  if (process.env.GITHUB_ACTIONS) console.log(annotation('error', summary));
   console.log(summary);
   return 1;
 }
 
-async function run({ dist, urls, attempts, wait, channel, screenshots }) {
+async function run({ dist, urls, checkLinks, attempts, wait, channel, screenshots }) {
   let started;
   try {
     started = await startBrowser(channel);
@@ -316,25 +368,36 @@ async function run({ dist, urls, attempts, wait, channel, screenshots }) {
     const loads = urls.flatMap((url, i) =>
       themes.flatMap((theme) => widths.map((width) => ({ number: i + 1, url, theme, width }))));
 
+    const linkState = startLinks(checkLinks ? urls : []);
+    const count = (badLoads) => `${badLoads} of ${loads.length} loads`
+      + (checkLinks ? ` and ${linkState.failed()} of ${linkState.total()} link checks` : '');
+
     let failed = [];
     let remaining = loads;
-    for (let attempt = 1; attempt <= attempts && remaining.length > 0; attempt += 1) {
+    for (let attempt = 1; attempt <= attempts && (remaining.length > 0 || linkState.failed() > 0); attempt += 1) {
       if (attempt > 1) {
-        console.log(`Try ${attempt - 1} of ${attempts}: ${remaining.length} of ${loads.length} loads not good yet, trying again in ${wait} s`);
+        console.log(`Try ${attempt - 1} of ${attempts}: ${count(remaining.length)} not good yet, trying again in ${wait} s`);
         await sleep(wait * 1000);
       }
       failed = await tryLoads(browser, referenceUrl, remaining, attempt === attempts && screenshots);
       remaining = failed.map(({ load }) => load);
+      await tryLinks(browser, linkState);
     }
 
     for (const { load, problems } of failed) {
       // On one line, so text from the page cannot start a line of its own in the CI log.
       console.log(`FAIL ${describe(load)}: ${problems.join('; ').replace(/\s+/g, ' ')}`);
     }
-    if (failed.length > 0) {
-      return fail(`Live check failed: ${failed.length} of ${loads.length} loads are wrong after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
+    for (const [url, problems] of linkState.pages) {
+      console.log(`FAIL links on ${url}: ${problems.join('; ').replace(/\s+/g, ' ')}`);
     }
-    console.log(`Live check passed: all ${loads.length} loads are good`);
+    for (const [address, { page, problem }] of linkState.unsettled()) {
+      console.log(`FAIL ${address}: ${problem.replace(/\s+/g, ' ')} (linked from ${page})`);
+    }
+    if (failed.length > 0 || linkState.failed() > 0) {
+      return fail(`Live check failed: ${count(failed.length)} are wrong after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
+    }
+    console.log(`Live check passed: all ${loads.length} loads are good${checkLinks ? ` and none of ${linkState.total()} link checks failed` : ''}`);
     return 0;
   } finally {
     await started.close();
