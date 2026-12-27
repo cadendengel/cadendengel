@@ -595,6 +595,11 @@ main > section + section::before,
   font-size: 28px;
 }
 
+/* No single word alone on a last line */
+.factory-stats p {
+  text-wrap: balance;
+}
+
 .factory-stats-intro {
   max-width: 640px;
   margin: 0 0 1.5rem;
