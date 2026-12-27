@@ -1,0 +1,123 @@
+// What both test files share: changed copies of client/dist, a stub server on 127.0.0.1 and a runner for
+// check.mjs. It is outside test/ because node --test runs every file in there as a test.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { after, before } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const checkFile = fileURLToPath(new URL('../check.mjs', import.meta.url));
+const built = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
+export const allLoads = ['light 390', 'light 1280', 'dark 390', 'dark 1280'];
+
+export let root;
+export let good;
+export let cssName;
+
+before(() => {
+  assert.ok(existsSync(join(built, 'index.html')), 'client/dist is missing: run npm run build in client first');
+  root = mkdtempSync(join(tmpdir(), 'live-check-'));
+  good = join(root, 'good');
+  cpSync(built, good, { recursive: true });
+  edit(good, 'index.html', (html) => html.replace(/^.*fonts\.(googleapis|gstatic)\.com.*\r?\n/gm, ''));
+  assert.doesNotMatch(readFileSync(join(good, 'index.html'), 'utf8'), /googleapis|gstatic/);
+  const sheets = readdirSync(join(good, 'assets')).filter((name) => name.endsWith('.css'));
+  assert.equal(sheets.length, 1);
+  cssName = `assets/${sheets[0]}`;
+});
+
+after(() => {
+  if (root) rmSync(root, { recursive: true, force: true });
+});
+
+export function edit(dir, file, change) {
+  const text = readFileSync(join(dir, file), 'utf8');
+  const changed = change(text);
+  assert.notEqual(changed, text, `nothing changed in ${file}`);
+  writeFileSync(join(dir, file), changed);
+}
+
+export function copy(file, change) {
+  const dir = mkdtempSync(join(root, 'copy-'));
+  cpSync(good, dir, { recursive: true });
+  edit(dir, file, change);
+  return dir;
+}
+
+export const withCss = (rule) => copy(cssName, (css) => css + rule);
+export const withHtml = (html) => copy('index.html', (page) => page.replace('</body>', `${html}</body>`));
+
+// Serves dir. answer(path, count) may return { type, body } or { location } to answer the count-th request for a path.
+export async function startStub(t, dir, answer = () => undefined) {
+  const log = [];
+  const server = createServer((req, res) => {
+    const path = req.url === '/' ? '/index.html' : req.url;
+    log.push({ method: req.method, path });
+    const send = (status, type, body) => res.writeHead(status, { 'content-type': type }).end(body);
+    if (path.startsWith('/api/counter/')) return send(200, 'application/json', '{"value":0}');
+    const special = answer(path, log.filter((entry) => entry.path === path).length);
+    if (special?.location) return res.writeHead(302, { location: special.location }).end();
+    if (special) return send(200, special.type, special.body);
+    if (!existsSync(join(dir, path))) return send(404, 'text/plain', 'Not Found');
+    return send(200, types[extname(path)] ?? 'application/octet-stream', readFileSync(join(dir, path)));
+  });
+  // A wss: address reaches this plain server as bytes that are not HTTP.
+  server.on('clientError', (error, socket) => {
+    if (error.code?.startsWith('HPE_')) log.push({ method: 'not HTTP', path: '' });
+    socket.destroy();
+  });
+  await new Promise((resolve, reject) => {
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
+  return { url: `http://127.0.0.1:${server.address().port}/`, log, count: (path) => log.filter((entry) => entry.path === path).length };
+}
+
+// Asynchronous on purpose: spawnSync would block the stub server in this process.
+export async function check(args, env = {}) {
+  const screenshots = mkdtempSync(join(root, 'screenshots-'));
+  const childEnv = { ...process.env, ATTEMPTS: '1', WAIT: '0', LIVE_CHECK_SCREENSHOTS: screenshots, ...env };
+  if (!('GITHUB_ACTIONS' in env)) delete childEnv.GITHUB_ACTIONS;
+  const { code, stdout, stderr } = await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [checkFile, ...args], { env: childEnv });
+    const result = { stdout: '', stderr: '' };
+    child.stdout.on('data', (chunk) => { result.stdout += chunk; });
+    child.stderr.on('data', (chunk) => { result.stderr += chunk; });
+    child.on('error', reject);
+    child.on('close', (exitCode) => resolve({ code: exitCode, ...result }));
+  });
+  const lines = stdout.trimEnd().split(/\r?\n/);
+  return {
+    code,
+    stderr,
+    output: stdout + stderr,
+    ok: lines.filter((line) => line.startsWith('OK ')),
+    fail: lines.filter((line) => line.startsWith('FAIL ')),
+    summary: lines.filter((line) => line.startsWith('Live check ')),
+    errors: lines.filter((line) => line.startsWith('::error::')),
+    last: lines.at(-1),
+    screenshots: readdirSync(screenshots),
+  };
+}
+
+export function assertLoads(lines, word, url, loads, output) {
+  assert.equal(lines.length, loads.length, output);
+  for (const load of loads) {
+    assert.ok(lines.some((line) => line.startsWith(`${word} ${url} ${load} px`)), `no ${word} line for ${load}\n${output}`);
+  }
+}
+
+export function assertOnlyReads({ log }) {
+  const counter = log.filter(({ path }) => path.startsWith('/api/counter/'));
+  assert.ok(counter.length > 0, 'the page asked the counter for nothing');
+  assert.deepEqual(counter.filter(({ path }) => !path.endsWith('/')), []);
+  assert.deepEqual(log.filter(({ method }) => method !== 'GET' && method !== 'HEAD'), []);
+}
