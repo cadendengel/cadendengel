@@ -1,0 +1,15 @@
+[Adblock Plus 2.0]
+! The short list check.mjs uses when EasyList or EasyPrivacy cannot be downloaded, and the one its tests use.
+! Source: a few rules copied unchanged from https://easylist.to/easylist/easylist.txt on 2026-12-26.
+! EasyList is by The EasyList authors (https://easylist.to/), under the terms on
+! https://easylist.to/pages/licence.html
+/index-ad-$stylesheet
+/banner-ads-rotator/*$script,stylesheet
+/adserver3.$image,script
+/adbanners/*$image
+/ads/banners/*$image
+||adnxs.com^
+||googlesyndication.com/pagead/
+###ad_banner
+##.ad-wrapper
+##.sponsored-ad
