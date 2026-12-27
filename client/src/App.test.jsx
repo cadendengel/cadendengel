@@ -32,8 +32,12 @@ const resetState = () => {
 
 beforeEach(() => {
   resetState()
-  // jsdom has no matchMedia: a stored theme keeps getInitialTheme from reaching it.
+  // A stored theme, so the page does not ask matchMedia for the system's.
   localStorage.setItem('theme', 'light')
+  // jsdom has no layout and plays no media: every project clip stays out of view.
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: false, media: query })))
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
 })
 
@@ -200,13 +204,15 @@ describe('projects', () => {
     expect(card.querySelector('.project-image-placeholder')).toBeNull()
 
     const modal = openCard('Software Factory')
+    expect(projects.find((project) => project.id === 'factory').clip).toBe('/img/software-factory-preview.mp4')
     for (const place of [card, modal]) {
-      const images = place.querySelectorAll('img')
-      expect(images).toHaveLength(1)
-      expect(images[0].getAttribute('src')).toBe('/img/software-factory-preview.jpg')
-      expect(images[0].getAttribute('width')).toBe('1600')
-      expect(images[0].getAttribute('height')).toBe('828')
-      expect(images[0].getAttribute('alt')).toBe('Task board of the software factory with example tasks in columns from Backlog through Ready, In Progress and QA to Live')
+      const clips = place.querySelectorAll('video')
+      expect(clips).toHaveLength(1)
+      expect(clips[0].getAttribute('poster')).toBe('/img/software-factory-preview.jpg')
+      expect(clips[0].getAttribute('width')).toBe('1600')
+      expect(clips[0].getAttribute('height')).toBe('800')
+      expect(clips[0].getAttribute('aria-label')).toBe('Task board of the software factory with example tasks: autodev and autoqa work on several at once, and tasks move from Ready to In Progress, to QA and to Live')
+      expect(place.querySelector('img')).toBeNull()
     }
     expect(within(modal).getByText(summary)).toBeTruthy()
     expect(texts(modal, '.tech-badge')).toEqual(['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'])

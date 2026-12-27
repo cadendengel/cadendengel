@@ -39,10 +39,11 @@ export const projects = [
     tech: ['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'],
     keyFeatures: ['Turns each request into small tasks with clear acceptance criteria', 'Builder agents write the change and open the pull request', 'Separate tester agents check every criterion, then try to break it', 'Asks me before anything risky', 'Daily release, with the deploy watched afterwards'],
     challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge.",
+    clip: '/img/software-factory-preview.mp4',
     image: '/img/software-factory-preview.jpg',
     imageWidth: 1600,
-    imageHeight: 828,
-    imageAlt: 'Task board of the software factory with example tasks in columns from Backlog through Ready, In Progress and QA to Live'
+    imageHeight: 800,
+    imageAlt: 'Task board of the software factory with example tasks: autodev and autoqa work on several at once, and tasks move from Ready to In Progress, to QA and to Live'
   },
   {
     id: 'pricewatch',
