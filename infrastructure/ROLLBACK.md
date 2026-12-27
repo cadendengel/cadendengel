@@ -36,8 +36,9 @@ gh run rerun "$RUN"
 This runs all its jobs again, so it builds and deploys the same commit again as `main`. Its limits:
 
 - GitHub allows it only for 30 days after the run.
-- Do not re-run a run that has jobs other than `changes`, `deploy`, `deploy-cloudfront` and `check-live`:
-  older ones also deployed the AWS counter, which has since been deleted.
+- Do not re-run a run that has jobs other than `changes`, `deploy`, `deploy-cloudfront` and
+  `check-live / browser` (`check-live` in older runs): older ones also deployed the AWS counter, which has
+  since been deleted.
 - If `deploy-cloudfront` ran in it, the older CloudFront template is deployed too.
 - Running the workflow from another branch does not work: the AWS role trusts only `main`.
 
@@ -85,24 +86,30 @@ been merged into `dev` since the bad release. If the bad change is still there, 
 
 ## 3. Confirm it worked
 
-1. `check-live` is green in the new run. If you re-ran a run older than that job, check by hand:
+1. `check-live / browser` is green in the new run. It checks the title on both addresses, and it also compares
+   the version: it opens them in a browser and compares their look with a fresh build of the same commit. When
+   the browser check fails, the run keeps the `live-check-screenshots` artifact for 14 days.
+
+   A re-run of an older run shows `check-live`, which checks only the title. If you re-ran a run older than
+   that job, check by hand:
 
    ```sh
    bash .github/scripts/check-site.sh https://cadendengel.com/
    bash .github/scripts/check-site.sh https://www.cadendengel.com/
    ```
 
-2. The live page loads the good version's js file. The check above cannot tell two versions with the same
-   title apart, so compare the names; both commands must print the same `index-….js`:
+2. The live page loads the good version's js file. The title check cannot tell two versions with the same
+   title apart, and the browser check sees only a difference in look, so compare the names; both commands must
+   print the same `index-….js`:
 
    ```sh
    EXT=js
    curl -s https://cadendengel.com/ | grep -o "assets/index-[^\"]*\.$EXT"
-   gh run view "$RUN" --log | sed -n "s|.*Z dist/\(assets/index-[^ ]*\.$EXT\) .*|\1|p"
+   gh run view "$RUN" --log | sed -n "s|^deploy\t.*Z dist/\(assets/index-[^ ]*\.$EXT\) .*|\1|p"
    ```
 
-   The second command reads only the Build step's file list. The rest of the log also names old files that
-   the deploy deleted.
+   The second command reads only the file list of the `deploy` job's Build step. The rest of the log also names
+   old files that the deploy deleted, and `check-live / browser` builds the site a second time.
 
    A release that changed only styles keeps the js name: run both again with `EXT=css` then.
 
