@@ -5,6 +5,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import App, { projects } from './App'
 
+// The real numbers come from public/stats.json, which changes daily. These also differ from the last
+// known ones, so a sentence with a typed number fails.
+vi.mock('virtual:factory-numbers', () => ({ default: { mergedPrs: '2,300', projects: '11' } }))
+
 const PAGE_LOADS = '/api/counter/v1/cadendengel-portfolio/website-page-loads/'
 const SESSIONS = '/api/counter/v1/cadendengel-portfolio/website-unique-sessions/'
 const TS_KEY = '__cadendengelPortfolioSessionTimestamp__'
@@ -219,7 +223,7 @@ describe('projects', () => {
 
   it('renders the Software Factory card and opens its modal with no links', () => {
     render(<App />)
-    const summary = "My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over 400 merged pull requests across 7 projects since Dec 12, 2026. The code is private, but I'm happy to walk through it."
+    const summary = "My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over 2,300 merged pull requests across 11 projects since Dec 12, 2026. The code is private, but I'm happy to walk through it."
     const card = cardFor('Software Factory')
 
     expect(within(card).getByText(summary)).toBeTruthy()
@@ -245,7 +249,7 @@ describe('projects', () => {
     render(<App />)
     const item = document.querySelector('.then-now-highlight').nextElementSibling
 
-    expect(item.textContent).toBe('Run my own software factory, where AI agents have merged over 400 pull requests across 7 of my projects since Dec 12 → Software Factory, CaughtOnDash')
+    expect(item.textContent).toBe('Run my own software factory, where AI agents have merged over 2,300 pull requests across 11 of my projects since Dec 12 → Software Factory, CaughtOnDash')
     expect(item.classList.contains('then-now-highlight')).toBe(false)
 
     for (const title of ['Software Factory', 'CaughtOnDash']) {

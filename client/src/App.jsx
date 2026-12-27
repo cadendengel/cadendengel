@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import factoryNumbers from 'virtual:factory-numbers'
 import ProjectClip from './ProjectClip'
 import { pickHomepageProjects } from './homepageProjects'
 import './App.css'
@@ -33,7 +34,7 @@ export const projects = [
   {
     id: 'factory',
     title: 'Software Factory',
-    summary: "My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over 400 merged pull requests across 7 projects since Dec 12, 2026. The code is private, but I'm happy to walk through it.",
+    summary: `My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over ${factoryNumbers.mergedPrs} merged pull requests across ${factoryNumbers.projects} projects since Dec 12, 2026. The code is private, but I'm happy to walk through it.`,
     tech: ['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'],
     keyFeatures: ['Turns each request into small tasks with clear acceptance criteria', 'Builder agents write the change and open the pull request', 'Separate tester agents check every criterion, then try to break it', 'Asks me before anything risky', 'Daily release, with the deploy watched afterwards'],
     challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge."
@@ -129,7 +130,7 @@ const thenNow = {
   now: [
     { text: 'Have AI agents write the code, with AI and human review' },
     { text: 'Handle QA for every client project at work, up to 274 tickets in a month with room for more', highlight: true },
-    { text: 'Run my own software factory, where AI agents have merged over 400 pull requests across 7 of my projects since Dec 12', projects: ['factory', 'caughtondash'] },
+    { text: `Run my own software factory, where AI agents have merged over ${factoryNumbers.mergedPrs} pull requests across ${factoryNumbers.projects} of my projects since Dec 12`, projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
     { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },
