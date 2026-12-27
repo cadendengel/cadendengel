@@ -207,3 +207,81 @@ Symptom: every mcp__playwright__ call that launches a browser fails on this mach
 Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/dev:.github/scripts/x.sh) fails and the redirected copy is silently empty; an empty script then exits 0 and looks like a passing base version. Cause: Git Bash rewrites the argument into a Windows path ('origin\dev;path'). Fix: prefix the command with MSYS_NO_PATHCONV=1 when you extract a base-branch file, and check the copy's line count before comparing.
 
 *2026-12-18, from FAC-434, FAC-1337, added to on 2026-12-27.*
+
+## In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrite...
+
+In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrites the argument as a Windows path. Piped into a file, it leaves an empty script that exits 0 and looks like a pass. Set MSYS_NO_PATHCONV=1 for that command and check that the file is not empty before comparing with the base (FAC-1337).
+
+*2026-12-27, from FAC-1337.*
+
+## Playwright's page.route does not see popup requests, redirect targets, or keepalive/sen...
+
+Playwright's page.route does not see popup requests, redirect targets, or keepalive/sendBeacon requests sent on pagehide while the context closes. context.route fixes only the popup case, so a guard that must block every counted visit needs tests for redirects and page exit too.
+
+*2026-12-27, from FAC-1332.*
+
+## Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some...
+
+Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some reach the server. Cause: page.route does not see popups, redirect targets or keepalive fetches and beacons sent on pagehide while the page closes; context.route only adds popups. Fix in Chromium: also enable Fetch on browser.newBrowserCDPSession() and apply the same rule in Fetch.requestPaused, and check that each leak test fails with the guard off (FAC-1332).
+
+*2026-12-27, from FAC-1332.*
+
+## In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale se...
+
+In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale set stops with 'supports only unibyte and UTF-8 locales' (exit 2), while Ubuntu's grep 3.11 accepts it. With '|| true' behind it, the script goes on with empty output. CI runs only on Ubuntu and does not show this, so run node .github/scripts/check-live.test.mjs in Git Bash on the factory machine before handing off a change to check-site.sh. From Windows Python, start Git Bash by its full path, because plain 'bash' can open WSL instead. (FAC-1337)
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but pa...
+
+Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but passes in another. Cause: QA saw GNU grep 3.0 in Git 2.48.1 refuse LC_ALL=C grep -P ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error; the same command works with Git 2.56.1. Fix: avoid grep -P in scripts that must run in Git Bash, treat a grep exit code above 1 as an error, and note git --version beside every Git Bash result. (FAC-1337)
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in anoth...
+
+Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in another. Cause: grep -P under LC_ALL=C stops with exit 2 in Git 2.48.1 ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error. Fix: in .github/scripts use bash alone or plain grep, never grep -P, and treat a grep exit above 1 as a tool error, not as nothing found. A test can make grep fail without a stub file by setting the environment variable BASH_FUNC_grep%% to '() { return 2; }'.
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: a playwright-core script that blocks or rewrites requests still lets a page's...
+
+Symptom: a playwright-core script that blocks or rewrites requests still lets a page's speculation rules (prefetch, prerender) reach the server in Chrome. Cause: Chrome sends them itself, outside page.route, a browser-level CDP Fetch.enable, Network.setBlockedURLs and Page.setPrerenderingAllowed, and the --disable-features and --disable-blink-features values tried did not stop them. Fix: write {"net":{"network_prediction_options":2}} to Default/Preferences in a new profile folder, start it with chromium.launchPersistentContext, and open contexts from context.browser(). Test it with channel chrome: Edge on the factory PC sends no such requests, so a test there passes without the fix (FAC-1332).
+
+*2026-12-27, from FAC-1332.*
+
+## Symptom: a WebSocket to the counter's /up address reaches the server past page.route an...
+
+Symptom: a WebSocket to the counter's /up address reaches the server past page.route and the browser-level CDP Fetch.enable session in .github/live-check (Chrome and Edge, pages, popups and workers). Cause: neither sees the WebSocket handshake, which is a plain GET. Fix: start the browser with --proxy-server=http=direct://;https=direct://;socks=socks5://127.0.0.1:9 and --proxy-bypass-list=<-loopback>, which sends only ws: and wss: to a dead proxy (FAC-1332).
+
+*2026-12-27, from FAC-1332.*
+
+## Running npm i in a new folder under %TEMP% on the factory machine installs into %TEMP%...
+
+Running npm i in a new folder under %TEMP% on the factory machine installs into %TEMP% itself, because %TEMP% has its own package.json (playwright-core is already listed there). Run npm init -y in the new folder first, or load playwright-core from %TEMP%/node_modules.
+
+*2026-12-27, from FAC-1365.*
+
+## Symptom: a card waiting for approval records a commit in its memory, but the next run's...
+
+Symptom: a card waiting for approval records a commit in its memory, but the next run's card branch is fresh from origin/dev and the commit does not exist. Cause: unpushed card commits are not carried to the next run's machine or worktree. Fix: before reusing earlier work, run git cat-file -t <sha>; if it is missing, rebuild it, commit, and say in the result that the file differs from the earlier one.
+
+*2026-12-27, from FAC-1340.*
+
+## Running two browser scripts at the same time against client/ makes pop-up focus checks...
+
+Running two browser scripts at the same time against client/ makes pop-up focus checks fail falsely, because focus is restored through requestAnimationFrame. Run focus checks alone and wait for document.activeElement with waitForFunction instead of a fixed short wait. Full-page homepage screenshots can also differ once between two loads of the same build, so repeat a mismatch with dev against dev as the control.
+
+*2026-12-27, from FAC-1376.*
+
+## Symptom: a .github/live-check test fails with page.goto net::ERR_UNSAFE_PORT (seen 2026...
+
+Symptom: a .github/live-check test fails with page.goto net::ERR_UNSAFE_PORT (seen 2026-12-27, ports 6666 and 6667, styles.test.mjs). Cause: startStub in testing/site.mjs uses listen(0), and Windows can hand out a port the browser blocks. Fix: rerun that test alone with --test-name-pattern; it is not a regression.
+
+*2026-12-27, from FAC-1378.*
+
+## Symptom: a card's memory says a newer file was committed on the branch, but the branch...
+
+Symptom: a card's memory says a newer file was committed on the branch, but the branch holds an older one (FAC-1340: the rejected first clip, while the named commits did not exist in the repo). Cause: not established. Fix: before asking for approval or reporting built, check the named commit with git cat-file -t and open the committed file itself.
+
+*2026-12-27, from FAC-1340.*
