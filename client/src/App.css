@@ -173,7 +173,15 @@ main > section + section::before,
 }
 
 #project-pricewatch .project-image-wrap :is(img, video) {
-  object-position: left center;
+  object-position: center top;
+}
+
+#project-factory .project-image-wrap :is(img, video) {
+  object-position: center top;
+}
+
+#project-meal-prep-pantry .project-image-wrap :is(img, video) {
+  object-position: center top;
 }
 
 .project-card:hover .project-image-wrap :is(img, video) {

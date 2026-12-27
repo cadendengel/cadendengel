@@ -19,8 +19,10 @@ export const projects = [
     demoLink: 'https://meal-prep-pantry.vercel.app/',
     repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
     image: '/img/meal-prep-pantry-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 446
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: "Meal Prep Pantry's list of nine meals such as Chicken Burrito Bowls and Turkey Chili, then a closer look at one meal's calories, macros and cost per serving, its servings changed from 4 to 6 and saved, and the new numbers on that meal in the list",
+    clip: '/img/meal-prep-pantry-preview.mp4'
   },
   {
     id: 'caughtondash',
@@ -37,7 +39,12 @@ export const projects = [
     summary: `My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over ${factoryNumbers.mergedPrs} merged pull requests across ${factoryNumbers.projects} projects since Dec 12, 2026. The code is private, but I'm happy to walk through it.`,
     tech: ['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'],
     keyFeatures: ['Turns each request into small tasks with clear acceptance criteria', 'Builder agents write the change and open the pull request', 'Separate tester agents check every criterion, then try to break it', 'Asks me before anything risky', 'Daily release, with the deploy watched afterwards'],
-    challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge."
+    challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge.",
+    clip: '/img/software-factory-preview.mp4',
+    image: '/img/software-factory-preview.jpg',
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'Task board of the software factory with example tasks: autodev and autoqa work on several at once, and tasks move from Ready to In Progress, to QA and to Live'
   },
   {
     id: 'pricewatch',
@@ -47,8 +54,10 @@ export const projects = [
     keyFeatures: ['Checks eBay and Slickdeals every hour during the day', 'Checks Amazon and other stores in a full sweep once a day', 'Checks Facebook Marketplace only when I ask, not automatically', 'Throws out broken, bid-only and out-of-stock listings', "Tracks what my old PC's parts are worth, about every 10 minutes", 'Dashboard with price charts and written reports'],
     challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the charts only show listings I could actually buy when it checked.",
     image: '/img/pricewatch-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 310
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'Time lapse of the PriceWatch dashboard over one week: used prices of the parts in two PCs change, and their totals and graphs move with them',
+    clip: '/img/pricewatch-preview.mp4'
   },
   {
     id: 'fibersync',
@@ -61,8 +70,10 @@ export const projects = [
     demoLink: 'https://fibersync-fd2e2.web.app/',
     repoLink: 'https://github.com/cadendengel/FiberSync/',
     image: '/img/fibersync-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 477
+    clip: '/img/fibersync-preview.mp4',
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'FiberSync chat in real time: messages about a weekend hike arrive from different people, one gets a reaction, and a direct message goes back and forth'
   },
   {
     id: 'visionary',
@@ -79,8 +90,8 @@ export const projects = [
     imageAlt: 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'
   },
   {
-    id: 'sonar',
-    title: 'Sonar',
+    id: 'haystack',
+    title: 'Haystack',
     summary: 'A tool I built at work that pulls public government data to find companies worth contacting.',
     tech: ['Python', 'SQLite', 'Public APIs', 'Claude Code'],
     keyFeatures: ['Scores every lead and shows why', 'Flags companies that just started hiring engineers', 'Uses only free public data'],
@@ -116,7 +127,7 @@ const withModalClip = (project, picture) => (project.clip
 
 // Sets the order of the project cards; every project needs its id in this list. The homepage shows the
 // first homepageProjectCount of them.
-const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle'];
+const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'haystack', 'fibersync', 'visionary', 'mle'];
 const homepageProjectCount = 5;
 
 const projectsById = Object.fromEntries(projects.map((project) => [project.id, project]));
@@ -137,7 +148,7 @@ const thenNow = {
     { text: 'Handle QA for every client project at work, up to 274 tickets in a month with room for more', highlight: true },
     { text: `Run my own software factory, where AI agents have merged over ${factoryNumbers.mergedPrs} pull requests across ${factoryNumbers.projects} of my projects since Dec 12`, projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
-    { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
+    { text: 'Build data tools that pull from dozens of public sources', projects: ['haystack'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },
     { text: 'Automate deploys with CI/CD, serverless, and infrastructure as code', link: { label: 'this site', href: 'https://github.com/cadendengel/cadendengel' } },
   ],
