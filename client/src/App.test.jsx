@@ -270,7 +270,7 @@ describe('projects', () => {
 
   it('describes the Meal Prep Pantry picture', () => {
     render(<App />)
-    const alt = "Meal Prep Pantry's list of nine meals such as Chicken Rice Bowl and Turkey Chili, then a closer look at one meal's calories, macros and cost per serving, its servings changed from 4 to 6 and saved, and the new numbers on that meal in the list"
+    const alt = "Meal Prep Pantry's list of nine meals such as Chicken Burrito Bowls and Turkey Chili, then a closer look at one meal's calories, macros and cost per serving, its servings changed from 4 to 6 and saved, and the new numbers on that meal in the list"
     const card = cardFor('Meal Prep Pantry')
 
     expect(projects.find((project) => project.id === 'meal-prep-pantry').clip).toBe('/img/meal-prep-pantry-preview.mp4')
