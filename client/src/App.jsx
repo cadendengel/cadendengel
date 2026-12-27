@@ -64,9 +64,10 @@ export const projects = [
     demoLink: 'https://fibersync-fd2e2.web.app/',
     repoLink: 'https://github.com/cadendengel/FiberSync/',
     image: '/img/fibersync-preview.jpg',
+    clip: '/img/fibersync-preview.mp4',
     imageWidth: 1600,
     imageHeight: 800,
-    imageAlt: 'FiberSync chat with a list of channels, a group conversation about a weekend hike, the users online and an open direct message'
+    imageAlt: 'FiberSync chat in real time: messages about a weekend hike arrive from different people, one gets a reaction, and a direct message goes back and forth'
   },
   {
     id: 'visionary',

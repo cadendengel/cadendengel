@@ -30,6 +30,12 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: 1 }) })))
   vi.stubGlobal('scrollTo', vi.fn())
   stubMatchMedia()
+  // jsdom has no IntersectionObserver and no media playback: no clip is ever in view.
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -115,13 +121,13 @@ describe('project pop-up', () => {
 
   it("shows the project's picture in the pop-up", () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Visionary')
     const images = dialog.querySelectorAll('img')
 
     expect(images).toHaveLength(1)
-    expect(images[0].getAttribute('src')).toBe('/img/fibersync-preview.jpg')
-    expect(images[0].getAttribute('width')).toBe('1600')
-    expect(images[0].getAttribute('height')).toBe('800')
+    expect(images[0].getAttribute('src')).toBe('/img/visionary-preview.jpg')
+    expect(images[0].getAttribute('width')).toBe('720')
+    expect(images[0].getAttribute('height')).toBe('812')
     expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
     expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
     expect(document.activeElement).toBe(closeButton())
@@ -137,8 +143,7 @@ describe('project pop-up', () => {
 
   it.each([
     ['Visionary', 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
-    ['FiberSync', 'FiberSync chat with a list of channels, a group conversation about a weekend hike, the users online and an open direct message'],
-    ['PriceWatch', 'PriceWatch screenshot'],
+    ['Meal Prep Pantry', 'Meal Prep Pantry screenshot'],
   ])('describes the picture of %s on its card and in its pop-up', (title, alt) => {
     render(<App />)
     const card = screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
@@ -150,13 +155,13 @@ describe('project pop-up', () => {
 
   it('hides a picture that fails to load', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Visionary')
     const image = dialog.querySelector('img')
 
     fireEvent.error(image)
 
     expect(image.style.display).toBe('none')
-    expect(within(dialog).getByRole('heading', { name: 'FiberSync' })).toBeTruthy()
+    expect(within(dialog).getByRole('heading', { name: 'Visionary' })).toBeTruthy()
     expect(dialog.querySelector('.modal-summary')).toBeTruthy()
     expect(techStackSection(dialog)).toBeTruthy()
   })
@@ -215,7 +220,7 @@ describe('project clip', () => {
     render(<App />)
     const video = clipIn(sonarCard())
 
-    expect(document.querySelectorAll('video')).toHaveLength(1)
+    expect(document.querySelectorAll('.project-card video')).toHaveLength(projects.filter((project) => project.featured && project.clip).length)
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
     expect(video.hasAttribute('playsinline')).toBe(true)
@@ -334,7 +339,8 @@ describe('project clip', () => {
     render(<App />)
     const { dialog } = openProject('Sonar')
 
-    expect(document.querySelector('video')).toBeNull()
+    expect(clipIn(sonarCard())).toBeNull()
+    expect(clipIn(dialog)).toBeNull()
     expect(sonarCard().querySelector('.project-image-placeholder').textContent).toBe('Sonar')
     expect(dialog.querySelector('.modal-clip')).toBeNull()
   })

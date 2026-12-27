@@ -32,8 +32,15 @@ const resetState = () => {
 
 beforeEach(() => {
   resetState()
-  // jsdom has no matchMedia: a stored theme keeps getInitialTheme from reaching it.
   localStorage.setItem('theme', 'light')
+  // jsdom has no matchMedia: the clips ask it for reduced motion.
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: false, media: query })))
+  // jsdom has no IntersectionObserver and no media playback: no clip is ever in view.
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
 })
 
@@ -240,15 +247,16 @@ describe('projects', () => {
   })
 
   it('describes the FiberSync picture', () => {
+    expect(projects.find((project) => project.id === 'fibersync').clip).toBe('/img/fibersync-preview.mp4')
     render(<App />)
     const card = cardFor('FiberSync')
     const modal = openCard('FiberSync')
 
-    for (const image of [card.querySelector('img'), modal.querySelector('img')]) {
-      expect(image.getAttribute('src')).toBe('/img/fibersync-preview.jpg')
-      expect(image.getAttribute('width')).toBe('1600')
-      expect(image.getAttribute('height')).toBe('800')
-      expect(image.getAttribute('alt')).toBe('FiberSync chat with a list of channels, a group conversation about a weekend hike, the users online and an open direct message')
+    for (const video of [card.querySelector('video'), modal.querySelector('video')]) {
+      expect(video.getAttribute('poster')).toBe('/img/fibersync-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+      expect(video.getAttribute('aria-label')).toBe('FiberSync chat in real time: messages about a weekend hike arrive from different people, one gets a reaction, and a direct message goes back and forth')
     }
   })
 })
