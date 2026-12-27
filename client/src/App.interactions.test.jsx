@@ -120,14 +120,14 @@ describe('project pop-up', () => {
   const techStackSection = (dialog) => within(dialog).getByRole('heading', { name: 'Tech Stack' }).parentElement
 
   it("shows the project's picture in the pop-up", () => {
-    render(<App />)
-    const { dialog } = openProject('Meal Prep Pantry')
+    render(<App page="projects" />)
+    const { dialog } = openProject('Visionary')
     const images = dialog.querySelectorAll('img')
 
     expect(images).toHaveLength(1)
-    expect(images[0].getAttribute('src')).toBe('/img/meal-prep-pantry-preview.jpg')
-    expect(images[0].getAttribute('width')).toBe('960')
-    expect(images[0].getAttribute('height')).toBe('446')
+    expect(images[0].getAttribute('src')).toBe('/img/visionary-preview.jpg')
+    expect(images[0].getAttribute('width')).toBe('720')
+    expect(images[0].getAttribute('height')).toBe('812')
     expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
     expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
     expect(document.activeElement).toBe(closeButton())
@@ -141,27 +141,35 @@ describe('project pop-up', () => {
     expect(dialog.querySelector('.modal-summary').nextElementSibling).toBe(techStackSection(dialog))
   })
 
+  // Visionary is the only project with a still picture, so its imageAlt is taken away to see the fallback.
   it.each([
-    ['Visionary', 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
-    ['Meal Prep Pantry', 'Meal Prep Pantry screenshot'],
-  ])('describes the picture of %s on its card and in its pop-up', (title, alt) => {
-    render(<App page="projects" />)
-    const card = screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
-    const { dialog } = openProject(title)
+    ['its imageAlt', true, 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
+    ['its title when it has no imageAlt', false, 'Visionary screenshot'],
+  ])('describes a picture on the card and in the pop-up with %s', (_name, hasAlt, alt) => {
+    const visionary = projects.find((project) => project.id === 'visionary')
+    const { imageAlt } = visionary
+    if (!hasAlt) delete visionary.imageAlt
+    try {
+      render(<App page="projects" />)
+      const card = screen.getByRole('button', { name: 'View details for Visionary' }).closest('article')
+      const { dialog } = openProject('Visionary')
 
-    expect(card.querySelector('img').getAttribute('alt')).toBe(alt)
-    expect(dialog.querySelector('img').getAttribute('alt')).toBe(alt)
+      expect(card.querySelector('img').getAttribute('alt')).toBe(alt)
+      expect(dialog.querySelector('img').getAttribute('alt')).toBe(alt)
+    } finally {
+      visionary.imageAlt = imageAlt
+    }
   })
 
   it('hides a picture that fails to load', () => {
-    render(<App />)
-    const { dialog } = openProject('Meal Prep Pantry')
+    render(<App page="projects" />)
+    const { dialog } = openProject('Visionary')
     const image = dialog.querySelector('img')
 
     fireEvent.error(image)
 
     expect(image.style.display).toBe('none')
-    expect(within(dialog).getByRole('heading', { name: 'Meal Prep Pantry' })).toBeTruthy()
+    expect(within(dialog).getByRole('heading', { name: 'Visionary' })).toBeTruthy()
     expect(dialog.querySelector('.modal-summary')).toBeTruthy()
     expect(techStackSection(dialog)).toBeTruthy()
   })

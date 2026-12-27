@@ -43,6 +43,14 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
+  // jsdom has no matchMedia: the clips ask it for reduced motion.
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: false, media: query })))
+  // jsdom has no IntersectionObserver and no media playback: no clip is ever in view.
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -304,6 +312,21 @@ describe('projects', () => {
       expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
       expect(screen.queryByRole('dialog')).toBeNull()
+    }
+  })
+
+  it('describes the Meal Prep Pantry picture', () => {
+    render(<App />)
+    const alt = "Meal Prep Pantry's list of nine meals such as Chicken Burrito Bowls and Turkey Chili, then a closer look at one meal's calories, macros and cost per serving, its servings changed from 4 to 6 and saved, and the new numbers on that meal in the list"
+    const card = cardFor('Meal Prep Pantry')
+
+    expect(projects.find((project) => project.id === 'meal-prep-pantry').clip).toBe('/img/meal-prep-pantry-preview.mp4')
+    for (const root of [card, openCard('Meal Prep Pantry')]) {
+      const video = root.querySelector('video')
+      expect(video.getAttribute('poster')).toBe('/img/meal-prep-pantry-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+      expect(video.getAttribute('aria-label')).toBe(alt)
     }
   })
 

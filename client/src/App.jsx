@@ -19,8 +19,10 @@ export const projects = [
     demoLink: 'https://meal-prep-pantry.vercel.app/',
     repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
     image: '/img/meal-prep-pantry-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 446
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: "Meal Prep Pantry's list of nine meals such as Chicken Burrito Bowls and Turkey Chili, then a closer look at one meal's calories, macros and cost per serving, its servings changed from 4 to 6 and saved, and the new numbers on that meal in the list",
+    clip: '/img/meal-prep-pantry-preview.mp4'
   },
   {
     id: 'caughtondash',
