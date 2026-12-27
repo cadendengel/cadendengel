@@ -99,3 +99,16 @@ test('every deploy calls it from check-live, with the same needs, if and permiss
     '    uses: ./.github/workflows/live-check.yml',
   ].join('\n'));
 });
+
+test('a deploy uploads the assets, the other files, projects.html and index.html, and prunes old assets last', () => {
+  const commands = [...block(deploy, 'deploy', 2).matchAll(/\baws s3 .*$/gm)].map(([command]) => command);
+  const page = '--cache-control "no-cache,no-store,must-revalidate" --content-type "text/html; charset=utf-8"';
+  const forever = '--cache-control "public,max-age=31536000,immutable"';
+  assert.deepEqual(commands, [
+    `aws s3 sync dist/assets s3://cadendengel/assets ${forever}`,
+    'aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "projects.html" --cache-control "public,max-age=3600"',
+    `aws s3 cp dist/projects.html s3://cadendengel/projects.html ${page}`,
+    `aws s3 cp dist/index.html s3://cadendengel/index.html ${page}`,
+    `aws s3 sync dist/assets s3://cadendengel/assets --delete ${forever}`,
+  ]);
+});
