@@ -2,12 +2,6 @@
 
 Failures seen here before: the symptom, the cause, and the fix that worked. Kept by the factory: entries are approved by a person in the Inbox.
 
-## python -m cfnlint fails with 'cfnlint is a package and cannot be directly executed' on...
-
-python -m cfnlint fails with 'cfnlint is a package and cannot be directly executed' on cfn-lint 1.x; run cfn-lint infrastructure/counter-proxy/template.yaml instead (exit 0, no output means clean).
-
-*2026-12-17, from FAC-72, approved in the Inbox.*
-
 ## In factory worktrees under D:/factory/.work, git fails with 'detected dubious ownership...
 
 In factory worktrees under D:/factory/.work, git fails with 'detected dubious ownership' (folder owned by BUILTIN/Administrators). Fix without touching global config: pass -c safe.directory=<worktree path> on each git command. For browser checks, playwright is not in client/; install playwright-core in a temp dir outside the repo and launch the headless shell from ~/AppData/Local/ms-playwright/chromium_headless_shell-*/ via executablePath.
@@ -19,12 +13,6 @@ In factory worktrees under D:/factory/.work, git fails with 'detected dubious ow
 Phone-width header checks: headless Chrome --screenshot --window-size=360 silently renders at about 500 px wide, so it shows the desktop-ish layout. Use Emulation.setDeviceMetricsOverride over CDP (node WebSocket against --remote-debugging-port) and read getBoundingClientRect to measure heights and gaps.
 
 *2026-12-17, from FAC-75, approved in the Inbox.*
-
-## The card's verify command 'python -m cfnlint' fails with 'cfnlint is a package and cann...
-
-The card's verify command 'python -m cfnlint' fails with 'cfnlint is a package and cannot be directly executed'; after 'pip install cfn-lint' run 'cfn-lint <template>' instead.
-
-*2026-12-17, from FAC-88, approved in the Inbox.*
 
 ## Before shaping a dependency-bump card with a 'no major bumps' rule, run `npm view <pkg>...
 
@@ -50,39 +38,9 @@ In client/, `npm install <pkg>` with npm 10.9.x (Node 22 default) fails with "Ca
 
 *2026-12-17, from FAC-198, approved in the Inbox.*
 
-## Symptom: matrix.py init/set-many/unblock is denied by the host guard hook. Cause: the J...
-
-Symptom: matrix.py init/set-many/unblock is denied by the host guard hook. Cause: the JSON (criteria text) contains the production hostname, and the guard scans the whole command line. Fix: Write the JSON to a file in the run folder and run matrix.py with stdin redirected from it.
-
-*2026-12-17, from FAC-200, approved in the Inbox.*
-
 ## Pre-paint theme scripts that do `try { setAttribute(localStorage.getItem('theme') || ma...
 
 Pre-paint theme scripts that do `try { setAttribute(localStorage.getItem('theme') || matchMedia(...)) } catch {}` skip the system-preference fallback when storage is blocked (getItem throws SecurityError). Read localStorage in its own try first, then apply the saved value or matchMedia. Static pages have no React re-apply to hide the bug.
-
-*2026-12-17, from FAC-199, approved in the Inbox.*
-
-## The autoqa host guard denies any Bash command whose text contains the production hostna...
-
-The autoqa host guard denies any Bash command whose text contains the production hostname, even inside matrix.py JSON (for example a criterion quoting the og:image URL). Write the JSON to a file in the run folder and redirect it into matrix.py instead of using a heredoc.
-
-*2026-12-17, from FAC-201, approved in the Inbox.*
-
-## The autoqa host guard blocks any Bash command whose text contains the production domain...
-
-The autoqa host guard blocks any Bash command whose text contains the production domain, including matrix.py set-many and unblock JSON in a heredoc. Write evidence and unblocker proofs with '<apex>' instead of the domain.
-
-*2026-12-17, from FAC-200, approved in the Inbox.*
-
-## autoqa host_guard matches hostnames anywhere in a command's text, including the `data`...
-
-autoqa host_guard matches hostnames anywhere in a command's text, including the `data` strings sent to `matrix.py set-many` and CSP header strings in Playwright code. Writing 'cadendengel.com' or 'fonts.googleapis.com' gets the whole call refused. Describe URLs without the host (e.g. 'the https apex homepage URL').
-
-*2026-12-17, from FAC-199, approved in the Inbox.*
-
-## autoqa's host_guard PreToolUse hook rejects Bash commands whose text contains cadendeng...
-
-autoqa's host_guard PreToolUse hook rejects Bash commands whose text contains cadendengel.com (even inside heredoc JSON passed to matrix.py set-many); write the JSON to a file in the run folder and redirect it on stdin instead.
 
 *2026-12-17, from FAC-199, approved in the Inbox.*
 
@@ -98,12 +56,6 @@ The shared QA checkout (.work/cadendengel/qa-card-NNN) can be modified by anothe
 
 *2026-12-17, from FAC-204, approved in the Inbox.*
 
-## The autoqa host guard scans the whole Bash command text for hostnames, so matrix.py ini...
-
-The autoqa host guard scans the whole Bash command text for hostnames, so matrix.py init/set-many/note commands with the production URLs in a heredoc are denied. Write the JSON or note to a file in the run folder and redirect stdin from it.
-
-*2026-12-17, from FAC-254, approved in the Inbox.*
-
 ## curl --retry-all-errors does nothing for HTTP 4xx (and 5xx outside 500/502/503/504/522/...
 
 curl --retry-all-errors does nothing for HTTP 4xx (and 5xx outside 500/502/503/504/522/524) unless --fail is also set, because without --fail an HTTP error status is a successful transfer to curl. With --fail, capture curl's exit code separately (cmd || rc=$?), because --write-out '%{http_code}' still prints the last status.
@@ -115,30 +67,6 @@ curl --retry-all-errors does nothing for HTTP 4xx (and 5xx outside 500/502/503/5
 In autoqa, matrix.py note --kind pass counts only AC lines that start with '<n>.✅ ', so an accepted BLOCKED criterion still needs that mark; write 'NOT PASSED: BLOCKED, accepted ...' in the line's text and list it again under 'Owed after merge'.
 
 *2026-12-17, from FAC-254, approved in the Inbox.*
-
-## In client/, npm test fails all 8 tests on Node 26 (this machine's default, v26.15.0) wi...
-
-In client/, npm test fails all 8 tests on Node 26 (this machine's default, v26.15.0) with "Cannot read properties of undefined (reading 'clear')" at localStorage.clear(), even on unchanged code, because Node's built-in localStorage shadows jsdom's. Run NODE_OPTIONS=--no-experimental-webstorage npm test in Git Bash, or use Node 22 as CI does; it is not a regression.
-
-*2026-12-18, from FAC-274, approved in the Inbox.*
-
-## On Node 26 (the factory machine), `npm test` in client/ fails all 8 tests in src/App.te...
-
-On Node 26 (the factory machine), `npm test` in client/ fails all 8 tests in src/App.test.jsx with "Cannot read properties of undefined (reading 'clear')" because Node's built-in localStorage global shadows jsdom's. Run `NODE_OPTIONS=--no-experimental-webstorage npm test` locally; CI uses Node 22 and does not hit this.
-
-*2026-12-18, from FAC-392, approved in the Inbox.*
-
-## On Node 25+ (seen on Node 26.15), `npm test` in client/ fails all 8 Vitest tests becaus...
-
-On Node 25+ (seen on Node 26.15), `npm test` in client/ fails all 8 Vitest tests because Node's built-in global localStorage replaces jsdom's; run it with NODE_OPTIONS=--no-experimental-webstorage (CI on Node 22 needs no flag).
-
-*2026-12-18, from FAC-429, approved in the Inbox.*
-
-## A build run can report a change as done without committing it, and the pre-handoff chec...
-
-A build run can report a change as done without committing it, and the pre-handoff check then finds the branch identical to origin/dev. Before reporting built, run `git log origin/dev..HEAD` and `git status --short` to confirm the work is committed.
-
-*2026-12-18, from FAC-393, approved in the Inbox.*
 
 ## In cadendengel QA checkouts core.autocrlf=true gives CRLF working files (git ls-files -...
 
@@ -152,39 +80,9 @@ On this Windows QA host, venv console exes like moto_server.exe fail with 'Permi
 
 *2026-12-18, from FAC-393, approved in the Inbox.*
 
-## A one_shot run reported 'built' but left its changes uncommitted, and the run folder wa...
-
-A one_shot run reported 'built' but left its changes uncommitted, and the run folder was gone by the next round, so prehandoff bounced an empty branch. Commit the work in the worktree before reporting 'built', and check that git diff origin/dev...HEAD is not empty.
-
-*2026-12-18, from FAC-434, approved in the Inbox.*
-
-## A build run can report 'built' with its work missing from the card branch (card-441 was...
-
-A build run can report 'built' with its work missing from the card branch (card-441 was still at origin/dev). Before finishing, run git log origin/dev..HEAD and git diff --stat origin/dev...HEAD and check that the commit is there.
-
-*2026-12-18, from FAC-441, approved in the Inbox.*
-
 ## Symptom: prehandoff finds card-NNN identical to origin/dev although the build reported...
 
 Symptom: prehandoff finds card-NNN identical to origin/dev although the build reported commits. Cause: autodev commits stay local in the worktree and are never pushed, so a check that reads the remote or a fresh checkout sees nothing. Fix: push the card branch, or have the check read the local worktree's branch, before bouncing the card.
-
-*2026-12-18, from FAC-441, approved in the Inbox.*
-
-## In Git Bash, `git show origin/dev:path/file` gets path-mangled into 'origin\dev;path' a...
-
-In Git Bash, `git show origin/dev:path/file` gets path-mangled into 'origin\dev;path' and fails silently into an empty redirect target. Prefix it with MSYS_NO_PATHCONV=1 when you extract a base-branch file to compare against.
-
-*2026-12-18, from FAC-434, approved in the Inbox.*
-
-## A node test that pulls a YAML literal block (such as the CloudFront FunctionCode) out o...
-
-A node test that pulls a YAML literal block (such as the CloudFront FunctionCode) out of a template must count indentation as YAML does: plain spaces only (/^ */), taken from the block's first non-blank line. /^\s*/ also matches tabs and U+00A0, so a non-breaking space in the indent passes the test and cfn-lint while the parsed code differs.
-
-*2026-12-18, from FAC-441, approved in the Inbox.*
-
-## When a test extracts a YAML literal block by hand, measure indentation with /^ */ (plai...
-
-When a test extracts a YAML literal block by hand, measure indentation with /^ */ (plain spaces only) and take the indent from the block's first non-blank line, as YAML does; /^\s*/ also matches tabs and U+00A0, so a non-breaking space in the indent passes the test and cfn-lint while the parsed value changes.
 
 *2026-12-18, from FAC-441, approved in the Inbox.*
 
@@ -200,53 +98,11 @@ A prehandoff bounce saying 'branch identical to origin/dev' can be stale by the 
 
 *2026-12-18, from FAC-467, approved in the Inbox.*
 
-## A build run can report 'built' while its new files are still untracked: before reportin...
-
-A build run can report 'built' while its new files are still untracked: before reporting built, run git status --short and git diff --name-only origin/dev...HEAD and check that the new files are committed on the card branch (FAC-470 bounced because infrastructure/sam-artifacts/ was never committed).
-
-*2026-12-18, from FAC-470, approved in the Inbox.*
-
-## Symptom: a card comes back from pre-handoff with the branch identical to origin/dev alt...
-
-Symptom: a card comes back from pre-handoff with the branch identical to origin/dev although the build reported files and passing tests. Cause: the build run never committed its work in the card worktree. Fix: before reporting built, run git status --short (it must be clean) and git diff --stat origin/dev...HEAD (it must list the card's files).
-
-*2026-12-18, from FAC-472, approved in the Inbox.*
-
-## Symptom: a prehandoff check finds the card branch identical to origin/dev although the...
-
-Symptom: a prehandoff check finds the card branch identical to origin/dev although the build reported files and passing tests. Cause: the build's work was not committed on the card branch in the worktree. Fix: before reporting built, run git log origin/dev..HEAD and git status --short and confirm the card's commits are there and the tree is clean.
-
-*2026-12-18, from FAC-472, approved in the Inbox.*
-
 ## In cadendengel, a guard test that finds keys in a YAML template with line patterns gets...
 
 In cadendengel, a guard test that finds keys in a YAML template with line patterns gets beaten round after round (indent characters, a decoy block, a commented key, a multi-line quoted string). Fix the whole class at once: parse the file with a strict parser for the template's YAML subset that rejects everything else, then check it against cfn-lint's decode_str with random edits.
 
 *2026-12-18, from FAC-441, approved in the Inbox.*
-
-## Cloudflare Worker main modules (infrastructure/counter-worker/src/index.mjs) must expor...
-
-Cloudflare Worker main modules (infrastructure/counter-worker/src/index.mjs) must export only the default handler and functions/classes: workerd rejects a named string export with 'Incorrect type for map entry ... not of type function or ExportedHandler' and refuses to start, while node --test and wrangler deploy --dry-run both stay green. Check with wrangler dev --local on a copy.
-
-*2026-12-18, from FAC-472, approved in the Inbox.*
-
-## A Cloudflare Worker's main module may export only functions or handler objects besides...
-
-A Cloudflare Worker's main module may export only functions or handler objects besides the default: workerd treats each named export as an entrypoint and refuses to start on a string export, yet node:test and wrangler deploy --dry-run both stay green. Put shared constants in a separate module, and prove startup with npx -y wrangler@4 dev --local on a copy outside the checkout.
-
-*2026-12-18, from FAC-472, approved in the Inbox.*
-
-## autoqa's host_guard hook denies Bash commands that merely contain a non-local hostname...
-
-autoqa's host_guard hook denies Bash commands that merely contain a non-local hostname string (e.g. cadendengel.co in a YAML-edit snippet), not just network access; pick edits that don't mention a domain.
-
-*2026-12-18, from FAC-441, approved in the Inbox.*
-
-## Playwright MCP screenshots may only be saved inside the checkout (allowed roots), and t...
-
-Playwright MCP screenshots may only be saved inside the checkout (allowed roots), and the browser creates .playwright-mcp/ there. Save the shot to .playwright-mcp/, move it to the run folder, then delete .playwright-mcp/ (including its .gitignore) so the checkout stays clean. Stopping a background `npm run preview` or `wrangler dev` task can leave node or workerd.exe listening: find it with Get-NetTCPConnection -LocalPort <port> and stop only that PID.
-
-*2026-12-18, from FAC-473, approved in the Inbox.*
 
 ## Symptom: pre-handoff finds local card-NNN equal to origin/dev with no card changes, alt...
 
@@ -254,29 +110,11 @@ Symptom: pre-handoff finds local card-NNN equal to origin/dev with no card chang
 
 *2026-12-18, from FAC-474, approved in the Inbox.*
 
-## A build run can report 'built' while the card branch still equals origin/dev. Before re...
-
-A build run can report 'built' while the card branch still equals origin/dev. Before reporting built, run git log origin/dev..HEAD and git status, and confirm the commits exist and the worktree is clean.
-
-*2026-12-18, from FAC-443, approved in the Inbox.*
-
 ## Running .github/scripts/*.sh with stub binaries from Git Bash on Windows: put the stub...
 
 Running .github/scripts/*.sh with stub binaries from Git Bash on Windows: put the stub dir on PATH as /c/Users/... (a C:/ path is split at the colon and the stub is not found, giving 'aws: command not found' exit 127), and run the git show HEAD: blob since the working copy is CRLF.
 
 *2026-12-18, from FAC-443, approved in the Inbox.*
-
-## Playwright MCP here may only write screenshots under the checkout (allowed roots); it a...
-
-Playwright MCP here may only write screenshots under the checkout (allowed roots); it also creates .playwright-mcp/ in the repo root (gitignored). Save shots by relative name, move them to the run folder, delete .playwright-mcp/. Stop the preview by its own PID, never taskkill all node.exe.
-
-*2026-12-18, from FAC-467, approved in the Inbox.*
-
-## Playwright MCP here may only write screenshots under the checkout; it creates .playwrig...
-
-Playwright MCP here may only write screenshots under the checkout; it creates .playwright-mcp/ (gitignored) in the repo root. Save shots by relative name, move them to the run folder, delete .playwright-mcp/. After init --force, set env_build again: the verdict refuses without it. Stop the preview by its own PID, never taskkill all node.exe.
-
-*2026-12-18, from FAC-467, approved in the Inbox.*
 
 ## Bash shell checks that read an HTTP body with body=$(cat file) silently drop NUL bytes,...
 
@@ -296,30 +134,6 @@ Driving a local stub from a node harness on Windows: non-ASCII characters in a c
 
 *2026-12-20, from FAC-434, approved in the Inbox.*
 
-## The Playwright MCP may save screenshots only inside the QA checkout, and it creates .pl...
-
-The Playwright MCP may save screenshots only inside the QA checkout, and it creates .playwright-mcp/ there. Shoot with a bare filename, then move the file and the .playwright-mcp logs into the qa-runs folder and check git status --ignored, or the checkout is dirty. It also blocks file:// URLs, so serve local HTML with python -m http.server on a free FACTORY_PORT+n.
-
-*2026-12-20, from FAC-393, approved in the Inbox.*
-
-## On 2026-12-22 Windows Application Control blocked Playwright MCP's bundled Chromium (ch...
-
-On 2026-12-22 Windows Application Control blocked Playwright MCP's bundled Chromium (chromium-1259, chrome.dll, error 0x11C7), so every mcp__playwright__ call that launches a browser failed. Without touching the policy, the installed signed Edge works: from a node script in the run folder, require playwright-core from the npm _npx cache and call chromium.launch({channel: 'msedge', headless: true}); screenshots can then be written straight to the run folder.
-
-*2026-12-22, from FAC-639, approved in the Inbox.*
-
-## In cadendengel QA on 2026-12-22, Playwright MCP could not start: Windows Application Co...
-
-In cadendengel QA on 2026-12-22, Playwright MCP could not start: Windows Application Control blocked chrome.dll of its bundled Chromium (0x11C7). Fix: drive the installed Edge with a Node script using the npx-cached playwright-core and chromium.launch({channel:'msedge'}). If the script blocks outside hosts, allow fonts.googleapis.com and fonts.gstatic.com, or the layout is measured in the fallback font instead of Inter.
-
-*2026-12-23, from FAC-644, approved in the Inbox.*
-
-## In cadendengel QA on this machine, the Playwright MCP browser fails to launch because W...
-
-In cadendengel QA on this machine, the Playwright MCP browser fails to launch because Windows Application Control blocks its bundled chrome.dll (0x11C7, chromium-1259). Do not work around the policy: write a node script that loads playwright-core from the npx cache and launches the installed Edge with channel 'msedge', headless, against localhost:FACTORY_PORT.
-
-*2026-12-23, from FAC-645, approved in the Inbox.*
-
 ## In cadendengel, grepping a deploy.yml run log (gh run view --log) for asset names also...
 
 In cadendengel, grepping a deploy.yml run log (gh run view --log) for asset names also matches the prune step's 'delete: s3://...' lines, so old bundles show up too. Match only Vite's own lines ('Z dist/assets/' right after the timestamp), since older logs show the step name as UNKNOWN STEP, and test on a run that deleted assets, such as 50048516810.
@@ -332,8 +146,142 @@ On the factory machine, a scratch Node script written under the temp folder as .
 
 *2026-12-23, from FAC-673, approved in the Inbox.*
 
-## In QA on Windows, Git Bash rewrites a git argument such as origin/dev:.github/scripts/x...
+## Symptom: 'python -m cfnlint' (also as a card's verify command) fails with 'cfnlint is a...
 
-In QA on Windows, Git Bash rewrites a git argument such as origin/dev:.github/scripts/x.sh into a Windows path, so git show fails and a redirected copy is empty; an empty script then exits 0 and looks like a passing base version. Prefix the command with MSYS_NO_PATHCONV=1 and check the copy's line count before comparing.
+Symptom: 'python -m cfnlint' (also as a card's verify command) fails with 'cfnlint is a package and cannot be directly executed' on cfn-lint 1.x. Fix: after 'pip install cfn-lint' run 'cfn-lint <template>' instead, for example cfn-lint infrastructure/counter-proxy/template.yaml (exit 0, no output means clean).
 
-*2026-12-26, from FAC-1337.*
+*2026-12-17, from FAC-72, FAC-88, added to on 2026-12-27.*
+
+
+## Symptom: autoqa's host_guard PreToolUse hook denies a Bash command that touches no netw...
+
+Symptom: autoqa's host_guard PreToolUse hook denies a Bash command that touches no network, such as matrix.py init/set-many/unblock/note. Cause: the guard scans the whole command text for non-local hostnames, so a mention is enough: cadendengel.com or fonts.googleapis.com in heredoc JSON, criteria text (for example a quoted og:image URL), evidence `data` strings, CSP header strings in Playwright code, or cadendengel.co in a YAML-edit snippet. Fix: write the JSON or note to a file in the run folder and run matrix.py with stdin redirected from it, not a heredoc. Or leave the host out of the text: write '<apex>' or 'the https apex homepage URL' in evidence and unblocker proofs, and pick test edits that don't mention a domain.
+
+*2026-12-17, from FAC-200, FAC-201, FAC-199, FAC-254, FAC-441, added to on 2026-12-27.*
+
+
+## Symptom: on Node 25+ (seen on the factory machine's default, v26.15.0), `npm test` in c...
+
+Symptom: on Node 25+ (seen on the factory machine's default, v26.15.0), `npm test` in client/ fails all 8 Vitest tests in src/App.test.jsx with "Cannot read properties of undefined (reading 'clear')" at localStorage.clear(), even on unchanged code. Cause: Node's built-in localStorage global shadows jsdom's; it is not a regression. Fix: run `NODE_OPTIONS=--no-experimental-webstorage npm test` in Git Bash, or use Node 22 as CI does, which needs no flag.
+
+*2026-12-18, from FAC-274, FAC-392, FAC-429, added to on 2026-12-27.*
+
+
+## Symptom: a card comes back from pre-handoff with its branch identical to origin/dev alt...
+
+Symptom: a card comes back from pre-handoff with its branch identical to origin/dev although the build run reported 'built', with files and passing tests. Cause: the build run never committed its work on the card branch in the worktree; changes stayed uncommitted or new files untracked (FAC-470 bounced because infrastructure/sam-artifacts/ was never committed), and the run folder can be gone by the next round. Fix: commit the work in the worktree before reporting built, then run git log origin/dev..HEAD (the card's commits must be there), git status --short (it must be clean) and git diff --stat origin/dev...HEAD or git diff --name-only origin/dev...HEAD (it must list the card's files, new ones included).
+
+*2026-12-18, from FAC-393, FAC-434, FAC-441, FAC-470, FAC-472, FAC-443, added to on 2026-12-27.*
+
+
+## Symptom: a node test that extracts a YAML literal block by hand (such as the CloudFront...
+
+Symptom: a node test that extracts a YAML literal block by hand (such as the CloudFront FunctionCode from a template) passes, and so does cfn-lint, while the parsed code differs. Cause: measuring indentation with /^\s*/ also matches tabs and U+00A0, so a non-breaking space in the indent goes unnoticed. Fix: count indentation as YAML does: plain spaces only (/^ */), taken from the block's first non-blank line.
+
+*2026-12-18, from FAC-441, added to on 2026-12-27.*
+
+
+## Symptom: workerd refuses to start a Cloudflare Worker with 'Incorrect type for map entr...
+
+Symptom: workerd refuses to start a Cloudflare Worker with 'Incorrect type for map entry ... not of type function or ExportedHandler', while node --test and wrangler deploy --dry-run both stay green. Cause: workerd treats each named export of the main module (infrastructure/counter-worker/src/index.mjs) as an entrypoint, so a named string export is rejected; besides the default handler it may export only functions/classes or handler objects. Fix: put shared constants in a separate module, and prove startup with npx -y wrangler@4 dev --local on a copy outside the checkout.
+
+*2026-12-18, from FAC-472, added to on 2026-12-27.*
+
+
+## Symptom: Playwright MCP leaves the QA checkout dirty. Cause: it may save screenshots on...
+
+Symptom: Playwright MCP leaves the QA checkout dirty. Cause: it may save screenshots only inside the checkout (allowed roots), and it creates .playwright-mcp/ (gitignored) in the repo root. Fix: save shots by a bare relative name or into .playwright-mcp/, move them and the .playwright-mcp logs into the run folder (qa-runs), delete .playwright-mcp/ including its .gitignore, and check git status --ignored. It also blocks file:// URLs: serve local HTML with python -m http.server on a free FACTORY_PORT+n. Stopping a background `npm run preview` or `wrangler dev` task can leave node or workerd.exe listening: find it with Get-NetTCPConnection -LocalPort <port> and stop only that PID, never taskkill all node.exe. After init --force, set env_build again: the verdict refuses without it.
+
+*2026-12-18, from FAC-473, FAC-467, FAC-393, added to on 2026-12-27.*
+
+
+## Symptom: every mcp__playwright__ call that launches a browser fails on this machine (se...
+
+Symptom: every mcp__playwright__ call that launches a browser fails on this machine (seen 2026-12-22). Cause: Windows Application Control blocks chrome.dll of Playwright MCP's bundled Chromium (chromium-1259, error 0x11C7). Fix: do not touch or work around the policy; use the installed signed Edge. From a node script in the run folder, require playwright-core from the npm _npx cache and call chromium.launch({channel: 'msedge', headless: true}) against localhost:FACTORY_PORT; screenshots can then be written straight to the run folder. If the script blocks outside hosts, allow fonts.googleapis.com and fonts.gstatic.com, or the layout is measured in the fallback font instead of Inter.
+
+*2026-12-22, from FAC-639, FAC-644, FAC-645, added to on 2026-12-27.*
+
+
+## Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/de...
+
+Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/dev:.github/scripts/x.sh) fails and the redirected copy is silently empty; an empty script then exits 0 and looks like a passing base version. Cause: Git Bash rewrites the argument into a Windows path ('origin\dev;path'). Fix: prefix the command with MSYS_NO_PATHCONV=1 when you extract a base-branch file, and check the copy's line count before comparing.
+
+*2026-12-18, from FAC-434, FAC-1337, added to on 2026-12-27.*
+
+## In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrite...
+
+In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrites the argument as a Windows path. Piped into a file, it leaves an empty script that exits 0 and looks like a pass. Set MSYS_NO_PATHCONV=1 for that command and check that the file is not empty before comparing with the base (FAC-1337).
+
+*2026-12-27, from FAC-1337.*
+
+## Playwright's page.route does not see popup requests, redirect targets, or keepalive/sen...
+
+Playwright's page.route does not see popup requests, redirect targets, or keepalive/sendBeacon requests sent on pagehide while the context closes. context.route fixes only the popup case, so a guard that must block every counted visit needs tests for redirects and page exit too.
+
+*2026-12-27, from FAC-1332.*
+
+## Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some...
+
+Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some reach the server. Cause: page.route does not see popups, redirect targets or keepalive fetches and beacons sent on pagehide while the page closes; context.route only adds popups. Fix in Chromium: also enable Fetch on browser.newBrowserCDPSession() and apply the same rule in Fetch.requestPaused, and check that each leak test fails with the guard off (FAC-1332).
+
+*2026-12-27, from FAC-1332.*
+
+## In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale se...
+
+In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale set stops with 'supports only unibyte and UTF-8 locales' (exit 2), while Ubuntu's grep 3.11 accepts it. With '|| true' behind it, the script goes on with empty output. CI runs only on Ubuntu and does not show this, so run node .github/scripts/check-live.test.mjs in Git Bash on the factory machine before handing off a change to check-site.sh. From Windows Python, start Git Bash by its full path, because plain 'bash' can open WSL instead. (FAC-1337)
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but pa...
+
+Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but passes in another. Cause: QA saw GNU grep 3.0 in Git 2.48.1 refuse LC_ALL=C grep -P ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error; the same command works with Git 2.56.1. Fix: avoid grep -P in scripts that must run in Git Bash, treat a grep exit code above 1 as an error, and note git --version beside every Git Bash result. (FAC-1337)
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in anoth...
+
+Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in another. Cause: grep -P under LC_ALL=C stops with exit 2 in Git 2.48.1 ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error. Fix: in .github/scripts use bash alone or plain grep, never grep -P, and treat a grep exit above 1 as a tool error, not as nothing found. A test can make grep fail without a stub file by setting the environment variable BASH_FUNC_grep%% to '() { return 2; }'.
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: a playwright-core script that blocks or rewrites requests still lets a page's...
+
+Symptom: a playwright-core script that blocks or rewrites requests still lets a page's speculation rules (prefetch, prerender) reach the server in Chrome. Cause: Chrome sends them itself, outside page.route, a browser-level CDP Fetch.enable, Network.setBlockedURLs and Page.setPrerenderingAllowed, and the --disable-features and --disable-blink-features values tried did not stop them. Fix: write {"net":{"network_prediction_options":2}} to Default/Preferences in a new profile folder, start it with chromium.launchPersistentContext, and open contexts from context.browser(). Test it with channel chrome: Edge on the factory PC sends no such requests, so a test there passes without the fix (FAC-1332).
+
+*2026-12-27, from FAC-1332.*
+
+## Symptom: a WebSocket to the counter's /up address reaches the server past page.route an...
+
+Symptom: a WebSocket to the counter's /up address reaches the server past page.route and the browser-level CDP Fetch.enable session in .github/live-check (Chrome and Edge, pages, popups and workers). Cause: neither sees the WebSocket handshake, which is a plain GET. Fix: start the browser with --proxy-server=http=direct://;https=direct://;socks=socks5://127.0.0.1:9 and --proxy-bypass-list=<-loopback>, which sends only ws: and wss: to a dead proxy (FAC-1332).
+
+*2026-12-27, from FAC-1332.*
+
+## Running npm i in a new folder under %TEMP% on the factory machine installs into %TEMP%...
+
+Running npm i in a new folder under %TEMP% on the factory machine installs into %TEMP% itself, because %TEMP% has its own package.json (playwright-core is already listed there). Run npm init -y in the new folder first, or load playwright-core from %TEMP%/node_modules.
+
+*2026-12-27, from FAC-1365.*
+
+## Symptom: a card waiting for approval records a commit in its memory, but the next run's...
+
+Symptom: a card waiting for approval records a commit in its memory, but the next run's card branch is fresh from origin/dev and the commit does not exist. Cause: unpushed card commits are not carried to the next run's machine or worktree. Fix: before reusing earlier work, run git cat-file -t <sha>; if it is missing, rebuild it, commit, and say in the result that the file differs from the earlier one.
+
+*2026-12-27, from FAC-1340.*
+
+## Running two browser scripts at the same time against client/ makes pop-up focus checks...
+
+Running two browser scripts at the same time against client/ makes pop-up focus checks fail falsely, because focus is restored through requestAnimationFrame. Run focus checks alone and wait for document.activeElement with waitForFunction instead of a fixed short wait. Full-page homepage screenshots can also differ once between two loads of the same build, so repeat a mismatch with dev against dev as the control.
+
+*2026-12-27, from FAC-1376.*
+
+## Symptom: a .github/live-check test fails with page.goto net::ERR_UNSAFE_PORT (seen 2026...
+
+Symptom: a .github/live-check test fails with page.goto net::ERR_UNSAFE_PORT (seen 2026-12-27, ports 6666 and 6667, styles.test.mjs). Cause: startStub in testing/site.mjs uses listen(0), and Windows can hand out a port the browser blocks. Fix: rerun that test alone with --test-name-pattern; it is not a regression.
+
+*2026-12-27, from FAC-1378.*
+
+## Symptom: a card's memory says a newer file was committed on the branch, but the branch...
+
+Symptom: a card's memory says a newer file was committed on the branch, but the branch holds an older one (FAC-1340: the rejected first clip, while the named commits did not exist in the repo). Cause: not established. Fix: before asking for approval or reporting built, check the named commit with git cat-file -t and open the committed file itself.
+
+*2026-12-27, from FAC-1340.*

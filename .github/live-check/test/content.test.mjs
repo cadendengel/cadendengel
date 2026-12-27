@@ -2,20 +2,16 @@
 // Run `npm run build` in client first.
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  allLoads, assertFails, assertLoads, assertOnlyReads, check, copy, good, startStub, withHtml,
+  allLoads, assertFails, assertLoads, assertOnlyReads, check, copy, good, scriptName, startStub, withHtml,
 } from '../testing/stub-site.mjs';
 
-const withScript = (change) => {
-  const [name] = readdirSync(join(good, 'assets')).filter((file) => file.endsWith('.js'));
-  return copy(`assets/${name}`, change);
-};
+const withScript = (change) => copy(scriptName, change);
 const json = (body, status = 200) => ({ status, type: 'application/json', body });
 const isCounter = (path) => path.startsWith('/api/counter/');
 const loadsCounter = '/api/counter/v1/cadendengel-portfolio/website-page-loads/';
-const picture = '/img/visionary-preview.jpg';
+const picture = '/img/meal-prep-pantry-preview.jpg';
 
 test('a complete page passes, and every file is compared', async (t) => {
   const stub = await startStub(t, good, (path) =>
@@ -57,8 +53,10 @@ test('a picture whose answer is not a picture fails', async (t) => {
     path === picture ? { type: 'image/jpeg', body: 'not a picture' } : undefined);
 });
 
+// Thrown later: thrown at once, it would stop the page's entry file, which imports this script, before it renders.
 test('an uncaught error in the script fails with its message', async (t) => {
-  await assertFails(t, withScript((script) => `${script}\n;throw new Error('stub script broke');`), allLoads,
+  const broken = ";setTimeout(() => { throw new Error('stub script broke'); });";
+  await assertFails(t, withScript((script) => `${script}\n${broken}`), allLoads,
     /uncaught page error: stub script broke/);
 });
 
