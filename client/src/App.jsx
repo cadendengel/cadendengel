@@ -84,7 +84,12 @@ export const projects = [
     summary: 'A tool I built at work that pulls public government data to find companies worth contacting.',
     tech: ['Python', 'SQLite', 'Public APIs', 'Claude Code'],
     keyFeatures: ['Scores every lead and shows why', 'Flags companies that just started hiring engineers', 'Uses only free public data'],
-    challenge: 'Public data rarely says whether a company needs help. I wrote clear rules for who qualifies. Companies with no data get marked as unjudged, not rejected.'
+    challenge: 'Public data rarely says whether a company needs help. I wrote clear rules for who qualifies. Companies with no data get marked as unjudged, not rejected.',
+    image: '/img/haystack-preview.jpg',
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'The program runs in a terminal: it scores 41,386 made-up companies, then lists the five best leads with their scores',
+    clip: '/img/haystack-preview.mp4'
   },
   {
     id: 'mle',

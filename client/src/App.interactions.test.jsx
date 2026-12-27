@@ -29,6 +29,9 @@ beforeEach(() => {
   resetState()
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: 1 }) })))
   vi.stubGlobal('scrollTo', vi.fn())
+  // jsdom lacks these too: a project with a clip needs them, and no clip comes into view here.
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   stubMatchMedia()
 })
 
@@ -129,10 +132,10 @@ describe('project pop-up', () => {
   })
 
   it('has no picture for a project without one', () => {
-    render(<App />)
-    const { dialog } = openProject('Sonar')
+    render(<App page="projects" />)
+    const { dialog } = openProject('MLE Healthcare Extension')
 
-    expect(dialog.querySelector('img')).toBeNull()
+    expect(dialog.querySelector('img, video')).toBeNull()
     expect(dialog.querySelector('.modal-summary').nextElementSibling).toBe(techStackSection(dialog))
   })
 

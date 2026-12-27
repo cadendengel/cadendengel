@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react'
 import App, { projects } from './App'
 
 // The real numbers come from public/stats.json, which changes daily. These also differ from the last
@@ -38,6 +38,10 @@ beforeEach(() => {
   resetState()
   // jsdom has no matchMedia: a stored theme keeps getInitialTheme from reaching it.
   localStorage.setItem('theme', 'light')
+  // Nor what a project's clip needs: no clip comes into view here unless a test says so.
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
 })
 
@@ -243,6 +247,30 @@ describe('projects', () => {
     expect(within(modal).queryByText('My Part')).toBeNull()
     expect(within(modal).queryByText('Links')).toBeNull()
     expect(modal.querySelectorAll('a')).toHaveLength(0)
+  })
+
+  it('plays the described clip of the program on its card and in its pop-up', () => {
+    const observers = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) { this.callback = callback; observers.push(this) }
+      observe(target) { this.target = target }
+      disconnect() {}
+    })
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const { title } = projects.find((project) => project.clip === '/img/haystack-preview.mp4')
+    const alt = 'The program runs in a terminal: it scores 41,386 made-up companies, then lists the five best leads with their scores'
+    render(<App />)
+
+    for (const findRoot of [() => cardFor(title), () => openCard(title)]) {
+      const video = within(findRoot()).getByLabelText(alt)
+      expect(video.getAttribute('poster')).toBe('/img/haystack-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+
+      act(() => observers.find((o) => o.target === video).callback([{ isIntersecting: true }]))
+      expect(video.getAttribute('src')).toBe('/img/haystack-preview.mp4')
+      expect(play.mock.contexts).toContain(video)
+    }
   })
 
   it('links the factory line, directly after the highlighted item, to both new modals', () => {
