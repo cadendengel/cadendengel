@@ -1,8 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import ProjectClip from './ProjectClip'
 import './App.css'
 
-const projects = [
+// Optional `clip`: the path of a short silent H.264 .mp4 under /img/, at most 2 MB. It plays in place
+// of the project's image, so it needs an image too: that is its poster and its fallback.
+// eslint-disable-next-line react-refresh/only-export-components
+export const projects = [
   {
     id: 'meal-prep-pantry',
     featured: true,
@@ -104,6 +108,15 @@ const projects = [
 ];
 
 const imageAltFor = (project) => project.imageAlt || `${project.title} screenshot`;
+
+// The still picture as it is, or the project's clip with that picture as its fallback.
+const withClip = (project, picture, behindPopup = false) => (project.clip
+  ? <ProjectClip project={project} alt={imageAltFor(project)} behindPopup={behindPopup}>{picture}</ProjectClip>
+  : picture);
+
+const withModalClip = (project, picture) => (project.clip
+  ? <div className="modal-clip" style={{ '--clip-ratio': project.imageWidth / project.imageHeight }}>{withClip(project, picture)}</div>
+  : picture);
 
 // Sets the order of the project cards; every project needs its id in this list.
 const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle'];
@@ -541,7 +554,7 @@ function App() {
               <article key={p.id} id={`project-${p.id}`} className="project-card" onClick={() => openProjectDetails(p)}>
                 <div className="project-image-wrap">
                   {p.image
-                    ? <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={imageAltFor(p)} loading="lazy" onError={(e) => e.target.style.display = 'none'} />
+                    ? withClip(p, <img src={p.image} width={p.imageWidth} height={p.imageHeight} alt={imageAltFor(p)} loading="lazy" onError={(e) => e.target.style.display = 'none'} />, Boolean(selectedProject))
                     : <span className="project-image-placeholder">{p.title}</span>}
                   <div className="project-image-overlay">
                     <span>Project Preview</span>
@@ -572,9 +585,9 @@ function App() {
               <h3 id={`project-modal-title-${selectedProject.id}`} className="modal-title">{selectedProject.title}</h3>
               <p className="modal-summary">{selectedProject.summary}</p>
 
-              {selectedProject.image && (
+              {selectedProject.image && withModalClip(selectedProject, (
                 <img className="modal-image" src={selectedProject.image} width={selectedProject.imageWidth} height={selectedProject.imageHeight} alt={imageAltFor(selectedProject)} onError={(e) => e.target.style.display = 'none'} />
-              )}
+              ))}
 
               <div className="modal-section">
                 <h4>Tech Stack</h4>
