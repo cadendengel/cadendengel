@@ -1,7 +1,7 @@
 # Checks every pull request: the site lints, builds and passes its tests, the CloudFront scripts and
-# the live check pass their tests, the counter Worker passes its tests, and npm audit finds no high or
-# critical flaw in the packages the site ships. The deploy (deploy.yml) runs only on main, after the
-# merge.
+# the two live checks (page title and styles) pass their tests, the counter Worker passes its
+# tests, and npm audit finds no high or critical flaw in the packages the site ships. The deploy
+# (deploy.yml) runs only on main, after the merge.
 name: CI
 
 on:
@@ -33,6 +33,12 @@ jobs:
       - run: node ../infrastructure/cloudfront/free-plan-check.test.mjs
       - run: node ../infrastructure/cloudfront/template.test.mjs
       - run: node ../.github/scripts/check-live.test.mjs
+      # Opens the client build made above in the runner's own Chrome.
+      - name: Test the browser check of the site's styles
+        working-directory: .github/live-check
+        run: |
+          npm ci
+          npm test
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
