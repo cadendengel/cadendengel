@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react'
 import App, { projects } from './App'
 
 // The real numbers come from public/stats.json, which changes daily. These also differ from the last
@@ -36,8 +36,12 @@ const resetState = () => {
 
 beforeEach(() => {
   resetState()
-  // jsdom has no matchMedia: a stored theme keeps getInitialTheme from reaching it.
+  // A stored theme, so the page does not ask matchMedia for the system's.
   localStorage.setItem('theme', 'light')
+  // jsdom has no layout and plays no media: every project clip stays out of view.
+  vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: false, media: query })))
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
   // jsdom has no matchMedia: the clips ask it for reduced motion.
   vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: false, media: query })))
@@ -157,9 +161,18 @@ describe('projects', () => {
       'CaughtOnDash',
       'Meal Prep Pantry',
       'PriceWatch',
-      'Sonar',
+      'Haystack',
       'All Projects',
     ])
+  })
+
+  it('shows Haystack with its summary, and the old name nowhere', () => {
+    render(<App />)
+    const card = cardFor('Haystack')
+
+    expect(within(card).getByText('Haystack', { selector: '.project-title' })).toBeTruthy()
+    expect(within(card).getByText('A tool I built at work that pulls public government data to find companies worth contacting.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('Sonar')
   })
 
   it('ends the homepage list with one link to the page with every project', () => {
@@ -235,9 +248,19 @@ describe('projects', () => {
     const card = cardFor('Software Factory')
 
     expect(within(card).getByText(summary)).toBeTruthy()
-    expect(card.querySelector('img')).toBeNull()
+    expect(card.querySelector('.project-image-placeholder')).toBeNull()
 
     const modal = openCard('Software Factory')
+    expect(projects.find((project) => project.id === 'factory').clip).toBe('/img/software-factory-preview.mp4')
+    for (const place of [card, modal]) {
+      const clips = place.querySelectorAll('video')
+      expect(clips).toHaveLength(1)
+      expect(clips[0].getAttribute('poster')).toBe('/img/software-factory-preview.jpg')
+      expect(clips[0].getAttribute('width')).toBe('1600')
+      expect(clips[0].getAttribute('height')).toBe('800')
+      expect(clips[0].getAttribute('aria-label')).toBe('Task board of the software factory with example tasks: autodev and autoqa work on several at once, and tasks move from Ready to In Progress, to QA and to Live')
+      expect(place.querySelector('img')).toBeNull()
+    }
     expect(within(modal).getByText(summary)).toBeTruthy()
     expect(texts(modal, '.tech-badge')).toEqual(['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'])
     expect(texts(modal, '.project-features li')).toEqual([
@@ -251,6 +274,30 @@ describe('projects', () => {
     expect(within(modal).queryByText('My Part')).toBeNull()
     expect(within(modal).queryByText('Links')).toBeNull()
     expect(modal.querySelectorAll('a')).toHaveLength(0)
+  })
+
+  it('plays the described PriceWatch clip on the card and in the pop-up', () => {
+    const observers = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) { this.callback = callback; observers.push(this) }
+      observe(target) { this.target = target }
+      disconnect() {}
+    })
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    render(<App />)
+    const alt = 'Time lapse of the PriceWatch dashboard over one week: used prices of the parts in two PCs change, and their totals and graphs move with them'
+
+    for (const findRoot of [() => cardFor('PriceWatch'), () => openCard('PriceWatch')]) {
+      const video = within(findRoot()).getByLabelText(alt)
+      expect(video.getAttribute('poster')).toBe('/img/pricewatch-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+
+      act(() => observers.find((o) => o.target === video).callback([{ isIntersecting: true }]))
+      expect(video.getAttribute('src')).toBe('/img/pricewatch-preview.mp4')
+      expect(play.mock.contexts).toContain(video)
+    }
   })
 
   it('links the factory line, directly after the highlighted item, to both new modals', () => {
@@ -281,7 +328,6 @@ describe('projects', () => {
       expect(video.getAttribute('height')).toBe('800')
       expect(video.getAttribute('aria-label')).toBe(alt)
     }
-    expect(cardFor('PriceWatch').querySelector('img').getAttribute('alt')).toBe('PriceWatch screenshot')
   })
 
   it('counts all projects in the Portfolio Snapshot, also those without a card', async () => {
@@ -292,6 +338,20 @@ describe('projects', () => {
     expect(screen.getByText('Projects', { selector: '.traffic-metric-label' }).nextElementSibling.textContent).toBe('8')
     expect(projects).toHaveLength(8)
     expect(document.querySelectorAll('#projects article.project-card')).toHaveLength(5)
+  })
+
+  it('describes the FiberSync picture', () => {
+    expect(projects.find((project) => project.id === 'fibersync').clip).toBe('/img/fibersync-preview.mp4')
+    render(<App page="projects" />)
+    const card = cardFor('FiberSync')
+    const modal = openCard('FiberSync')
+
+    for (const video of [card.querySelector('video'), modal.querySelector('video')]) {
+      expect(video.getAttribute('poster')).toBe('/img/fibersync-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+      expect(video.getAttribute('aria-label')).toBe('FiberSync chat in real time: messages about a weekend hike arrive from different people, one gets a reaction, and a direct message goes back and forth')
+    }
   })
 })
 
