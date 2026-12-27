@@ -110,7 +110,7 @@ describe('project pop-up', () => {
 
   it('has no Links section for a project with no links', () => {
     render(<App />)
-    const { dialog } = openProject('Sonar')
+    const { dialog } = openProject('Haystack')
 
     expect(within(dialog).getByRole('heading', { name: 'Challenge' })).toBeTruthy()
     expect(within(dialog).queryByRole('heading', { name: 'Links' })).toBeNull()
@@ -135,7 +135,7 @@ describe('project pop-up', () => {
 
   it('has no picture for a project without one', () => {
     render(<App />)
-    const { dialog } = openProject('Sonar')
+    const { dialog } = openProject('Haystack')
 
     expect(dialog.querySelector('img')).toBeNull()
     expect(dialog.querySelector('.modal-summary').nextElementSibling).toBe(techStackSection(dialog))
@@ -168,8 +168,8 @@ describe('project pop-up', () => {
 })
 
 describe('project clip', () => {
-  const sonar = projects.find((project) => project.id === 'sonar')
-  const original = { ...sonar }
+  const haystack = projects.find((project) => project.id === 'haystack')
+  const original = { ...haystack }
   const PICTURE = '/img/made-up.jpg'
   const CLIP = '/img/made-up.mp4'
   let observers
@@ -179,12 +179,12 @@ describe('project clip', () => {
   const setInView = (video, isIntersecting) => act(() => {
     observers.filter((o) => o.targets.has(video)).forEach((o) => o.callback([{ target: video, isIntersecting }]))
   })
-  const sonarCard = () => document.getElementById('project-sonar')
+  const haystackCard = () => document.getElementById('project-haystack')
   const clipIn = (root) => root.querySelector('video')
-  const clipButton = (root, action) => within(root).queryByRole('button', { name: `${action} the Sonar clip` })
+  const clipButton = (root, action) => within(root).queryByRole('button', { name: `${action} the Haystack clip` })
 
   beforeEach(() => {
-    Object.assign(sonar, { image: PICTURE, imageWidth: 960, imageHeight: 540, imageAlt: 'A made-up clip', clip: CLIP })
+    Object.assign(haystack, { image: PICTURE, imageWidth: 960, imageHeight: 540, imageAlt: 'A made-up clip', clip: CLIP })
     stubMatchMedia({ reduce: false })
     observers = []
     vi.stubGlobal('IntersectionObserver', class {
@@ -212,13 +212,13 @@ describe('project clip', () => {
 
   afterEach(() => {
     cleanup()
-    for (const key of Object.keys(sonar)) delete sonar[key]
-    Object.assign(sonar, original)
+    for (const key of Object.keys(haystack)) delete haystack[key]
+    Object.assign(haystack, original)
   })
 
   it('is a muted, looping, inline video with the picture as poster, only on cards with a clip', () => {
     render(<App page="projects" />)
-    const video = clipIn(sonarCard())
+    const video = clipIn(haystackCard())
 
     expect([...document.querySelectorAll('video')].map((el) => el.closest('article').id).sort())
       .toEqual(projects.filter((project) => project.clip).map((project) => `project-${project.id}`).sort())
@@ -230,82 +230,82 @@ describe('project clip', () => {
     expect(video.getAttribute('width')).toBe('960')
     expect(video.getAttribute('height')).toBe('540')
     expect(video.getAttribute('aria-label')).toBe('A made-up clip')
-    expect(sonarCard().querySelector('img')).toBeNull()
+    expect(haystackCard().querySelector('img')).toBeNull()
   })
 
   it('names no file before it is in view, plays in view and stops out of view', () => {
     render(<App />)
-    const video = clipIn(sonarCard())
+    const video = clipIn(haystackCard())
     expect(video.hasAttribute('src')).toBe(false)
     expect(play).not.toHaveBeenCalled()
 
     setInView(video, true)
     expect(video.getAttribute('src')).toBe(CLIP)
-    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
 
     setInView(video, false)
-    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
 
     setInView(video, true)
-    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
   })
 
   it('pauses and starts with the button without opening the pop-up, and stays paused after scrolling', () => {
     render(<App />)
-    const video = clipIn(sonarCard())
+    const video = clipIn(haystackCard())
     setInView(video, true)
 
-    fireEvent.click(clipButton(sonarCard(), 'Pause'))
-    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+    fireEvent.click(clipButton(haystackCard(), 'Pause'))
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
     setInView(video, false)
     setInView(video, true)
-    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
 
-    fireEvent.click(clipButton(sonarCard(), 'Play'))
-    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+    fireEvent.click(clipButton(haystackCard(), 'Play'))
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
 
     fireEvent.click(video)
-    expect(screen.getByRole('dialog', { name: 'Sonar' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Haystack' })).toBeTruthy()
   })
 
   it('waits for the button with reduced motion', () => {
     stubMatchMedia({ reduce: true })
     render(<App />)
-    const video = clipIn(sonarCard())
+    const video = clipIn(haystackCard())
 
     setInView(video, true)
     expect(video.hasAttribute('src')).toBe(false)
     expect(play).not.toHaveBeenCalled()
 
-    fireEvent.click(clipButton(sonarCard(), 'Play'))
+    fireEvent.click(clipButton(haystackCard(), 'Play'))
     expect(video.getAttribute('src')).toBe(CLIP)
-    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
   })
 
   it('keeps the button on Play when the browser refuses to start the clip', async () => {
     play.mockImplementation(() => Promise.reject(new DOMException('Not allowed', 'NotAllowedError')))
     render(<App />)
 
-    setInView(clipIn(sonarCard()), true)
+    setInView(clipIn(haystackCard()), true)
     await act(async () => {})
     expect(play).toHaveBeenCalled()
-    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
   })
 
   it('plays in the pop-up while the clip on the card is stopped', () => {
     render(<App />)
-    setInView(clipIn(sonarCard()), true)
-    const { dialog } = openProject('Sonar')
+    setInView(clipIn(haystackCard()), true)
+    const { dialog } = openProject('Haystack')
     const video = clipIn(dialog)
 
-    expect(clipButton(sonarCard(), 'Play')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
     expect(video.getAttribute('poster')).toBe(PICTURE)
     expect(video.hasAttribute('src')).toBe(false)
     setInView(video, true)
     expect(video.getAttribute('src')).toBe(CLIP)
 
-    // Sonar has no links, so the clip's button is the last stop.
+    // Haystack has no links, so the clip's button is the last stop.
     const button = clipButton(dialog, 'Pause')
     button.focus()
     fireEvent.keyDown(button, { key: 'Tab' })
@@ -316,14 +316,14 @@ describe('project clip', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(clipButton(sonarCard(), 'Pause')).toBeTruthy()
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
   })
 
   it('shows the still picture when the clip fails, and keeps the focus in place', () => {
     render(<App />)
-    const { dialog } = openProject('Sonar')
+    const { dialog } = openProject('Haystack')
 
-    for (const [root, focusName] of [[sonarCard(), 'View details for Sonar'], [dialog, 'Close details']]) {
+    for (const [root, focusName] of [[haystackCard(), 'View details for Haystack'], [dialog, 'Close details']]) {
       clipButton(root, 'Play').focus()
       fireEvent.error(clipIn(root))
 
@@ -336,13 +336,13 @@ describe('project clip', () => {
   })
 
   it('ignores a clip without a picture', () => {
-    delete sonar.image
+    delete haystack.image
     render(<App />)
-    const { dialog } = openProject('Sonar')
+    const { dialog } = openProject('Haystack')
 
-    expect(clipIn(sonarCard())).toBeNull()
+    expect(clipIn(haystackCard())).toBeNull()
     expect(clipIn(dialog)).toBeNull()
-    expect(sonarCard().querySelector('.project-image-placeholder').textContent).toBe('Sonar')
+    expect(haystackCard().querySelector('.project-image-placeholder').textContent).toBe('Haystack')
     expect(dialog.querySelector('.modal-clip')).toBeNull()
   })
 })

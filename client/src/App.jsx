@@ -88,8 +88,8 @@ export const projects = [
     imageAlt: 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'
   },
   {
-    id: 'sonar',
-    title: 'Sonar',
+    id: 'haystack',
+    title: 'Haystack',
     summary: 'A tool I built at work that pulls public government data to find companies worth contacting.',
     tech: ['Python', 'SQLite', 'Public APIs', 'Claude Code'],
     keyFeatures: ['Scores every lead and shows why', 'Flags companies that just started hiring engineers', 'Uses only free public data'],
@@ -120,7 +120,7 @@ const withModalClip = (project, picture) => (project.clip
 
 // Sets the order of the project cards; every project needs its id in this list. The homepage shows the
 // first homepageProjectCount of them.
-const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle'];
+const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'haystack', 'fibersync', 'visionary', 'mle'];
 const homepageProjectCount = 5;
 
 const projectsById = Object.fromEntries(projects.map((project) => [project.id, project]));
@@ -141,7 +141,7 @@ const thenNow = {
     { text: 'Handle QA for every client project at work, up to 274 tickets in a month with room for more', highlight: true },
     { text: `Run my own software factory, where AI agents have merged over ${factoryNumbers.mergedPrs} pull requests across ${factoryNumbers.projects} of my projects since Dec 12`, projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
-    { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
+    { text: 'Build data tools that pull from dozens of public sources', projects: ['haystack'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },
     { text: 'Automate deploys with CI/CD, serverless, and infrastructure as code', link: { label: 'this site', href: 'https://github.com/cadendengel/cadendengel' } },
   ],

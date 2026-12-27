@@ -30,8 +30,8 @@ test('a complete page passes, and every file is compared', async (t) => {
 });
 
 test('a missing project card fails by its title', async (t) => {
-  const dir = withScript((script) => script.replace(/title:([`"'])Sonar\1/, 'title:$1Another$1'));
-  await assertFails(t, dir, allLoads, /project card "Sonar" is missing/);
+  const dir = withScript((script) => script.replace(/title:([`"'])Haystack\1/, 'title:$1Another$1'));
+  await assertFails(t, dir, allLoads, /project card "Haystack" is missing/);
 });
 
 test('a missing section heading fails by its text', async (t) => {
