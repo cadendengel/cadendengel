@@ -1,6 +1,6 @@
 # Checks the live site: the title on both addresses, then both homepages and the page with all projects in a
-# real browser against a fresh build of the checked-out commit. deploy.yml calls it after every deploy, and a person can start it by
-# hand without deploying: gh workflow run live-check.yml --ref main
+# real browser against a fresh build of the checked-out commit. deploy.yml calls it after every deploy, and a
+# person can start it by hand without deploying: gh workflow run live-check.yml --ref main
 # It only reads the site. A failed run keeps the browser check's screenshots for 14 days.
 name: Live check
 
