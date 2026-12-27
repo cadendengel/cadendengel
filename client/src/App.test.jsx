@@ -153,9 +153,18 @@ describe('projects', () => {
       'CaughtOnDash',
       'Meal Prep Pantry',
       'PriceWatch',
-      'Sonar',
+      'Haystack',
       'All Projects',
     ])
+  })
+
+  it('shows Haystack with its summary, and the old name nowhere', () => {
+    render(<App />)
+    const card = cardFor('Haystack')
+
+    expect(within(card).getByText('Haystack', { selector: '.project-title' })).toBeTruthy()
+    expect(within(card).getByText('A tool I built at work that pulls public government data to find companies worth contacting.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('Sonar')
   })
 
   it('ends the homepage list with one link to the page with every project', () => {
