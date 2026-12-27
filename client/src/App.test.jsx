@@ -137,7 +137,7 @@ describe('projects', () => {
     stubFetch(counterValues)
   })
 
-  it('shows the featured cards in order', () => {
+  it('shows the first five projects in order, then the link card', () => {
     render(<App />)
 
     expect(texts(document, '#projects .project-title')).toEqual([
@@ -146,9 +146,35 @@ describe('projects', () => {
       'Meal Prep Pantry',
       'PriceWatch',
       'Sonar',
-      'FiberSync',
-      'Visionary',
+      'All Projects',
     ])
+  })
+
+  it('ends the homepage list with one link to the page with every project', () => {
+    render(<App />)
+    const card = document.querySelector('#projects .project-list').lastElementChild
+
+    expect(card.tagName).toBe('A')
+    expect(card.classList.contains('project-card')).toBe(true)
+    expect(card.getAttribute('href')).toBe('/projects.html')
+    expect(card.getAttribute('target')).toBe('_blank')
+    expect(card.getAttribute('rel')).toBe('noopener')
+    expect(card.querySelector('.project-image-wrap').textContent).toBe(`${projects.length} projects`)
+    expect(card.querySelector('.project-title').textContent).toBe('All Projects')
+    expect(card.querySelector('.project-summary').textContent).toBe(`See all ${projects.length} projects on one page.`)
+    expect(within(card).getByText('See all projects →')).toBeTruthy()
+    // The live link check clicks these and expects a pop-up.
+    expect(card.querySelector('a, button, .project-details-btn')).toBeNull()
+
+    fireEvent.click(card)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('has no link card on the page with every project', () => {
+    render(<App page="projects" />)
+
+    expect(document.querySelectorAll('article.project-card')).toHaveLength(projects.length)
+    expect(document.querySelector('a.project-card')).toBeNull()
   })
 
   it('opens the right project from every How I Work link', () => {
@@ -230,13 +256,14 @@ describe('projects', () => {
     }
   })
 
-  it('counts the featured cards in the Portfolio Snapshot', async () => {
+  it('counts all projects in the Portfolio Snapshot, also those without a card', async () => {
     stubFetch(() => Promise.reject(new TypeError('Failed to fetch')))
     render(<App />)
 
     await screen.findByText('Portfolio Snapshot')
-    expect(screen.getByText('Projects', { selector: '.traffic-metric-label' }).nextElementSibling.textContent).toBe('7')
-    expect(document.querySelectorAll('#projects .project-card')).toHaveLength(7)
+    expect(screen.getByText('Projects', { selector: '.traffic-metric-label' }).nextElementSibling.textContent).toBe('8')
+    expect(projects).toHaveLength(8)
+    expect(document.querySelectorAll('#projects article.project-card')).toHaveLength(5)
   })
 })
 
