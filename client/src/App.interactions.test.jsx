@@ -217,8 +217,9 @@ describe('project clip', () => {
     render(<App />)
     const video = clipIn(sonarCard())
 
-    expect([...document.querySelectorAll('.project-card')].filter(clipIn).map((card) => card.id).sort())
-      .toEqual(projects.filter((p) => p.featured && p.clip).map((p) => `project-${p.id}`).sort())
+    for (const card of document.querySelectorAll('article.project-card')) {
+      expect(Boolean(clipIn(card)), card.id).toBe(Boolean(projects.find((p) => `project-${p.id}` === card.id).clip))
+    }
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
     expect(video.hasAttribute('playsinline')).toBe(true)
