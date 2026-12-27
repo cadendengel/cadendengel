@@ -59,7 +59,9 @@ describe('visit tracking', () => {
     render(<App />)
 
     expect(await screen.findByText(/^Last updated:/)).toBeTruthy()
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(urls(fetchMock).filter((url) => url.startsWith('/api/counter/'))).toHaveLength(2)
+    expect(urls(fetchMock).filter((url) => url === '/stats.json')).toHaveLength(1)
     expect(urls(fetchMock).some((url) => url.endsWith(`${PAGE_LOADS}up`))).toBe(true)
     expect(urls(fetchMock).some((url) => url.endsWith(`${SESSIONS}up`))).toBe(true)
     expect(screen.getByText('Website Traffic')).toBeTruthy()

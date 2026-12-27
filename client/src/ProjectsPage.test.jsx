@@ -75,7 +75,7 @@ describe('projects page', () => {
     expect(localStorage.getItem('theme')).toBe('dark')
   })
 
-  it('counts no visit and has no traffic card, while the homepage asks for its two numbers', async () => {
+  it('counts no visit and has no traffic card, while the homepage asks for its two numbers and the factory file', async () => {
     renderPage()
     expect(document.querySelector('.traffic-card')).toBeNull()
     expect(fetch).not.toHaveBeenCalled()
@@ -84,8 +84,10 @@ describe('projects page', () => {
 
     render(<App />)
     await waitFor(() => expect(screen.queryAllByText('Loading...')).toHaveLength(0))
-    expect(fetch).toHaveBeenCalledTimes(2)
-    for (const [url] of fetch.mock.calls) expect(url).toMatch(/^\/api\/counter\//)
+    const urls = fetch.mock.calls.map(([url]) => url)
+    expect(urls).toHaveLength(3)
+    expect(urls.filter((url) => url.startsWith('/api/counter/'))).toHaveLength(2)
+    expect(urls.filter((url) => url === '/stats.json')).toHaveLength(1)
   })
 
   it('shows the same cards as the homepage, with a clip and without a picture', () => {
