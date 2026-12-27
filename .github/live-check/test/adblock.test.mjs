@@ -41,7 +41,7 @@ function assertAllGood(result, url) {
 
 test('a stylesheet the lists block fails, but only with an ad blocker', async (t) => {
   const dir = withStylesheetNamed(blockedName);
-  const stub = await startStub(t, dir);
+  const stub = await startStub(t, dir, undefined, dir);
   const result = await check(['--dist', dir, '--lists', fallbackList, stub.url]);
   assertOnlyAdBlockFails(result, stub.url, blockedLine);
   assert.equal(stub.count(`/assets/${blockedName}`), 4);
@@ -51,7 +51,7 @@ test('a stylesheet the lists block fails, but only with an ad blocker', async (t
 
 test('a stylesheet with a harmless name passes without and with an ad blocker, and no visit is counted', async (t) => {
   const dir = withStylesheetNamed(harmlessName);
-  const stub = await startStub(t, dir);
+  const stub = await startStub(t, dir, undefined, dir);
   const result = await check(['--dist', dir, '--lists', fallbackList, stub.url]);
   assertAllGood(result, stub.url);
   assertOnlyReads(stub);
@@ -81,7 +81,7 @@ test('lists that cannot be downloaded are a warning, and the short list is used'
   const listStub = await listServer(t, { '/easylist.txt': failing, '/easyprivacy.txt': failing });
   const env = { LIVE_CHECK_LISTS_BASE: listStub.url };
   const fine = withStylesheetNamed(harmlessName);
-  const fineStub = await startStub(t, fine);
+  const fineStub = await startStub(t, fine, undefined, fine);
   const passed = await check(['--dist', fine, fineStub.url], env);
   assertAllGood(passed, fineStub.url);
   assert.equal(passed.warnings.length, 2, passed.output);
@@ -91,7 +91,7 @@ test('lists that cannot be downloaded are a warning, and the short list is used'
   }
 
   const bad = withStylesheetNamed(blockedName);
-  const badStub = await startStub(t, bad);
+  const badStub = await startStub(t, bad, undefined, bad);
   const failed = await check(['--dist', bad, badStub.url], { ...env, GITHUB_ACTIONS: 'true' });
   assertOnlyAdBlockFails(failed, badStub.url, blockedLine);
   assert.equal(failed.warnings.length, 2, failed.output);

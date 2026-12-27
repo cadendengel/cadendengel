@@ -55,20 +55,31 @@ export function copy(file, change) {
 export const withCss = (rule) => copy(cssName, (css) => css + rule);
 export const withHtml = (html) => copy('index.html', (page) => page.replace('</body>', `${html}</body>`));
 
-// Serves dir. answer(path, count) may return { type, body, status } or { location } to answer the count-th request
-// for a path.
-export async function startStub(t, dir, answer = () => undefined) {
+// Serves dir. answer(path, count) may return { status, type, body }, { location } or { hang: true } (no answer at
+// all) for the count-th request for a path. The file comparison, the only visitor that is neither a browser nor
+// asks for an ad-block list, gets the files folder instead and is logged apart, so a changed page fails only what
+// looks at the page.
+export async function startStub(t, dir, answer = () => undefined, files = good) {
   const log = [];
+  const fileLog = [];
   const server = createServer((req, res) => {
     const path = req.url === '/' ? '/index.html' : req.url;
-    log.push({ method: req.method, path });
     const send = (status, type, body) => res.writeHead(status, { 'content-type': type }).end(body);
-    if (path.startsWith('/api/counter/')) return send(200, 'application/json', '{"value":0}');
+    const sendFile = (folder) => {
+      if (!existsSync(join(folder, path))) return send(404, 'text/plain', 'Not Found');
+      return send(200, types[extname(path)] ?? 'application/octet-stream', readFileSync(join(folder, path)));
+    };
+    if (!req.headers['user-agent']?.includes('Mozilla') && !/^\/easy(list|privacy)\.txt$/.test(path)) {
+      fileLog.push({ method: req.method, path, cacheControl: req.headers['cache-control'] });
+      return sendFile(files);
+    }
+    log.push({ method: req.method, path });
     const special = answer(path, log.filter((entry) => entry.path === path).length);
     if (special?.location) return res.writeHead(302, { location: special.location }).end();
+    if (special?.hang) return undefined;
     if (special) return send(special.status ?? 200, special.type, special.body);
-    if (!existsSync(join(dir, path))) return send(404, 'text/plain', 'Not Found');
-    return send(200, types[extname(path)] ?? 'application/octet-stream', readFileSync(join(dir, path)));
+    if (path.startsWith('/api/counter/')) return send(200, 'application/json', '{"value":0}');
+    return sendFile(dir);
   });
   // A wss: address reaches this plain server as bytes that are not HTTP.
   server.on('clientError', (error, socket) => {
@@ -83,7 +94,7 @@ export async function startStub(t, dir, answer = () => undefined) {
     server.close();
     server.closeAllConnections();
   });
-  return { url: `http://127.0.0.1:${server.address().port}/`, log, count: (path) => log.filter((entry) => entry.path === path).length };
+  return { url: `http://127.0.0.1:${server.address().port}/`, log, fileLog, count: (path) => log.filter((entry) => entry.path === path).length };
 }
 
 // Asynchronous on purpose: spawnSync would block the stub server in this process. No test downloads the public
@@ -112,8 +123,10 @@ export async function check(args, env = {}) {
     code,
     stderr,
     output: stdout + stderr,
-    ok: lines.filter((line) => line.startsWith('OK ')),
-    fail: lines.filter((line) => line.startsWith('FAIL ')),
+    ok: lines.filter((line) => line.startsWith('OK ') && !/^OK \S+ files$/.test(line)),
+    fail: lines.filter((line) => line.startsWith('FAIL ') && !/^FAIL \S+ files: /.test(line)),
+    filesOk: lines.filter((line) => /^OK \S+ files$/.test(line)),
+    filesFail: lines.filter((line) => /^FAIL \S+ files: /.test(line)),
     summary: lines.filter((line) => line.startsWith('Live check ')),
     errors: lines.filter((line) => line.startsWith('::error::')),
     warnings: lines.filter((line) => /^(::warning::|Warning: )/.test(line)),

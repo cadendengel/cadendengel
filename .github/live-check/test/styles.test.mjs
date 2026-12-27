@@ -19,6 +19,7 @@ async function assertFails(t, dir, loads, message, answer) {
   assertLoads(result.fail, 'FAIL', stub.url, bothPasses(loads), result.output);
   assertLoads(result.ok, 'OK', stub.url, bothPasses(allLoads.filter((load) => !loads.includes(load))), result.output);
   for (const line of result.fail) assert.match(line, message);
+  assert.equal(result.filesOk.length, 1, result.output);
   assertOnlyReads(stub);
   return result;
 }
@@ -130,6 +131,7 @@ for (const [name, kind, address] of [
 // proves that the script ran.
 const socket = (scheme) => `new WebSocket('${scheme}://' + location.host + '${up}'); fetch('/opened');`;
 const socketFiles = {
+  '/opened': { type: 'text/plain', body: '' },
   '/socket.js': { type: 'text/javascript', body: socket('ws') },
   '/socket.html': { type: 'text/html', body: `<!doctype html><title>Popup</title><script>${socket('ws')}</script>` },
 };
@@ -185,7 +187,7 @@ test('a reference build without its stylesheet or project cards fails', async (t
     [noStyles, noStyles, /reference build: no stylesheet from \/assets\//],
     [noCards, good, /reference build: \.project-card is missing/],
   ]) {
-    const stub = await startStub(t, site);
+    const stub = await startStub(t, site, undefined, reference);
     const result = await check(['--dist', reference, stub.url]);
     assert.equal(result.code, 1, result.output);
     assertLoads(result.fail, 'FAIL', stub.url, bothPasses(allLoads), result.output);
