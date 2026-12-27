@@ -283,6 +283,20 @@ describe('projects', () => {
     expect(projects).toHaveLength(8)
     expect(document.querySelectorAll('#projects article.project-card')).toHaveLength(5)
   })
+
+  it('describes the FiberSync picture', () => {
+    expect(projects.find((project) => project.id === 'fibersync').clip).toBe('/img/fibersync-preview.mp4')
+    render(<App page="projects" />)
+    const card = cardFor('FiberSync')
+    const modal = openCard('FiberSync')
+
+    for (const video of [card.querySelector('video'), modal.querySelector('video')]) {
+      expect(video.getAttribute('poster')).toBe('/img/fibersync-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+      expect(video.getAttribute('aria-label')).toBe('FiberSync chat in real time: messages about a weekend hike arrive from different people, one gets a reaction, and a direct message goes back and forth')
+    }
+  })
 })
 
 describe('clips in the projects array', () => {

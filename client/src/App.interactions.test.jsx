@@ -215,7 +215,7 @@ describe('project clip', () => {
   })
 
   it('is a muted, looping, inline video with the picture as poster, only on cards with a clip', () => {
-    render(<App />)
+    render(<App page="projects" />)
     const video = clipIn(sonarCard())
 
     expect([...document.querySelectorAll('video')].map((el) => el.closest('article').id).sort())
