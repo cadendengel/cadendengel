@@ -1,7 +1,10 @@
 // Reads live-check.yml and deploy.yml as text (no YAML package) and asserts how the live check is wired up.
-// Neither workflow can be run from here.
+// Neither workflow can be run from here; only the projects.html step's script is, with a stand-in for aws.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 const urls = 'https://cadendengel.com/ https://www.cadendengel.com/';
@@ -100,15 +103,41 @@ test('every deploy calls it from check-live, with the same needs, if and permiss
   ].join('\n'));
 });
 
+const page = '--cache-control "no-cache,no-store,must-revalidate" --content-type "text/html; charset=utf-8"';
+
 test('a deploy uploads the assets, the other files, projects.html and index.html, and prunes old assets last', () => {
   const commands = [...block(deploy, 'deploy', 2).matchAll(/\baws s3 .*$/gm)].map(([command]) => command);
-  const page = '--cache-control "no-cache,no-store,must-revalidate" --content-type "text/html; charset=utf-8"';
   const forever = '--cache-control "public,max-age=31536000,immutable"';
   assert.deepEqual(commands, [
     `aws s3 sync dist/assets s3://cadendengel/assets ${forever}`,
     'aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "projects.html" --cache-control "public,max-age=3600"',
     `aws s3 cp dist/projects.html s3://cadendengel/projects.html ${page}`,
+    'aws s3 rm s3://cadendengel/projects.html',
     `aws s3 cp dist/index.html s3://cadendengel/index.html ${page}`,
     `aws s3 sync dist/assets s3://cadendengel/assets --delete ${forever}`,
   ]);
+});
+
+// The commands the projects.html step gives aws, in a client/ folder that holds only the given files.
+function projectsStep(t, files) {
+  const [step] = block(deploy, 'deploy', 2).split(/^ {6}- /m).filter((part) => part.includes('dist/projects.html'));
+  const script = step.split('run: |\n')[1].replace(/^ {10}/gm, '');
+  const client = mkdtempSync(join(tmpdir(), 'deploy-step-'));
+  t.after(() => rmSync(client, { recursive: true, force: true }));
+  files.forEach((name) => writeFileSync(join(client, name), ''));
+  const { status, stdout, stderr } = spawnSync('bash', ['-e'], {
+    cwd: client, encoding: 'utf8', input: `aws() { echo "aws $*"; }\n${script}`,
+  });
+  assert.equal(status, 0, stderr);
+  return stdout.trim().split('\n');
+}
+
+test('a deploy of a client/ with projects.html uploads the page, even if the build lost it', (t) => {
+  // aws itself then fails on the missing file, which stops the deploy.
+  assert.deepEqual(projectsStep(t, ['projects.html']),
+    [`aws s3 cp dist/projects.html s3://cadendengel/projects.html ${page.replaceAll('"', '')}`]);
+});
+
+test('a rollback to a client/ from before projects.html removes the live page instead of failing', (t) => {
+  assert.deepEqual(projectsStep(t, ['index.html']), ['aws s3 rm s3://cadendengel/projects.html']);
 });

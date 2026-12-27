@@ -88,8 +88,15 @@ jobs:
         run: aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "projects.html" --cache-control "public,max-age=3600"
 
       # Never cached, like index.html: a cached page could name a script that a later deploy deleted.
+      # A rollback can restore a client/ from before this page (infrastructure/ROLLBACK.md): the live page then goes.
+      # It looks at the source, not at dist/, so a build that lost the page still fails here.
       - name: Deploy projects.html with no-cache headers
-        run: aws s3 cp dist/projects.html s3://cadendengel/projects.html --cache-control "no-cache,no-store,must-revalidate" --content-type "text/html; charset=utf-8"
+        run: |
+          if [ -f projects.html ]; then
+            aws s3 cp dist/projects.html s3://cadendengel/projects.html --cache-control "no-cache,no-store,must-revalidate" --content-type "text/html; charset=utf-8"
+          else
+            aws s3 rm s3://cadendengel/projects.html
+          fi
 
       - name: Deploy index.html with no-cache headers
         run: aws s3 cp dist/index.html s3://cadendengel/index.html --cache-control "no-cache,no-store,must-revalidate" --content-type "text/html; charset=utf-8"
