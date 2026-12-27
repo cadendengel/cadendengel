@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const checkFile = fileURLToPath(new URL('../check.mjs', import.meta.url));
 const built = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };
 export const fallbackList = fileURLToPath(new URL('../lists/fallback.txt', import.meta.url));
 export const allLoads = ['light 390', 'light 1280', 'dark 390', 'dark 1280'];
 export const normalLoads = (loads) => loads.map((load) => `${load} px`);
@@ -55,10 +55,10 @@ export function copy(file, change) {
 export const withCss = (rule) => copy(cssName, (css) => css + rule);
 export const withHtml = (html) => copy('index.html', (page) => page.replace('</body>', `${html}</body>`));
 
-// Serves dir. answer(path, count) may return { status, type, body }, { location } or { hang: true } (no answer at
-// all) for the count-th request for a path. The file comparison, the only visitor that is neither a browser nor
-// asks for an ad-block list, gets the files folder instead and is logged apart, so a changed page fails only what
-// looks at the page.
+// Serves dir. answer(path, count) may return { status, type, body } or { location } to answer the count-th request
+// for a path, { drop: true } to close its connection or { hang: true } to never answer it. The file comparison,
+// the only visitor that is no browser and sends cache-control: no-cache, gets the files folder instead and is
+// logged apart, so a changed page fails only what looks at the page.
 export async function startStub(t, dir, answer = () => undefined, files = good) {
   const log = [];
   const fileLog = [];
@@ -69,13 +69,14 @@ export async function startStub(t, dir, answer = () => undefined, files = good) 
       if (!existsSync(join(folder, path))) return send(404, 'text/plain', 'Not Found');
       return send(200, types[extname(path)] ?? 'application/octet-stream', readFileSync(join(folder, path)));
     };
-    if (!req.headers['user-agent']?.includes('Mozilla') && !/^\/easy(list|privacy)\.txt$/.test(path)) {
+    if (!req.headers['user-agent']?.includes('Mozilla') && req.headers['cache-control'] === 'no-cache') {
       fileLog.push({ method: req.method, path, cacheControl: req.headers['cache-control'] });
       return sendFile(files);
     }
     log.push({ method: req.method, path });
     const special = answer(path, log.filter((entry) => entry.path === path).length);
     if (special?.location) return res.writeHead(302, { location: special.location }).end();
+    if (special?.drop) return res.destroy();
     if (special?.hang) return undefined;
     if (special) return send(special.status ?? 200, special.type, special.body);
     if (path.startsWith('/api/counter/')) return send(200, 'application/json', '{"value":0}');
@@ -97,14 +98,17 @@ export async function startStub(t, dir, answer = () => undefined, files = good) 
   return { url: `http://127.0.0.1:${server.address().port}/`, log, fileLog, count: (path) => log.filter((entry) => entry.path === path).length };
 }
 
-// Asynchronous on purpose: spawnSync would block the stub server in this process. No test downloads the public
-// lists: without --lists they are looked for where nothing answers, unless the test names a stub.
+// Asynchronous on purpose: spawnSync would block the stub server in this process. The links are left out unless
+// env turns them on: they lead to other sites, and no test request may leave this machine. For the same reason no
+// test downloads the public lists: without --lists they are looked for where nothing answers, unless the test
+// names a stub.
 export async function check(args, env = {}) {
   const screenshots = mkdtempSync(join(root, 'screenshots-'));
   const childEnv = {
     ...process.env,
     ATTEMPTS: '1',
     WAIT: '0',
+    LIVE_CHECK_LINKS: 'off',
     LIVE_CHECK_SCREENSHOTS: screenshots,
     LIVE_CHECK_LISTS_BASE: 'http://127.0.0.1:9',
     ...env,

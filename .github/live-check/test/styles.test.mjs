@@ -211,6 +211,7 @@ test('wrong use exits 2 with a usage line', async () => {
     [['--dist', good, '--other', url]],
     [['--dist', good, url], { ATTEMPTS: '0' }],
     [['--dist', good, url], { WAIT: '-1' }],
+    [['--dist', good, url], { LIVE_CHECK_LINKS: 'maybe' }],
   ]) {
     const result = await check(args, env);
     assert.equal(result.code, 2, `${args.join(' ')}\n${result.output}`);
