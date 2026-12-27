@@ -225,7 +225,8 @@ main > section + section::before,
   flex: 1;
 }
 
-.project-details-btn {
+.project-details-btn,
+.all-projects-label {
   align-self: flex-start;
   margin-top: 0.5rem;
   background: transparent;
@@ -239,9 +240,24 @@ main > section + section::before,
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.project-details-btn:hover {
+.project-details-btn:hover,
+.all-projects-label:hover {
   background: var(--accent);
   color: var(--accent-contrast);
+}
+
+/* A button does not take the page's font: give the label the font of View Details. */
+.all-projects-label {
+  font-family: Arial, sans-serif;
+}
+
+/* The homepage's last card is a link: keep the global link color and underline off its text. */
+.all-projects-card {
+  color: var(--text);
+}
+
+.all-projects-card:hover {
+  text-decoration: none;
 }
 
 .project-tech {

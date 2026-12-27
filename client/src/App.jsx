@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ProjectClip from './ProjectClip'
+import { pickHomepageProjects } from './homepageProjects'
 import './App.css'
 
 // Optional `clip`: the path of a short silent H.264 .mp4 under /img/, at most 2 MB. It plays in place
@@ -9,7 +10,6 @@ import './App.css'
 export const projects = [
   {
     id: 'meal-prep-pantry',
-    featured: true,
     title: 'Meal Prep Pantry',
     summary: 'A meal builder that tracks macros and cost using real grocery store product data.',
     tech: ['React', 'Vite', 'Node.js', 'Vercel Serverless', 'MongoDB Atlas', 'Tesseract.js', 'JWT', 'Vitest', 'Playwright'],
@@ -23,7 +23,6 @@ export const projects = [
   },
   {
     id: 'caughtondash',
-    featured: true,
     title: 'CaughtOnDash',
     summary: 'A dashcam upload and feed app with comments, likes and AI video analysis.',
     tech: ['Django', 'React', 'Vite', 'PostgreSQL (Supabase)', 'Clerk'],
@@ -33,7 +32,6 @@ export const projects = [
   },
   {
     id: 'factory',
-    featured: true,
     title: 'Software Factory',
     summary: "My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over 400 merged pull requests across 7 projects since Dec 12, 2026. The code is private, but I'm happy to walk through it.",
     tech: ['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'],
@@ -42,7 +40,6 @@ export const projects = [
   },
   {
     id: 'pricewatch',
-    featured: true,
     title: 'PriceWatch',
     summary: 'A personal AI agent that tracks PC part prices on eBay, Amazon and other stores, checks Facebook Marketplace when I ask, then uses Claude to summarize the deals and chart prices.',
     tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts', 'Windows Task Scheduler', 'GitHub Actions'],
@@ -54,7 +51,6 @@ export const projects = [
   },
   {
     id: 'fibersync',
-    featured: true,
     title: 'FiberSync',
     summary: 'A real-time chat app with channels and DMs. Built with two and a half classmates.',
     tech: ['React', 'Python', 'Flask', 'Socket.IO', 'MongoDB', 'Firebase Hosting', 'Render', 'Jest', 'Pytest'],
@@ -69,7 +65,6 @@ export const projects = [
   },
   {
     id: 'visionary',
-    featured: true,
     title: 'Visionary',
     summary: 'A camera on a pan/tilt mount that detects and tracks objects in real time with YOLOv8 and points a laser at them.',
     tech: ['Python', 'OpenCV', 'YOLOv8', 'DeepSORT', 'Arduino', 'Tkinter', 'OpenAI API', '3D Printing'],
@@ -84,7 +79,6 @@ export const projects = [
   },
   {
     id: 'sonar',
-    featured: true,
     title: 'Sonar',
     summary: 'A tool I built at work that pulls public government data to find companies worth contacting.',
     tech: ['Python', 'SQLite', 'Public APIs', 'Claude Code'],
@@ -114,12 +108,14 @@ const withModalClip = (project, picture) => (project.clip
   ? <div className="modal-clip" style={{ '--clip-ratio': project.imageWidth / project.imageHeight }}>{withClip(project, picture)}</div>
   : picture);
 
-// Sets the order of the project cards; every project needs its id in this list.
+// Sets the order of the project cards; every project needs its id in this list. The homepage shows the
+// first homepageProjectCount of them.
 const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle'];
+const homepageProjectCount = 5;
 
 const projectsById = Object.fromEntries(projects.map((project) => [project.id, project]));
 const allProjects = projectOrder.map((id) => projectsById[id]);
-const featuredProjects = allProjects.filter((project) => project.featured);
+const homepageProjects = pickHomepageProjects(allProjects, homepageProjectCount);
 
 const thenNow = {
   then: [
@@ -245,7 +241,24 @@ function SiteHeader() {
   );
 }
 
-function ProjectList({ projects, onOpen, popupOpen }) {
+// The homepage's last card: one link to the page with every project.
+function AllProjectsCard({ total }) {
+  return (
+    <a className="project-card all-projects-card" href="/projects.html" target="_blank" rel="noopener">
+      <div className="project-image-wrap">
+        <span className="project-image-placeholder">{total} projects</span>
+      </div>
+      <div className="project-card-body">
+        <h4 className="project-title">All Projects</h4>
+        <p className="project-summary">See all {total} projects on one page.</p>
+        <span className="all-projects-label">See all projects →</span>
+      </div>
+    </a>
+  );
+}
+
+// `children` come after the project cards, as the last items of the list.
+function ProjectList({ projects, onOpen, popupOpen, children }) {
   return (
     <div className="project-list">
       {projects.map(p => (
@@ -265,6 +278,7 @@ function ProjectList({ projects, onOpen, popupOpen }) {
           </div>
         </article>
       ))}
+      {children}
     </div>
   );
 }
@@ -448,7 +462,7 @@ function HomePage() {
   const heroRef = useRef(null);
   const uniqueTechCount = new Set(projects.flatMap((project) => project.tech)).size;
   const portfolioSnapshot = [
-    { label: 'Projects', value: featuredProjects.length.toLocaleString() },
+    { label: 'Projects', value: allProjects.length.toLocaleString() },
     { label: 'Technologies Used', value: uniqueTechCount.toLocaleString() },
   ];
 
@@ -682,7 +696,9 @@ function HomePage() {
 
         <section id="projects" className="container projects">
           <h3>Projects</h3>
-          <ProjectList projects={featuredProjects} onOpen={openProjectDetails} popupOpen={Boolean(selectedProject)} />
+          <ProjectList projects={homepageProjects.shown} onOpen={openProjectDetails} popupOpen={Boolean(selectedProject)}>
+            {homepageProjects.showLinkCard && <AllProjectsCard total={allProjects.length} />}
+          </ProjectList>
         </section>
 
         {selectedProject && <ProjectPopup project={selectedProject} onClose={closeProjectDetails} />}

@@ -94,7 +94,8 @@ describe('projects page', () => {
     try {
       Object.assign(sonar, { image: '/img/made-up.jpg', imageWidth: 960, imageHeight: 540, clip: '/img/made-up.mp4' })
       render(<App />)
-      const homeCards = cards().map((card) => card.outerHTML)
+      // The homepage's last card is a link to this page, not a project.
+      const homeCards = [...document.querySelectorAll('article.project-card')].map((card) => card.outerHTML)
       cleanup()
 
       renderPage()
