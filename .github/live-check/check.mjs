@@ -15,13 +15,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium, errors } from 'playwright-core';
+import * as content from './checks/content.mjs';
 import * as styles from './checks/styles.mjs';
 
 // Each check has measure(page, files, watched), run on the site and on the reference, and
 // compare(site, reference), which returns a list of problems. It may also have watch(page), called before the
 // page is opened, whose result is measure's third argument, and timeout, how long measure may take in ms.
 // They measure one after another in this order, the styles first because the content check scrolls the page.
-const checks = [styles];
+const checks = [styles, content];
 
 const themes = ['light', 'dark'];
 const widths = [390, 1280];
