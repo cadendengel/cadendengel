@@ -4,16 +4,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  allLoads, assertFails, assertLoads, assertOnlyReads, check, copy, cssName, good, root, startStub, withHtml,
-} from '../testing/stub-site.mjs';
+  allLoads, assertLoads, assertOnlyReads, bothPasses, check as runCheck, copy, cssName, fallbackList, good, root,
+  startStub, withCss, withHtml,
+} from '../testing/site.mjs';
 
-const withCss = (rule) => copy(cssName, (css) => css + rule);
+// Every page is opened twice, without and with an ad blocker. These rules block nothing on the page, so both
+// passes give the same result.
+const check = (args, env) => runCheck(['--lists', fallbackList, ...args], env);
+
+async function assertFails(t, dir, loads, message, answer) {
+  const stub = await startStub(t, dir, answer);
+  const result = await check(['--dist', good, stub.url]);
+  assert.equal(result.code, 1, result.output);
+  assertLoads(result.fail, 'FAIL', stub.url, bothPasses(loads), result.output);
+  assertLoads(result.ok, 'OK', stub.url, bothPasses(allLoads.filter((load) => !loads.includes(load))), result.output);
+  for (const line of result.fail) assert.match(line, message);
+  assert.equal(result.filesOk.length, 1, result.output);
+  assertOnlyReads(stub);
+  return result;
+}
 
 test('the same build passes in both themes and widths, and no visit is counted', async (t) => {
   const stub = await startStub(t, good);
   const result = await check(['--dist', good, stub.url]);
   assert.equal(result.code, 0, result.output);
-  assertLoads(result.ok, 'OK', stub.url, allLoads, result.output);
+  assertLoads(result.ok, 'OK', stub.url, bothPasses(allLoads), result.output);
   assert.equal(result.fail.length, 0);
   assert.equal(result.summary.length, 1);
   assert.equal(result.last, result.summary[0]);
@@ -67,7 +82,7 @@ test('requests that are not reads never reach the server', async (t) => {
   const result = await check(['--dist', good, stub.url]);
   assert.equal(result.code, 0, result.output);
   assert.deepEqual(stub.log.filter(({ method }) => method !== 'GET'), []);
-  assert.equal(stub.count('/api/counter/v1/x/y/?z=1'), 4);
+  assert.equal(stub.count('/api/counter/v1/x/y/?z=1'), 8);
   assert.deepEqual(stub.log.filter(({ path }) => /\/up\b/.test(path)), []);
 });
 
@@ -89,7 +104,7 @@ for (const [name, script, closing = false] of [
     const result = await check(['--dist', good, stub.url]);
     assert.equal(result.code, 0, result.output);
     assertOnlyReads(stub);
-    if (!closing) assert.equal(stub.count('/api/counter/v1/x/y/'), 4, JSON.stringify(stub.log));
+    if (!closing) assert.equal(stub.count('/api/counter/v1/x/y/'), 8, JSON.stringify(stub.log));
   });
 }
 
@@ -131,7 +146,7 @@ for (const [name, script] of [
     const result = await check(['--dist', good, stub.url]);
     assert.equal(result.code, 0, result.output);
     assertOnlyReads(stub);
-    assert.equal(stub.count('/opened'), 4, JSON.stringify(stub.log));
+    assert.equal(stub.count('/opened'), 8, JSON.stringify(stub.log));
   });
 }
 
@@ -140,9 +155,9 @@ test('an empty stylesheet first and the right one later passes, and only the fai
     path === `/${cssName}` && count === 1 ? { type: 'text/css', body: '' } : undefined);
   const result = await check(['--dist', good, stub.url], { ATTEMPTS: '3' });
   assert.equal(result.code, 0, result.output);
-  assertLoads(result.ok, 'OK', stub.url, allLoads, result.output);
+  assertLoads(result.ok, 'OK', stub.url, bothPasses(allLoads), result.output);
   assert.equal(result.fail.length, 0, result.output);
-  assert.equal(stub.count('/index.html'), 5);
+  assert.equal(stub.count('/index.html'), 9);
   assert.deepEqual(result.screenshots, []);
 });
 
@@ -151,14 +166,14 @@ test('a site that stays wrong fails after ATTEMPTS tries, and the next URL is st
   const fine = await startStub(t, good);
   const result = await check(['--dist', good, bad.url, fine.url], { ATTEMPTS: '2', GITHUB_ACTIONS: 'true' });
   assert.equal(result.code, 1, result.output);
-  assertLoads(result.fail, 'FAIL', bad.url, allLoads, result.output);
-  assertLoads(result.ok, 'OK', fine.url, allLoads, result.output);
-  assert.equal(bad.count('/index.html'), 8);
-  assert.equal(fine.count('/index.html'), 4);
+  assertLoads(result.fail, 'FAIL', bad.url, bothPasses(allLoads), result.output);
+  assertLoads(result.ok, 'OK', fine.url, bothPasses(allLoads), result.output);
+  assert.equal(bad.count('/index.html'), 16);
+  assert.equal(fine.count('/index.html'), 8);
   assert.equal(result.summary.length, 1, result.output);
   assert.equal(result.last, result.summary[0]);
   assert.deepEqual(result.errors, [`::error::${result.summary[0]}`]);
-  assert.equal(result.screenshots.filter((name) => name.endsWith('.png')).length, 4);
+  assert.equal(result.screenshots.filter((name) => name.endsWith('.png')).length, 8);
   assertOnlyReads(bad);
   assertOnlyReads(fine);
 });
@@ -175,7 +190,7 @@ test('a reference build without its stylesheet or project cards fails', async (t
     const stub = await startStub(t, site, undefined, reference);
     const result = await check(['--dist', reference, stub.url]);
     assert.equal(result.code, 1, result.output);
-    assertLoads(result.fail, 'FAIL', stub.url, allLoads, result.output);
+    assertLoads(result.fail, 'FAIL', stub.url, bothPasses(allLoads), result.output);
     for (const line of result.fail) assert.match(line, message);
   }
 });
