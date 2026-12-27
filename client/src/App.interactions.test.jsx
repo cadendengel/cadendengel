@@ -32,6 +32,9 @@ beforeEach(() => {
   // jsdom has no IntersectionObserver: no project clip comes into view.
   vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   stubMatchMedia()
+  // jsdom has no layout and plays no media: project clips stay out of view unless a test says otherwise.
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -213,13 +216,12 @@ describe('project clip', () => {
     Object.assign(sonar, original)
   })
 
-  it('is a muted, looping, inline video with the picture as poster, on the cards with a clip only', () => {
-    render(<App />)
+  it('is a muted, looping, inline video with the picture as poster, only on cards with a clip', () => {
+    render(<App page="projects" />)
     const video = clipIn(sonarCard())
 
-    for (const card of document.querySelectorAll('article.project-card')) {
-      expect(Boolean(clipIn(card)), card.id).toBe(Boolean(projects.find((p) => `project-${p.id}` === card.id).clip))
-    }
+    expect([...document.querySelectorAll('video')].map((el) => el.closest('article').id).sort())
+      .toEqual(projects.filter((project) => project.clip).map((project) => `project-${project.id}`).sort())
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
     expect(video.hasAttribute('playsinline')).toBe(true)

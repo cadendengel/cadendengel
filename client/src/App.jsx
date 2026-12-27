@@ -37,7 +37,12 @@ export const projects = [
     summary: `My own system of planner, builder and tester agents that takes a card from idea to a merged, released change. Over ${factoryNumbers.mergedPrs} merged pull requests across ${factoryNumbers.projects} projects since Dec 12, 2026. The code is private, but I'm happy to walk through it.`,
     tech: ['Claude Code', 'AI Agents', 'Python', 'SQLite', 'GitHub Actions'],
     keyFeatures: ['Turns each request into small tasks with clear acceptance criteria', 'Builder agents write the change and open the pull request', 'Separate tester agents check every criterion, then try to break it', 'Asks me before anything risky', 'Daily release, with the deploy watched afterwards'],
-    challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge."
+    challenge: "Agents sometimes say something works when it doesn't. So the agent that builds a change never signs off on it. A separate tester checks it against the criteria, and another one tries to prove it wrong before it can merge.",
+    clip: '/img/software-factory-preview.mp4',
+    image: '/img/software-factory-preview.jpg',
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'Task board of the software factory with example tasks: autodev and autoqa work on several at once, and tasks move from Ready to In Progress, to QA and to Live'
   },
   {
     id: 'pricewatch',
@@ -63,8 +68,10 @@ export const projects = [
     demoLink: 'https://fibersync-fd2e2.web.app/',
     repoLink: 'https://github.com/cadendengel/FiberSync/',
     image: '/img/fibersync-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 477
+    clip: '/img/fibersync-preview.mp4',
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'FiberSync chat in real time: messages about a weekend hike arrive from different people, one gets a reaction, and a direct message goes back and forth'
   },
   {
     id: 'visionary',
