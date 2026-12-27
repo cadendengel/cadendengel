@@ -17,8 +17,10 @@ import { parseArgs } from 'node:util';
 import { chromium, errors } from 'playwright-core';
 import * as styles from './checks/styles.mjs';
 
-// Each check has measure(page, files), run on the site and on the reference, and
-// compare(site, reference), which returns a list of problems.
+// Each check has measure(page, files, watched), run on the site and on the reference, and
+// compare(site, reference), which returns a list of problems. It may also have watch(page), called before the
+// page is opened, whose result is measure's third argument, and timeout, how long measure may take in ms.
+// They measure one after another in this order, the styles first because the content check scrolls the page.
 const checks = [styles];
 
 const themes = ['light', 'dark'];
@@ -203,7 +205,7 @@ async function waitUntilRendered(page) {
 }
 
 // Opens url in a fresh context and hands use() the page, what was wrong with loading it and each check's
-// measurements (null when the page could not be measured).
+// measurements (none for a check that could not measure the page).
 async function open(browser, url, { theme, width }, use) {
   const context = await browser.newContext({
     colorScheme: theme,
@@ -213,9 +215,10 @@ async function open(browser, url, { theme, width }, use) {
   try {
     const page = await context.newPage();
     const files = recordFiles(page);
+    const watched = checks.map((check) => check.watch?.(page));
     await page.route('**/*', allowReadsOnly);
     const problems = [];
-    let measured = null;
+    const measured = [];
     try {
       try {
         const response = await page.goto(url, { waitUntil: 'load', timeout: loadTimeout });
@@ -229,11 +232,17 @@ async function open(browser, url, { theme, width }, use) {
       } catch (error) {
         problems.push(`the page was not rendered in time (${firstLine(error)})`);
       }
-      measured = await within(
-        renderTimeout,
-        Promise.all(checks.map((check) => check.measure(page, files))),
-        'measuring the page',
-      );
+      for (const [i, check] of checks.entries()) {
+        try {
+          measured[i] = await within(
+            check.timeout ?? renderTimeout,
+            check.measure(page, files, watched[i]),
+            'measuring the page',
+          );
+        } catch (error) {
+          problems.push(firstLine(error));
+        }
+      }
     } catch (error) {
       problems.push(firstLine(error));
     }
@@ -248,9 +257,11 @@ function findProblems(site, reference) {
     ...site.problems,
     ...reference.problems.map((problem) => `reference build: ${problem}`),
   ];
-  if (site.measured && reference.measured) {
-    checks.forEach((check, i) => problems.push(...check.compare(site.measured[i], reference.measured[i])));
-  }
+  checks.forEach((check, i) => {
+    if (site.measured[i] && reference.measured[i]) {
+      problems.push(...check.compare(site.measured[i], reference.measured[i]));
+    }
+  });
   return problems;
 }
 
@@ -276,7 +287,7 @@ async function tryLoads(browser, referenceUrl, loads, screenshots) {
       if (group.length === 0) continue;
       // Measured again on every try: a web font the reference missed once must not fail all later tries.
       const reference = await open(browser, referenceUrl, { theme, width }, async (result) => result)
-        .catch((error) => ({ problems: [firstLine(error)], measured: null }));
+        .catch((error) => ({ problems: [firstLine(error)], measured: [] }));
       for (const load of group) {
         const problems = await open(browser, load.url, load, async (site) => {
           const found = findProblems(site, reference);
