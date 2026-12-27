@@ -1,12 +1,10 @@
 // Runs check.mjs with its link check on copies of client/dist. In the copies every outside address leads to a
 // second stub server, so no request leaves 127.0.0.1. Run `npm run build` in client first.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  allLoads, assertLoads, assertOnlyReads, bothPasses, check as runCheck, copy, edit, fallbackList, good, scriptName,
-  startStub,
+  allLoads, assertLoads, assertOnlyReads, bothPasses, check as runCheck, edit, fallbackList, good, scriptName,
+  siteWithLinksTo, startOutside, startStub,
 } from '../testing/site.mjs';
 
 // Every page is also opened with an ad blocker. With --lists no list is downloaded, so there is no warning for one.
@@ -29,19 +27,6 @@ const outsidePaths = [
   '/github.com/cadendengel/cadendengel',
   '/github.com/cadendengel/meal-prep-pantry/',
 ].sort();
-
-// A second server for the outside world, on a port of its own: a refusal counts as one only from another site.
-// answer works as in startStub; every other address is good.
-async function startOutside(t, answer = () => undefined) {
-  return startStub(t, good, (path, count) => answer(path, count) ?? { type: 'text/html', body: '<!doctype html><title>Fine</title>' });
-}
-
-// Only the page's own links are changed: React has https:// addresses of its own in the same file.
-function siteWithLinksTo(outside) {
-  const dir = copy(scriptName, (script) => script.replace(/(href|demoLink|repoLink):(["'`])https:\/\//g, `$1:$2${outside.url}`));
-  assert.doesNotMatch(readFileSync(join(dir, scriptName), 'utf8'), /(href|demoLink|repoLink):\s*["'`]https:/);
-  return dir;
-}
 
 // Checks one copy of the site. outside and site answer requests as in startStub, change edits the copy and
 // goodLoads are the loads that stay good.
