@@ -6,7 +6,7 @@ import {
   startStub,
 } from './site.mjs';
 
-export { allLoads, assertOnlyReads, copy, good, startStub, withHtml } from './site.mjs';
+export { allLoads, assertOnlyReads, copy, good, scriptName, startStub, withHtml } from './site.mjs';
 
 export const assertLoads = (lines, word, url, loads, output) =>
   assertLines(lines, word, url, normalLoads(loads), output);

@@ -21,6 +21,8 @@ export const bothPasses = (loads) => [...normalLoads(loads), ...adBlockLoads(loa
 export let root;
 export let good;
 export let cssName;
+// The script both pages share: it holds the projects and all of the page's text.
+export let scriptName;
 
 before(() => {
   assert.ok(existsSync(join(built, 'index.html')), 'client/dist is missing: run npm run build in client first');
@@ -32,6 +34,10 @@ before(() => {
   const sheets = readdirSync(join(good, 'assets')).filter((name) => name.endsWith('.css'));
   assert.equal(sheets.length, 1);
   cssName = `assets/${sheets[0]}`;
+  const scripts = readdirSync(join(good, 'assets')).filter((name) =>
+    name.endsWith('.js') && readFileSync(join(good, 'assets', name), 'utf8').includes('project-details-btn'));
+  assert.equal(scripts.length, 1);
+  scriptName = `assets/${scripts[0]}`;
 });
 
 after(() => {
