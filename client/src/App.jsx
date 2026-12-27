@@ -51,7 +51,8 @@ export const projects = [
     image: '/img/pricewatch-preview.jpg',
     imageWidth: 1600,
     imageHeight: 800,
-    imageAlt: 'Price graphs in PriceWatch with example prices for a graphics card, a processor, a memory kit and an SSD'
+    imageAlt: 'Time lapse of the PriceWatch dashboard over one week: used prices of the parts in two PCs change, and their totals and graphs move with them',
+    clip: '/img/pricewatch-preview.mp4'
   },
   {
     id: 'fibersync',

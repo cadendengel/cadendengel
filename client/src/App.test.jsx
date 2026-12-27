@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, within, act } from '@testing-library/react'
 import App, { projects } from './App'
 
 const PAGE_LOADS = '/api/counter/v1/cadendengel-portfolio/website-page-loads/'
@@ -34,6 +34,9 @@ beforeEach(() => {
   resetState()
   // jsdom has no matchMedia: a stored theme keeps getInitialTheme from reaching it.
   localStorage.setItem('theme', 'light')
+  // Nor what a project clip needs: no clip comes into view here unless a test says so.
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
 })
 
@@ -215,16 +218,27 @@ describe('projects', () => {
     expect(modal.querySelectorAll('a')).toHaveLength(0)
   })
 
-  it('describes the PriceWatch picture', () => {
+  it('plays the described PriceWatch clip on the card and in the pop-up', () => {
+    const observers = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) { this.callback = callback; observers.push(this) }
+      observe(target) { this.target = target }
+      disconnect() {}
+    })
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
     render(<App />)
-    const alt = 'Price graphs in PriceWatch with example prices for a graphics card, a processor, a memory kit and an SSD'
-    const card = cardFor('PriceWatch')
+    const alt = 'Time lapse of the PriceWatch dashboard over one week: used prices of the parts in two PCs change, and their totals and graphs move with them'
 
-    for (const root of [card, openCard('PriceWatch')]) {
-      const image = within(root).getByRole('img', { name: alt })
-      expect(image.getAttribute('src')).toBe('/img/pricewatch-preview.jpg')
-      expect(image.getAttribute('width')).toBe('1600')
-      expect(image.getAttribute('height')).toBe('800')
+    for (const findRoot of [() => cardFor('PriceWatch'), () => openCard('PriceWatch')]) {
+      const video = within(findRoot()).getByLabelText(alt)
+      expect(video.getAttribute('poster')).toBe('/img/pricewatch-preview.jpg')
+      expect(video.getAttribute('width')).toBe('1600')
+      expect(video.getAttribute('height')).toBe('800')
+
+      act(() => observers.find((o) => o.target === video).callback([{ isIntersecting: true }]))
+      expect(video.getAttribute('src')).toBe('/img/pricewatch-preview.mp4')
+      expect(play.mock.contexts).toContain(video)
     }
   })
 
