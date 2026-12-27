@@ -1,4 +1,4 @@
-// What both test files share: changed copies of client/dist, a stub server on 127.0.0.1 and a runner for
+// What the test files share: changed copies of client/dist, a stub server on 127.0.0.1 and a runner for
 // check.mjs. It is outside test/ because node --test runs every file in there as a test.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -21,17 +21,26 @@ export const bothPasses = (loads) => [...normalLoads(loads), ...adBlockLoads(loa
 export let root;
 export let good;
 export let cssName;
+// The script both pages share: it holds the projects and all of the page's text.
+export let scriptName;
 
 before(() => {
   assert.ok(existsSync(join(built, 'index.html')), 'client/dist is missing: run npm run build in client first');
   root = mkdtempSync(join(tmpdir(), 'live-check-'));
   good = join(root, 'good');
   cpSync(built, good, { recursive: true });
-  edit(good, 'index.html', (html) => html.replace(/^.*fonts\.(googleapis|gstatic)\.com.*\r?\n/gm, ''));
-  assert.doesNotMatch(readFileSync(join(good, 'index.html'), 'utf8'), /googleapis|gstatic/);
+  // A build from before projects.html, as in a rollback, has only the homepage.
+  for (const page of ['index.html', 'projects.html'].filter((name) => existsSync(join(good, name)))) {
+    edit(good, page, (html) => html.replace(/^.*fonts\.(googleapis|gstatic)\.com.*\r?\n/gm, ''));
+    assert.doesNotMatch(readFileSync(join(good, page), 'utf8'), /googleapis|gstatic/);
+  }
   const sheets = readdirSync(join(good, 'assets')).filter((name) => name.endsWith('.css'));
   assert.equal(sheets.length, 1);
   cssName = `assets/${sheets[0]}`;
+  const scripts = readdirSync(join(good, 'assets')).filter((name) =>
+    name.endsWith('.js') && readFileSync(join(good, 'assets', name), 'utf8').includes('project-details-btn'));
+  assert.equal(scripts.length, 1);
+  scriptName = `assets/${scripts[0]}`;
 });
 
 after(() => {
@@ -96,6 +105,19 @@ export async function startStub(t, dir, answer = () => undefined, files = good) 
     server.closeAllConnections();
   });
   return { url: `http://127.0.0.1:${server.address().port}/`, log, fileLog, count: (path) => log.filter((entry) => entry.path === path).length };
+}
+
+// A second server for the outside world, on a port of its own: a refusal counts as one only from another site.
+// answer works as in startStub; every other address is good.
+export async function startOutside(t, answer = () => undefined) {
+  return startStub(t, good, (path, count) => answer(path, count) ?? { type: 'text/html', body: '<!doctype html><title>Fine</title>' });
+}
+
+// Only the page's own links are changed: React has https:// addresses of its own in the same file.
+export function siteWithLinksTo(outside) {
+  const dir = copy(scriptName, (script) => script.replace(/(href|demoLink|repoLink):(["'`])https:\/\//g, `$1:$2${outside.url}`));
+  assert.doesNotMatch(readFileSync(join(dir, scriptName), 'utf8'), /(href|demoLink|repoLink):\s*["'`]https:/);
+  return dir;
 }
 
 // Asynchronous on purpose: spawnSync would block the stub server in this process. The links are left out unless
