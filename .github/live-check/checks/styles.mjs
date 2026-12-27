@@ -35,7 +35,8 @@ export async function measure(page, files) {
       fonts: [...new Set(fonts)].sort().join(', ') || 'none',
       stylesheets: [...document.querySelectorAll('link[rel~="stylesheet"]')].map((link) => absolute(link.href)),
       scripts: [...document.querySelectorAll('script[src]')].map((script) => absolute(script.src)),
-      scrollWidth: document.documentElement.scrollWidth,
+      // When the body scrolls instead of the window, only the body's own width shows it.
+      scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
       windowWidth: window.innerWidth,
     };
   }, selectors);

@@ -172,10 +172,16 @@ test('a hero that is not a grid fails', async (t) => {
   await assertFails(t, withCss('.hero-grid{display:block}'), allLoads, /\.hero-grid display is block, expected grid/);
 });
 
-test('sideways scrolling fails only at the width where it happens', async (t) => {
-  await assertFails(t, withHtml('<div style="width:600px;height:1px"></div>'), ['light 390', 'dark 390'],
-    /the page scrolls sideways: it is \d+ px wide in a 390 px window/);
-});
+// With overflow on both html and body the body scrolls, not the window, and only the body's own width shows it.
+for (const [name, style] of [
+  ['the window', ''],
+  ['the page body', '<style>html,body{overflow:auto}</style>'],
+]) {
+  test(`sideways scrolling of ${name} fails only at the width where it happens`, async (t) => {
+    await assertFails(t, withHtml(`${style}<div style="width:600px;height:1px"></div>`), ['light 390', 'dark 390'],
+      /the page scrolls sideways: it is \d+ px wide in a 390 px window/);
+  });
+}
 
 test('requests that are not reads never reach the server', async (t) => {
   const stub = await startStub(t, withHtml(`<script>
