@@ -241,7 +241,24 @@ function SiteHeader() {
   );
 }
 
-function ProjectList({ projects, onOpen, popupOpen }) {
+// The homepage's last card: one link to the page with every project.
+function AllProjectsCard({ total }) {
+  return (
+    <a className="project-card all-projects-card" href="/projects.html" target="_blank" rel="noopener">
+      <div className="project-image-wrap">
+        <span className="project-image-placeholder">{total} projects</span>
+      </div>
+      <div className="project-card-body">
+        <h4 className="project-title">All Projects</h4>
+        <p className="project-summary">See all {total} projects on one page.</p>
+        <span className="all-projects-label">See all projects →</span>
+      </div>
+    </a>
+  );
+}
+
+// `children` come after the project cards, as the last items of the list.
+function ProjectList({ projects, onOpen, popupOpen, children }) {
   return (
     <div className="project-list">
       {projects.map(p => (
@@ -261,6 +278,7 @@ function ProjectList({ projects, onOpen, popupOpen }) {
           </div>
         </article>
       ))}
+      {children}
     </div>
   );
 }
@@ -678,7 +696,9 @@ function HomePage() {
 
         <section id="projects" className="container projects">
           <h3>Projects</h3>
-          <ProjectList projects={homepageProjects.shown} onOpen={openProjectDetails} popupOpen={Boolean(selectedProject)} />
+          <ProjectList projects={homepageProjects.shown} onOpen={openProjectDetails} popupOpen={Boolean(selectedProject)}>
+            {homepageProjects.showLinkCard && <AllProjectsCard total={allProjects.length} />}
+          </ProjectList>
         </section>
 
         {selectedProject && <ProjectPopup project={selectedProject} onClose={closeProjectDetails} />}
