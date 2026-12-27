@@ -753,8 +753,33 @@ function HomePage() {
   );
 }
 
-function App() {
-  return <HomePage />;
+// Every project, also those without a card on the homepage. It counts no visit.
+function ProjectsPage() {
+  const { selectedProject, openProjectDetails, closeProjectDetails } = useProjectPopup();
+
+  return (
+    <div className="site-wrap">
+      <a href="#main-content" className="skip-link">Skip to main content</a>
+
+      <SiteHeader />
+
+      <main id="main-content">
+        <section className="container projects">
+          <a className="back-link" href="/">Back to homepage</a>
+          <h2>All Projects</h2>
+          <ProjectList projects={allProjects} onOpen={openProjectDetails} popupOpen={Boolean(selectedProject)} />
+        </section>
+
+        {selectedProject && <ProjectPopup project={selectedProject} onClose={closeProjectDetails} />}
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
+
+function App({ page }) {
+  return page === 'projects' ? <ProjectsPage /> : <HomePage />;
 }
 
 export default App
