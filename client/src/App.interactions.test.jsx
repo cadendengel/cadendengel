@@ -30,6 +30,12 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: 1 }) })))
   vi.stubGlobal('scrollTo', vi.fn())
   stubMatchMedia()
+  // jsdom has no IntersectionObserver and no media playback: no clip is ever in view.
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    disconnect() {}
+  })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -212,10 +218,10 @@ describe('project clip', () => {
   })
 
   it('is a muted, looping, inline video with the picture as poster, on that card only', () => {
-    render(<App />)
+    render(<App page="projects" />)
     const video = clipIn(sonarCard())
 
-    expect(document.querySelectorAll('video')).toHaveLength(1)
+    expect(document.querySelectorAll('.project-card video')).toHaveLength(projects.filter((project) => project.clip).length)
     expect(video.muted).toBe(true)
     expect(video.loop).toBe(true)
     expect(video.hasAttribute('playsinline')).toBe(true)
@@ -334,7 +340,8 @@ describe('project clip', () => {
     render(<App />)
     const { dialog } = openProject('Sonar')
 
-    expect(document.querySelector('video')).toBeNull()
+    expect(clipIn(sonarCard())).toBeNull()
+    expect(clipIn(dialog)).toBeNull()
     expect(sonarCard().querySelector('.project-image-placeholder').textContent).toBe('Sonar')
     expect(dialog.querySelector('.modal-clip')).toBeNull()
   })
