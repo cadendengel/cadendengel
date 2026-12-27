@@ -121,14 +121,14 @@ describe('project pop-up', () => {
   const techStackSection = (dialog) => within(dialog).getByRole('heading', { name: 'Tech Stack' }).parentElement
 
   it("shows the project's picture in the pop-up", () => {
-    render(<App />)
-    const { dialog } = openProject('PriceWatch')
+    render(<App page="projects" />)
+    const { dialog } = openProject('Visionary')
     const images = dialog.querySelectorAll('img')
 
     expect(images).toHaveLength(1)
-    expect(images[0].getAttribute('src')).toBe('/img/pricewatch-preview.jpg')
-    expect(images[0].getAttribute('width')).toBe('960')
-    expect(images[0].getAttribute('height')).toBe('310')
+    expect(images[0].getAttribute('src')).toBe('/img/visionary-preview.jpg')
+    expect(images[0].getAttribute('width')).toBe('720')
+    expect(images[0].getAttribute('height')).toBe('812')
     expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
     expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
     expect(document.activeElement).toBe(closeButton())
@@ -155,14 +155,14 @@ describe('project pop-up', () => {
   })
 
   it('hides a picture that fails to load', () => {
-    render(<App />)
-    const { dialog } = openProject('PriceWatch')
+    render(<App page="projects" />)
+    const { dialog } = openProject('Visionary')
     const image = dialog.querySelector('img')
 
     fireEvent.error(image)
 
     expect(image.style.display).toBe('none')
-    expect(within(dialog).getByRole('heading', { name: 'PriceWatch' })).toBeTruthy()
+    expect(within(dialog).getByRole('heading', { name: 'Visionary' })).toBeTruthy()
     expect(dialog.querySelector('.modal-summary')).toBeTruthy()
     expect(techStackSection(dialog)).toBeTruthy()
   })
