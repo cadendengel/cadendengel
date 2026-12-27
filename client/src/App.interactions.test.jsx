@@ -122,13 +122,13 @@ describe('project pop-up', () => {
 
   it("shows the project's picture in the pop-up", () => {
     render(<App />)
-    const { dialog } = openProject('Meal Prep Pantry')
+    const { dialog } = openProject('PriceWatch')
     const images = dialog.querySelectorAll('img')
 
     expect(images).toHaveLength(1)
-    expect(images[0].getAttribute('src')).toBe('/img/meal-prep-pantry-preview.jpg')
+    expect(images[0].getAttribute('src')).toBe('/img/pricewatch-preview.jpg')
     expect(images[0].getAttribute('width')).toBe('960')
-    expect(images[0].getAttribute('height')).toBe('446')
+    expect(images[0].getAttribute('height')).toBe('310')
     expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
     expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
     expect(document.activeElement).toBe(closeButton())
