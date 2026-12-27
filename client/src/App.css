@@ -164,7 +164,7 @@ main > section + section::before,
   background: linear-gradient(135deg, var(--accent) 0%, var(--muted) 100%);
 }
 
-.project-image-wrap img {
+.project-image-wrap :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -172,11 +172,11 @@ main > section + section::before,
   transition: transform 0.35s ease;
 }
 
-#project-pricewatch .project-image-wrap img {
+#project-pricewatch .project-image-wrap :is(img, video) {
   object-position: left center;
 }
 
-.project-card:hover .project-image-wrap img {
+.project-card:hover .project-image-wrap :is(img, video) {
   transform: scale(1.04);
 }
 
@@ -326,6 +326,40 @@ main > section + section::before,
   max-height: 320px;
   margin: 0 auto;
   border-radius: 8px;
+}
+
+/* A clip in the pop-up: the box has its final size before anything loads */
+.modal-clip {
+  position: relative;
+  width: min(100%, 320px * var(--clip-ratio));
+  aspect-ratio: var(--clip-ratio);
+  margin: 0 auto;
+}
+
+.modal-clip :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.clip-toggle {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 1; /* above .project-image-overlay */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 .modal-section {
