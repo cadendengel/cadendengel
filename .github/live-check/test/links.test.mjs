@@ -48,14 +48,15 @@ function siteWithLinksTo(outside) {
   return dir;
 }
 
-// Checks one copy of the site. outside and site answer requests as in startStub, and change edits the copy.
-async function checkLinks(t, { outside, site, change = () => {}, env } = {}) {
+// Checks one copy of the site. outside and site answer requests as in startStub, change edits the copy and
+// goodLoads are the loads that stay good.
+async function checkLinks(t, { outside, site, change = () => {}, env, goodLoads = bothPasses(allLoads) } = {}) {
   const outsideStub = await startOutside(t, outside);
   const dir = siteWithLinksTo(outsideStub);
   change(dir);
   const siteStub = await startStub(t, dir, site);
   const result = await check(['--dist', good, siteStub.url], { LIVE_CHECK_LINKS: 'on', ...env });
-  assertLoads(result.ok, 'OK', siteStub.url, bothPasses(allLoads), result.output);
+  assertLoads(result.ok, 'OK', siteStub.url, goodLoads, result.output);
   assertOnlyReads(siteStub);
   assert.equal(result.summary.length, 1, result.output);
   assert.equal(result.last, result.summary[0]);
@@ -126,11 +127,18 @@ for (const [name, answer, message] of [
 }
 
 test('an in-page link without its target fails', async (t) => {
-  const { result } = await checkLinks(t, {
+  const { result, site } = await checkLinks(t, {
     change: (dir) => edit(dir, scriptName(), (script) => script.replace(/\bid:(["'`])contact\1/, 'id:$1gone$1')),
+    // The content check needs the contact section too, so every load fails beside the link.
+    goodLoads: [],
   });
-  assertOneFailure(result, '#contact');
-  assert.doesNotMatch(result.fail[0], /#project-/);
+  assert.equal(result.code, 1, result.output);
+  const [linkLines, loadLines] = [true, false].map((links) =>
+    result.fail.filter((line) => line.startsWith('FAIL links on ') === links));
+  assertLoads(loadLines, 'FAIL', site.url, bothPasses(allLoads), result.output);
+  assert.equal(linkLines.length, 1, result.output);
+  assert.ok(linkLines[0].includes('#contact'), linkLines[0]);
+  assert.doesNotMatch(linkLines[0], /#project-/);
 });
 
 test('a project link that opens no pop-up fails, and the other pop-ups are still read', async (t) => {
