@@ -12,7 +12,11 @@ import { fileURLToPath } from 'node:url';
 const checkFile = fileURLToPath(new URL('../check.mjs', import.meta.url));
 const built = fileURLToPath(new URL('../../../client/dist/', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
+export const fallbackList = fileURLToPath(new URL('../lists/fallback.txt', import.meta.url));
 export const allLoads = ['light 390', 'light 1280', 'dark 390', 'dark 1280'];
+export const normalLoads = (loads) => loads.map((load) => `${load} px`);
+export const adBlockLoads = (loads) => loads.map((load) => `${load} px with an ad blocker`);
+export const bothPasses = (loads) => [...normalLoads(loads), ...adBlockLoads(loads)];
 
 export let root;
 export let good;
@@ -51,7 +55,8 @@ export function copy(file, change) {
 export const withCss = (rule) => copy(cssName, (css) => css + rule);
 export const withHtml = (html) => copy('index.html', (page) => page.replace('</body>', `${html}</body>`));
 
-// Serves dir. answer(path, count) may return { type, body } or { location } to answer the count-th request for a path.
+// Serves dir. answer(path, count) may return { type, body, status } or { location } to answer the count-th request
+// for a path.
 export async function startStub(t, dir, answer = () => undefined) {
   const log = [];
   const server = createServer((req, res) => {
@@ -61,7 +66,7 @@ export async function startStub(t, dir, answer = () => undefined) {
     if (path.startsWith('/api/counter/')) return send(200, 'application/json', '{"value":0}');
     const special = answer(path, log.filter((entry) => entry.path === path).length);
     if (special?.location) return res.writeHead(302, { location: special.location }).end();
-    if (special) return send(200, special.type, special.body);
+    if (special) return send(special.status ?? 200, special.type, special.body);
     if (!existsSync(join(dir, path))) return send(404, 'text/plain', 'Not Found');
     return send(200, types[extname(path)] ?? 'application/octet-stream', readFileSync(join(dir, path)));
   });
@@ -81,10 +86,18 @@ export async function startStub(t, dir, answer = () => undefined) {
   return { url: `http://127.0.0.1:${server.address().port}/`, log, count: (path) => log.filter((entry) => entry.path === path).length };
 }
 
-// Asynchronous on purpose: spawnSync would block the stub server in this process.
+// Asynchronous on purpose: spawnSync would block the stub server in this process. No test downloads the public
+// lists: without --lists they are looked for where nothing answers, unless the test names a stub.
 export async function check(args, env = {}) {
   const screenshots = mkdtempSync(join(root, 'screenshots-'));
-  const childEnv = { ...process.env, ATTEMPTS: '1', WAIT: '0', LIVE_CHECK_SCREENSHOTS: screenshots, ...env };
+  const childEnv = {
+    ...process.env,
+    ATTEMPTS: '1',
+    WAIT: '0',
+    LIVE_CHECK_SCREENSHOTS: screenshots,
+    LIVE_CHECK_LISTS_BASE: 'http://127.0.0.1:9',
+    ...env,
+  };
   if (!('GITHUB_ACTIONS' in env)) delete childEnv.GITHUB_ACTIONS;
   const { code, stdout, stderr } = await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [checkFile, ...args], { env: childEnv });
@@ -103,6 +116,7 @@ export async function check(args, env = {}) {
     fail: lines.filter((line) => line.startsWith('FAIL ')),
     summary: lines.filter((line) => line.startsWith('Live check ')),
     errors: lines.filter((line) => line.startsWith('::error::')),
+    warnings: lines.filter((line) => /^(::warning::|Warning: )/.test(line)),
     last: lines.at(-1),
     screenshots: readdirSync(screenshots),
   };
@@ -111,7 +125,8 @@ export async function check(args, env = {}) {
 export function assertLoads(lines, word, url, loads, output) {
   assert.equal(lines.length, loads.length, output);
   for (const load of loads) {
-    assert.ok(lines.some((line) => line.startsWith(`${word} ${url} ${load} px`)), `no ${word} line for ${load}\n${output}`);
+    const start = `${word} ${url} ${load}`;
+    assert.ok(lines.some((line) => line === start || line.startsWith(`${start}: `)), `no ${word} line for ${load}\n${output}`);
   }
 }
 
