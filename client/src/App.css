@@ -180,6 +180,10 @@ main > section + section::before,
   object-position: center top;
 }
 
+#project-meal-prep-pantry .project-image-wrap :is(img, video) {
+  object-position: center top;
+}
+
 .project-card:hover .project-image-wrap :is(img, video) {
   transform: scale(1.04);
 }

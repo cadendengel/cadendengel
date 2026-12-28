@@ -20,8 +20,10 @@ export const projects = [
     demoLink: 'https://meal-prep-pantry.vercel.app/',
     repoLink: 'https://github.com/cadendengel/meal-prep-pantry/',
     image: '/img/meal-prep-pantry-preview.jpg',
-    imageWidth: 960,
-    imageHeight: 446
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: "Meal Prep Pantry's list of nine meals such as Chicken Burrito Bowls and Turkey Chili, then a closer look at one meal's calories, macros and cost per serving, its servings changed from 4 to 6 and saved, and the new numbers on that meal in the list",
+    clip: '/img/meal-prep-pantry-preview.mp4'
   },
   {
     id: 'caughtondash',
@@ -89,12 +91,17 @@ export const projects = [
     imageAlt: 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'
   },
   {
-    id: 'sonar',
-    title: 'Sonar',
+    id: 'haystack',
+    title: 'Haystack',
     summary: 'A tool I built at work that pulls public government data to find companies worth contacting.',
     tech: ['Python', 'SQLite', 'Public APIs', 'Claude Code'],
     keyFeatures: ['Scores every lead and shows why', 'Flags companies that just started hiring engineers', 'Uses only free public data'],
-    challenge: 'Public data rarely says whether a company needs help. I wrote clear rules for who qualifies. Companies with no data get marked as unjudged, not rejected.'
+    challenge: 'Public data rarely says whether a company needs help. I wrote clear rules for who qualifies. Companies with no data get marked as unjudged, not rejected.',
+    image: '/img/haystack-preview.jpg',
+    imageWidth: 1600,
+    imageHeight: 800,
+    imageAlt: 'The program runs in a terminal: it scores 41,386 made-up companies, then lists the five best leads with their scores',
+    clip: '/img/haystack-preview.mp4'
   },
   {
     id: 'mle',
@@ -121,7 +128,7 @@ const withModalClip = (project, picture) => (project.clip
 
 // Sets the order of the project cards; every project needs its id in this list. The homepage shows the
 // first homepageProjectCount of them.
-const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle'];
+const projectOrder = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'haystack', 'fibersync', 'visionary', 'mle'];
 const homepageProjectCount = 5;
 
 const projectsById = Object.fromEntries(projects.map((project) => [project.id, project]));
@@ -142,7 +149,7 @@ const thenNow = {
     { text: 'Handle QA for every client project at work, up to 274 tickets in a month with room for more', highlight: true },
     { text: `Run my own software factory, where AI agents have merged over ${factoryNumbers.mergedPrs} pull requests across ${factoryNumbers.projects} of my projects since Dec 12`, projects: ['factory', 'caughtondash'] },
     { text: 'Build tools and plugins that help agents do real work' },
-    { text: 'Build data tools that pull from dozens of public sources', projects: ['sonar'] },
+    { text: 'Build data tools that pull from dozens of public sources', projects: ['haystack'] },
     { text: 'Run AI agents that work for me in the background', projects: ['pricewatch'] },
     { text: 'Automate deploys with CI/CD, serverless, and infrastructure as code', link: { label: 'this site', href: 'https://github.com/cadendengel/cadendengel' } },
   ],

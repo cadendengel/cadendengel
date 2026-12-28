@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react'
 import App, { projects } from './App'
 
-const ORDER = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'sonar', 'fibersync', 'visionary', 'mle']
+const ORDER = ['factory', 'caughtondash', 'meal-prep-pantry', 'pricewatch', 'haystack', 'fibersync', 'visionary', 'mle']
 const titleOf = (id) => projects.find((project) => project.id === id).title
 
 const renderPage = () => render(<App page="projects" />)
@@ -91,25 +91,25 @@ describe('projects page', () => {
   })
 
   it('shows the same cards as the homepage, with a clip and without a picture', () => {
-    const sonar = projects.find((project) => project.id === 'sonar')
-    const original = { ...sonar }
+    const haystack = projects.find((project) => project.id === 'haystack')
+    const original = { ...haystack }
     try {
-      Object.assign(sonar, { image: '/img/made-up.jpg', imageWidth: 960, imageHeight: 540, clip: '/img/made-up.mp4' })
+      Object.assign(haystack, { image: '/img/made-up.jpg', imageWidth: 960, imageHeight: 540, clip: '/img/made-up.mp4' })
       render(<App />)
       // The homepage's last card is a link to this page, not a project.
       const homeCards = [...document.querySelectorAll('article.project-card')].map((card) => card.outerHTML)
       cleanup()
 
       renderPage()
-      expect(document.querySelector('#project-sonar video').getAttribute('poster')).toBe('/img/made-up.jpg')
+      expect(document.querySelector('#project-haystack video').getAttribute('poster')).toBe('/img/made-up.jpg')
       expect(document.querySelector('#project-mle .project-image-placeholder').textContent).toBe(titleOf('mle'))
       expect(homeCards.length).toBeGreaterThan(0)
       const pageCards = cards().map((card) => card.outerHTML)
       for (const card of homeCards) expect(pageCards).toContain(card)
     } finally {
       cleanup()
-      for (const key of Object.keys(sonar)) delete sonar[key]
-      Object.assign(sonar, original)
+      for (const key of Object.keys(haystack)) delete haystack[key]
+      Object.assign(haystack, original)
     }
   })
 })
