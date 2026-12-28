@@ -343,3 +343,59 @@ When a card's requirements ask for a new package, also list it with its version 
 Archived on 2026-12-27 from model-notes.md: joined.
 
 *2026-12-23, from FAC-672, approved in the Inbox.*
+
+## Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/de...
+
+Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/dev:.github/scripts/x.sh) fails and the redirected copy is silently empty; an empty script then exits 0 and looks like a passing base version. Cause: Git Bash rewrites the argument into a Windows path ('origin\dev;path'). Fix: prefix the command with MSYS_NO_PATHCONV=1 when you extract a base-branch file, and check the copy's line count before comparing.
+
+Archived on 2026-12-28 from failure-patterns.md: joined.
+
+*2026-12-18, from FAC-434, FAC-1337, added to on 2026-12-27.*
+
+## In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrite...
+
+In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrites the argument as a Windows path. Piped into a file, it leaves an empty script that exits 0 and looks like a pass. Set MSYS_NO_PATHCONV=1 for that command and check that the file is not empty before comparing with the base (FAC-1337).
+
+Archived on 2026-12-28 from failure-patterns.md: joined.
+
+*2026-12-27, from FAC-1337.*
+
+## Playwright's page.route does not see popup requests, redirect targets, or keepalive/sen...
+
+Playwright's page.route does not see popup requests, redirect targets, or keepalive/sendBeacon requests sent on pagehide while the context closes. context.route fixes only the popup case, so a guard that must block every counted visit needs tests for redirects and page exit too.
+
+Archived on 2026-12-28 from failure-patterns.md: joined.
+
+*2026-12-27, from FAC-1332.*
+
+## Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some...
+
+Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some reach the server. Cause: page.route does not see popups, redirect targets or keepalive fetches and beacons sent on pagehide while the page closes; context.route only adds popups. Fix in Chromium: also enable Fetch on browser.newBrowserCDPSession() and apply the same rule in Fetch.requestPaused, and check that each leak test fails with the guard off (FAC-1332).
+
+Archived on 2026-12-28 from failure-patterns.md: joined.
+
+*2026-12-27, from FAC-1332.*
+
+## In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale se...
+
+In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale set stops with 'supports only unibyte and UTF-8 locales' (exit 2), while Ubuntu's grep 3.11 accepts it. With '|| true' behind it, the script goes on with empty output. CI runs only on Ubuntu and does not show this, so run node .github/scripts/check-live.test.mjs in Git Bash on the factory machine before handing off a change to check-site.sh. From Windows Python, start Git Bash by its full path, because plain 'bash' can open WSL instead. (FAC-1337)
+
+Archived on 2026-12-28 from failure-patterns.md: joined.
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but pa...
+
+Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but passes in another. Cause: QA saw GNU grep 3.0 in Git 2.48.1 refuse LC_ALL=C grep -P ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error; the same command works with Git 2.56.1. Fix: avoid grep -P in scripts that must run in Git Bash, treat a grep exit code above 1 as an error, and note git --version beside every Git Bash result. (FAC-1337)
+
+Archived on 2026-12-28 from failure-patterns.md: joined.
+
+*2026-12-27, from FAC-1337.*
+
+## Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in anoth...
+
+Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in another. Cause: grep -P under LC_ALL=C stops with exit 2 in Git 2.48.1 ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error. Fix: in .github/scripts use bash alone or plain grep, never grep -P, and treat a grep exit above 1 as a tool error, not as nothing found. A test can make grep fail without a stub file by setting the environment variable BASH_FUNC_grep%% to '() { return 2; }'.
+
+Archived on 2026-12-28 from failure-patterns.md: joined.
+
+*2026-12-27, from FAC-1337.*
