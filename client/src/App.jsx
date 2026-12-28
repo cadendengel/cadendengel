@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import factoryNumbers from 'virtual:factory-numbers'
+import FactoryStats from './FactoryStats'
 import ProjectClip from './ProjectClip'
 import { pickHomepageProjects } from './homepageProjects'
 import './App.css'
@@ -719,6 +720,8 @@ function HomePage() {
         </section>
 
         {selectedProject && <ProjectPopup project={selectedProject} onClose={closeProjectDetails} />}
+
+        <FactoryStats />
 
         <section className="about">
           <div className="container about-layout">

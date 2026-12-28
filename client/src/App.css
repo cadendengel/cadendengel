@@ -584,6 +584,130 @@ main > section + section::before,
   color: var(--muted);
 }
 
+/* My Software Factory: the numbers of /stats.json */
+.factory-stats {
+  padding: 40px 0;
+}
+
+/* Keeps the section's space until the numbers are there */
+.factory-stats-loading {
+  visibility: hidden;
+}
+
+.factory-stats h3 {
+  margin-bottom: 0.5rem;
+  font-size: 28px;
+}
+
+/* No single word alone on a last line */
+.factory-stats p {
+  text-wrap: balance;
+}
+
+.factory-stats-intro {
+  max-width: 640px;
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.factory-stats-card {
+  background: var(--card);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 36px 36px 22px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+.factory-stats-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.factory-stats-big {
+  margin: 0;
+  font-size: min(116px, 10vw);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--accent-text);
+}
+
+.factory-stats-big-label {
+  margin: 0.75rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.factory-stats-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 24px;
+}
+
+.factory-stats-value {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.factory-stats-label {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.factory-stats-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .factory-stats-bottom {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+.factory-stats-bottom p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+@media (max-width: 940px) {
+  .factory-stats-card {
+    padding: 28px 24px 18px;
+  }
+
+  .factory-stats-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .factory-stats-big {
+    font-size: min(116px, 20vw);
+  }
+}
+
+@media (max-width: 520px) {
+  .factory-stats-numbers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
 /* Footer Enhancement */
 .footer-content {
   display: flex;
