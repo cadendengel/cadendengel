@@ -33,10 +33,11 @@ export const projects = [
     keyFeatures: ['Upload clips as public, unlisted or private', 'Comments, replies and likes', 'Search by title, description or tag', 'AI tags what it sees, like cars, trucks and traffic lights', 'Analysis status updates live on the page'],
     challenge: "The video analysis doesn't run on the web server. A desktop worker on my own PC picks up approved videos, analyzes them and sends the results back. If it stops halfway, the site has to notice so the video can be queued again.",
     repoLink: 'https://github.com/cadendengel/CaughtOnDash',
+    clip: '/img/caughtondash-preview.mp4',
     image: '/img/caughtondash-preview.jpg',
     imageWidth: 1600,
     imageHeight: 800,
-    imageAlt: 'CaughtOnDash clip page: a dashcam video paused at a city traffic light with its tags and AI summary, beside a thread of viewer comments'
+    imageAlt: 'CaughtOnDash clip page: a dashcam video plays above the summary the app wrote, which lists cars, traffic signs, a traffic light and a bus, followed by the tags and viewer comments'
   },
   {
     id: 'factory',

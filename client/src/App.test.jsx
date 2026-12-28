@@ -223,14 +223,15 @@ describe('projects', () => {
     const summary = 'A dashcam upload and feed app with comments, likes and AI video analysis.'
     const card = cardFor('CaughtOnDash')
     const expectPicture = (container) => {
-      const images = container.querySelectorAll('img')
-      expect(images).toHaveLength(1)
-      expect(images[0].getAttribute('src')).toBe('/img/caughtondash-preview.jpg')
-      expect(images[0].getAttribute('width')).toBe('1600')
-      expect(images[0].getAttribute('height')).toBe('800')
-      expect(images[0].getAttribute('alt')).toBe('CaughtOnDash clip page: a dashcam video paused at a city traffic light with its tags and AI summary, beside a thread of viewer comments')
+      const videos = container.querySelectorAll('video')
+      expect(videos).toHaveLength(1)
+      expect(videos[0].getAttribute('poster')).toBe('/img/caughtondash-preview.jpg')
+      expect(videos[0].getAttribute('width')).toBe('1600')
+      expect(videos[0].getAttribute('height')).toBe('800')
+      expect(videos[0].getAttribute('aria-label')).toBe('CaughtOnDash clip page: a dashcam video plays above the summary the app wrote, which lists cars, traffic signs, a traffic light and a bus, followed by the tags and viewer comments')
     }
 
+    expect(projects.find((project) => project.id === 'caughtondash').clip).toBe('/img/caughtondash-preview.mp4')
     expect(within(card).getByText(summary)).toBeTruthy()
     expectPicture(card)
     expect(card.querySelector('.project-image-placeholder')).toBeNull()
