@@ -263,3 +263,57 @@ Symptom: a Playwright page.route guard that blocks or rewrites requests still le
 Symptom: check-site.sh reports a good page as wrong (page says it names no stylesheet) in one Git Bash and passes in another. Cause: in Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale set stops with 'supports only unibyte and UTF-8 locales' (exit 2), and '|| true' behind it hides the error, so the script goes on with empty output. The same command works with Git 2.56.1 and with Ubuntu's grep 3.11; CI runs only on Ubuntu and does not show this. Fix: in .github/scripts and any script that must run in Git Bash, use bash alone or plain grep, never grep -P, and treat a grep exit code above 1 as a tool error, not as nothing found. Before handing off a change to check-site.sh, run node .github/scripts/check-live.test.mjs in Git Bash on the factory machine, and note git --version beside every Git Bash result. From Windows Python, start Git Bash by its full path, because plain 'bash' can open WSL instead. A test can make grep fail without a stub file by setting the environment variable BASH_FUNC_grep%% to '() { return 2; }'. (FAC-1337)
 
 *2026-12-27, from FAC-1337, added to on 2026-12-28.*
+
+## Symptom: a project clip starts in the pop-up but freezes for good after 3 to 11 s in in...
+
+Symptom: a project clip starts in the pop-up but freezes for good after 3 to 11 s in installed Edge (currentTime stops, readyState 2, paused false), while the card plays it fine. Seen with a 1600x800 H.264 level 5.0 file; level 4.0 files only stutter. The blur behind the pop-up (backdrop-filter in App.css) slows playback, and switching it off cured it. Check a clip's level with ffprobe, and leave the pop-up open for 30 s while watching currentTime. Set reducedMotion to 'no-preference' in Playwright, because the factory PC reports reduced motion and the clip then never starts. (FAC-1340)
+
+*2026-12-28, from FAC-1340.*
+
+## Symptom: a project clip stops for good in the pop-up in Edge while its button says it i...
+
+Symptom: a project clip stops for good in the pop-up in Edge while its button says it is playing (FAC-1340). Likely cause: x264 veryslow without a level limit wrote H.264 level 5.0 with 16 reference frames at 1600x800. Fix: encode clips with -profile:v high -level:v 4.0 -refs 4, two-pass at about 1030 kb/s for 15 s to stay under 2 MB, and check the level and max_num_ref_frames with ffmpeg -bsf:v trace_headers.
+
+*2026-12-28, from FAC-1340.*
+
+## Symptom: a clip or picture waiting for a person's approval on whether its content may b...
+
+Symptom: a clip or picture waiting for a person's approval on whether its content may be public is already public. Cause: the factory pushes the card branch and opens a pull request in the public repo cadendengel/cadendengel when a build stops as blocked (FAC-1345: the first Haystack clip in b80d069, PR #111). Fix: when an approval is about private content, do not commit the file before the yes; leave it in a local folder outside the repo and name its path and SHA-256 in the blocker.
+
+*2026-12-28, from FAC-1345.*
+
+## A 1600x800 project clip encoded by libx264 at H.264 level 5.0 (ref=16, as -preset verys...
+
+A 1600x800 project clip encoded by libx264 at H.264 level 5.0 (ref=16, as -preset veryslow gives) freezes for good in the project pop-up in installed Edge and Chrome on DESKTOP-M6KG2F8, while the card plays it and Playwright's own browser shows no fault. The same pictures with -level 4.0 -refs 4 keep playing. Check every new clip's level with ffprobe (it must say 40), and watch the pop-up for 30 s in installed Edge with requestVideoFrameCallback. (FAC-1345, same as FAC-1340)
+
+*2026-12-28, from FAC-1345.*
+
+## Symptom: a project clip plays on its card but stops for good after a few seconds in the...
+
+Symptom: a project clip plays on its card but stops for good after a few seconds in the pop-up in installed Edge and Chrome, while its button still says it is playing. Cause: the file was encoded at H.264 level 5.0; the exact browser fault is not established. Fix: encode clips with libx264 -level 4.0 -refs 4, check the level with ffprobe, and watch the pop-up for 30 seconds with requestVideoFrameCallback in a visible browser window (FAC-1345).
+
+*2026-12-28, from FAC-1345.*
+
+## Rewriting and force-pushing a branch does not make a pushed file private in this public...
+
+Rewriting and force-pushing a branch does not make a pushed file private in this public repo: the old commit still opens on GitHub without signing in, and the pull request page still links to the replaced head commit. Get approval for a clip or picture before it is first pushed; after that only GitHub support can remove it. (FAC-1345)
+
+*2026-12-28, from FAC-1345.*
+
+## Symptom: private content removed from a card branch by a force-push still opens on GitH...
+
+Symptom: private content removed from a card branch by a force-push still opens on GitHub without signing in, by the old commit's address and its raw file addresses (FAC-1345). Cause: GitHub keeps replaced commits, and a pull request can still link to them; no commit or force-push clears that. Fix: in this public repo, get a person's yes on pictures and clips from local files before the first push; if something private was pushed, the repo's owner has to ask GitHub support to remove the full commit ids and clear the pull request's cached views, so report blocked at once.
+
+*2026-12-28, from FAC-1345.*
+
+## Symptom: a section that did not change differs from its approved screenshot by about 70...
+
+Symptom: a section that did not change differs from its approved screenshot by about 70,000 pixel values at 1280 px after merging dev (text 1 px higher, background gradient shifted). Cause: content above it changed height, so the section starts at another fraction of a pixel and text rounds differently. Fix: build the approved commit beside the branch, check that it still reproduces the approved screenshot, and compare element positions relative to the section and computed styles between the two builds. (FAC-636)
+
+*2026-12-28, from FAC-636.*
+
+## Symptom: a search of git log -p or git diff for words that may only be in the resume PD...
+
+Symptom: a search of git log -p or git diff for words that may only be in the resume PDF finds matches, although no text file has them. Cause: Git for Windows on the factory PC converts PDFs to text in diffs (textconv), so the PDF's own text shows up as added lines. Fix: add --no-textconv to git log -p and git diff in such searches. (FAC-1427)
+
+*2026-12-28, from FAC-1427.*
