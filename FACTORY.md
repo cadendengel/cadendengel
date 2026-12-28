@@ -13,11 +13,17 @@ site to S3", the `deploy` job); no workflow deploys the Worker.
   `client/src`.
 - Run it locally: `npm run dev -- --port <port> --strictPort` (under the factory, `FACTORY_PORT`),
   or `npm run build` and `npm run preview -- --port <port>` to see the production build.
+- `resume/` is a package of its own (Node 22.13 or later) with the resume page `page.html` and its font.
+  `node resume/build.mjs --stats FILE --out FILE [--page FILE]` fills the page's two `data-stat` numbers from
+  a stats.json, such as `client/public/stats.json`, and prints the one-page PDF with the installed Chrome, or
+  Edge on Windows (`RESUME_CHANNEL` names another). When a check fails it exits 1 and leaves the `--out` file
+  as it was. Its tests are `npm ci` and `npm test` in `resume/`.
 - CI (the `test` job in `.github/workflows/ci.yml`) runs lint, build and `npm test` on every pull
   request, plus the CloudFront www-redirect and free-plan-check tests, the live check's test
   (`node .github/scripts/check-live.test.mjs`), the browser check's tests (`npm ci` and `npm test` in
-  `.github/live-check/`, after the client build; they start the installed Chrome, or Edge on Windows)
-  and the counter Worker's node tests (`npm test` in `infrastructure/counter-worker/`). It ends with
+  `.github/live-check/`, after the client build; they start the installed Chrome, or Edge on Windows),
+  the resume command's tests (`npm ci` and `npm test` in `resume/`) and the counter Worker's node tests
+  (`npm test` in `infrastructure/counter-worker/`). It ends with
   `npm audit --omit=dev --audit-level=high` in `client/`, which fails the check when a package the site
   ships has a high or critical known flaw.
 
