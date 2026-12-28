@@ -229,7 +229,7 @@ describe('on the page', () => {
     expect(section().nextElementSibling).toBe(document.querySelector('section.about'))
     await loaded()
 
-    fireEvent.click(screen.getByRole('button', { name: 'View details for Sonar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View details for Haystack' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
     expect(isLoading()).toBe(false)
     const urls = fetchMock.mock.calls.map(([url]) => url)
