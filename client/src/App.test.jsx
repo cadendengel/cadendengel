@@ -173,7 +173,7 @@ describe('projects', () => {
     const card = cardFor('Haystack')
 
     expect(within(card).getByText('Haystack', { selector: '.project-title' })).toBeTruthy()
-    expect(within(card).getByText('A tool I built at work that pulls public government data to find companies worth contacting.')).toBeTruthy()
+    expect(within(card).getByText('A tool I built that pulls public government data to find companies worth contacting.')).toBeTruthy()
     expect(document.body.textContent).not.toContain('Sonar')
   })
 

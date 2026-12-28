@@ -93,7 +93,7 @@ export const projects = [
   {
     id: 'haystack',
     title: 'Haystack',
-    summary: 'A tool I built at work that pulls public government data to find companies worth contacting.',
+    summary: 'A tool I built that pulls public government data to find companies worth contacting.',
     tech: ['Python', 'SQLite', 'Public APIs', 'Claude Code'],
     keyFeatures: ['Scores every lead and shows why', 'Flags companies that just started hiring engineers', 'Uses only free public data'],
     challenge: 'Public data rarely says whether a company needs help. I wrote clear rules for who qualifies. Companies with no data get marked as unjudged, not rejected.',
