@@ -1,7 +1,9 @@
 // Opens each URL in a real browser, in light and dark and at phone and desktop width, and compares its look and
 // content with the same page of a fresh build of the same commit (the --dist folder, served on 127.0.0.1). It also
-// fails on errors in the page and compares every file of the build with what the site serves. Then it loads each page
-// again with the public ad-block lists on, and fails when they block a file of the page or hide its content.
+// fails on errors in the page and compares every file of the build byte for byte with what the site serves. The resume
+// PDF is the one exception: it only has to be a PDF, because the deploy can print it anew and two prints of the same
+// page can differ in bytes. Then it loads each page again with the public ad-block lists on, and fails when they block
+// a file of the page or hide its content.
 // It never counts a visit. It also asks every link of the page and its project pop-ups once whether it still
 // works (checks/links.mjs).
 // Usage: node .github/live-check/check.mjs --dist client/dist [--lists <file>] <url> [<url>...]
