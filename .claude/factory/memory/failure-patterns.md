@@ -202,48 +202,6 @@ Symptom: every mcp__playwright__ call that launches a browser fails on this mach
 *2026-12-22, from FAC-639, FAC-644, FAC-645, added to on 2026-12-27.*
 
 
-## Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/de...
-
-Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/dev:.github/scripts/x.sh) fails and the redirected copy is silently empty; an empty script then exits 0 and looks like a passing base version. Cause: Git Bash rewrites the argument into a Windows path ('origin\dev;path'). Fix: prefix the command with MSYS_NO_PATHCONV=1 when you extract a base-branch file, and check the copy's line count before comparing.
-
-*2026-12-18, from FAC-434, FAC-1337, added to on 2026-12-27.*
-
-## In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrite...
-
-In Git Bash on Windows, git show origin/dev:.github/... fails because the shell rewrites the argument as a Windows path. Piped into a file, it leaves an empty script that exits 0 and looks like a pass. Set MSYS_NO_PATHCONV=1 for that command and check that the file is not empty before comparing with the base (FAC-1337).
-
-*2026-12-27, from FAC-1337.*
-
-## Playwright's page.route does not see popup requests, redirect targets, or keepalive/sen...
-
-Playwright's page.route does not see popup requests, redirect targets, or keepalive/sendBeacon requests sent on pagehide while the context closes. context.route fixes only the popup case, so a guard that must block every counted visit needs tests for redirects and page exit too.
-
-*2026-12-27, from FAC-1332.*
-
-## Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some...
-
-Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some reach the server. Cause: page.route does not see popups, redirect targets or keepalive fetches and beacons sent on pagehide while the page closes; context.route only adds popups. Fix in Chromium: also enable Fetch on browser.newBrowserCDPSession() and apply the same rule in Fetch.requestPaused, and check that each leak test fails with the guard off (FAC-1332).
-
-*2026-12-27, from FAC-1332.*
-
-## In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale se...
-
-In Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale set stops with 'supports only unibyte and UTF-8 locales' (exit 2), while Ubuntu's grep 3.11 accepts it. With '|| true' behind it, the script goes on with empty output. CI runs only on Ubuntu and does not show this, so run node .github/scripts/check-live.test.mjs in Git Bash on the factory machine before handing off a change to check-site.sh. From Windows Python, start Git Bash by its full path, because plain 'bash' can open WSL instead. (FAC-1337)
-
-*2026-12-27, from FAC-1337.*
-
-## Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but pa...
-
-Symptom: check-site.sh page says a good page names no stylesheet in one Git Bash but passes in another. Cause: QA saw GNU grep 3.0 in Git 2.48.1 refuse LC_ALL=C grep -P ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error; the same command works with Git 2.56.1. Fix: avoid grep -P in scripts that must run in Git Bash, treat a grep exit code above 1 as an error, and note git --version beside every Git Bash result. (FAC-1337)
-
-*2026-12-27, from FAC-1337.*
-
-## Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in anoth...
-
-Symptom: check-site.sh reports a good page as wrong in one Git Bash and passes in another. Cause: grep -P under LC_ALL=C stops with exit 2 in Git 2.48.1 ('supports only unibyte and UTF-8 locales'), and '|| true' hid the error. Fix: in .github/scripts use bash alone or plain grep, never grep -P, and treat a grep exit above 1 as a tool error, not as nothing found. A test can make grep fail without a stub file by setting the environment variable BASH_FUNC_grep%% to '() { return 2; }'.
-
-*2026-12-27, from FAC-1337.*
-
 ## Symptom: a playwright-core script that blocks or rewrites requests still lets a page's...
 
 Symptom: a playwright-core script that blocks or rewrites requests still lets a page's speculation rules (prefetch, prerender) reach the server in Chrome. Cause: Chrome sends them itself, outside page.route, a browser-level CDP Fetch.enable, Network.setBlockedURLs and Page.setPrerenderingAllowed, and the --disable-features and --disable-blink-features values tried did not stop them. Fix: write {"net":{"network_prediction_options":2}} to Default/Preferences in a new profile folder, start it with chromium.launchPersistentContext, and open contexts from context.browser(). Test it with channel chrome: Edge on the factory PC sends no such requests, so a test there passes without the fix (FAC-1332).
@@ -285,3 +243,23 @@ Symptom: a .github/live-check test fails with page.goto net::ERR_UNSAFE_PORT (se
 Symptom: a card's memory says a newer file was committed on the branch, but the branch holds an older one (FAC-1340: the rejected first clip, while the named commits did not exist in the repo). Cause: not established. Fix: before asking for approval or reporting built, check the named commit with git cat-file -t and open the committed file itself.
 
 *2026-12-27, from FAC-1340.*
+
+## Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/de...
+
+Symptom: in Git Bash on Windows, `git show origin/dev:path/file` (for example origin/dev:.github/scripts/x.sh) fails and the redirected or piped copy is silently empty; an empty script then exits 0 and looks like a passing base version. Cause: Git Bash rewrites the argument into a Windows path ('origin\dev;path'). Fix: prefix the command with MSYS_NO_PATHCONV=1 when you extract a base-branch file, and check that the copy is not empty (its line count) before comparing with the base.
+
+*2026-12-18, from FAC-434, FAC-1337, added to on 2026-12-28.*
+
+
+## Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some...
+
+Symptom: a Playwright page.route guard that blocks or rewrites requests still lets some reach the server. Cause: page.route does not see popup requests, redirect targets, or keepalive fetches and sendBeacon requests sent on pagehide while the page or context closes; context.route fixes only the popup case. Fix in Chromium: also enable Fetch on browser.newBrowserCDPSession() and apply the same rule in Fetch.requestPaused. A guard that must block every counted visit needs tests for redirects and page exit too, not only popups; check that each leak test fails with the guard off (FAC-1332).
+
+*2026-12-27, from FAC-1332, added to on 2026-12-28.*
+
+
+## Symptom: check-site.sh reports a good page as wrong (page says it names no stylesheet)...
+
+Symptom: check-site.sh reports a good page as wrong (page says it names no stylesheet) in one Git Bash and passes in another. Cause: in Git Bash with Git 2.48.1 (GNU grep 3.0), grep -P under LC_ALL=C or with no locale set stops with 'supports only unibyte and UTF-8 locales' (exit 2), and '|| true' behind it hides the error, so the script goes on with empty output. The same command works with Git 2.56.1 and with Ubuntu's grep 3.11; CI runs only on Ubuntu and does not show this. Fix: in .github/scripts and any script that must run in Git Bash, use bash alone or plain grep, never grep -P, and treat a grep exit code above 1 as a tool error, not as nothing found. Before handing off a change to check-site.sh, run node .github/scripts/check-live.test.mjs in Git Bash on the factory machine, and note git --version beside every Git Bash result. From Windows Python, start Git Bash by its full path, because plain 'bash' can open WSL instead. A test can make grep fail without a stub file by setting the environment variable BASH_FUNC_grep%% to '() { return 2; }'. (FAC-1337)
+
+*2026-12-27, from FAC-1337, added to on 2026-12-28.*
