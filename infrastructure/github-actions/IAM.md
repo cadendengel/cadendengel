@@ -1,8 +1,8 @@
 # GitHub Actions deploy role: what to apply in AWS
 
 The GitHub Actions deploy (`.github/workflows/deploy.yml`, jobs `deploy`, `deploy-resume` and
-`deploy-cloudfront`) assumes role `arn:aws:iam::271995868497:role/TrustPolicy_cadendengel`. The files below are the source of truth
-for that role. Nothing applies them automatically: a person with admin rights in account
+`deploy-cloudfront`) assumes role `arn:aws:iam::271995868497:role/TrustPolicy_cadendengel`.
+The files below are the source of truth for that role. Nothing applies them automatically: a person with admin rights in account
 271995868497 applies them in the AWS console.
 
 | File | What it is for | AWS object it maps to |

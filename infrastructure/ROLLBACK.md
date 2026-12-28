@@ -37,8 +37,8 @@ This runs all its jobs again, so it builds and deploys the same commit again as 
 
 - GitHub allows it only for 30 days after the run.
 - Do not re-run a run that has jobs other than `changes`, `deploy`, `deploy-resume`,
-  `deploy-cloudfront` and `check-live / browser` (`check-live` in older runs): older ones also deployed the AWS counter, which has
-  since been deleted.
+  `deploy-cloudfront` and `check-live / browser` (`check-live` in older runs): older ones also deployed the
+  AWS counter, which has since been deleted.
 - If `deploy-cloudfront` ran in it, the older CloudFront template is deployed too.
 - The resume changes too. A run with `deploy-resume` prints it from that commit's page and numbers; a run without
   that job uploads that commit's `client/public/img/Caden_Dengel_Resume.pdf`. The next release from `main` prints
