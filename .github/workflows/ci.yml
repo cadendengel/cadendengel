@@ -1,6 +1,6 @@
 # Checks every pull request: the site lints, builds and passes its tests, the CloudFront scripts and
-# the two live checks (page title and styles) pass their tests, the resume command passes its tests,
-# the counter Worker passes its tests, and npm audit finds no high or critical flaw in
+# the two live checks (page title and styles) pass their tests, the resume command and the script
+# that deploys the resume pass their tests, the counter Worker passes its tests, and npm audit finds no high or critical flaw in
 # the packages the site ships. The deploy (deploy.yml) runs only on main, after the merge.
 name: CI
 
@@ -33,6 +33,7 @@ jobs:
       - run: node ../infrastructure/cloudfront/free-plan-check.test.mjs
       - run: node ../infrastructure/cloudfront/template.test.mjs
       - run: node ../.github/scripts/check-live.test.mjs
+      - run: node ../.github/scripts/deploy-resume.test.mjs
       # Opens the client build made above in the runner's own Chrome.
       - name: Test the browser check of the site's styles
         working-directory: .github/live-check

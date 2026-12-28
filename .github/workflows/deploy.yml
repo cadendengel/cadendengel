@@ -32,6 +32,8 @@ jobs:
           filters: |
             site:
               - 'client/**'
+              - 'resume/**'
+              - '.github/scripts/deploy-resume.sh'
               - '.github/workflows/deploy.yml'
             cloudfront:
               - 'infrastructure/cloudfront/**'
@@ -85,7 +87,7 @@ jobs:
 
       # --delete removes files that are no longer in the build.
       - name: Deploy other static files to S3
-        run: aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "projects.html" --cache-control "public,max-age=3600"
+        run: aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "projects.html" --exclude "img/Caden_Dengel_Resume.pdf" --cache-control "public,max-age=3600"
 
       # Never cached, like index.html: a cached page could name a script that a later deploy deleted.
       # A rollback can restore a client/ from before this page (infrastructure/ROLLBACK.md): the live page then goes.
@@ -109,6 +111,39 @@ jobs:
       # A "/*" wildcard counts as one path toward the 1,000 free invalidation paths per month.
       - name: Invalidate CloudFront cache
         run: aws cloudfront create-invalidation --distribution-id EEFOQLPBESWP --paths "/*"
+
+  # Prints the resume PDF and uploads it when the page (resume/page.html) or its two rounded numbers changed. A job of
+  # its own, after the site is up: a slow or failed print neither stops nor delays the site, but turns the run red.
+  # The site sync in the deploy job excludes the PDF, so it neither uploads the repo's copy nor deletes the live one.
+  # That copy is only the fallback for when no PDF is live. The four outcomes are in deploy-resume.sh.
+  # It needs no "if": it is skipped whenever the deploy job is skipped or fails.
+  deploy-resume:
+    needs: [changes, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: resume/package-lock.json
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: arn:aws:iam::271995868497:role/TrustPolicy_cadendengel
+          aws-region: us-east-2
+
+      - name: Upload a new resume PDF if its content changed
+        run: bash .github/scripts/deploy-resume.sh
 
   # Updates the imported CloudFront stack with infrastructure/cloudfront/template.yaml. It never
   # creates the stack: before the import in infrastructure/cloudfront/README.md it only warns.
@@ -148,10 +183,10 @@ jobs:
 
   # Checks the live site after every deploy with live-check.yml (the title, then the look in a browser);
   # a failure turns the run red (infrastructure/ROLLBACK.md). The job shows as "check-live / browser".
-  # A separate job, not a last step of deploy: it must run after deploy-cloudfront too, and a failed
+  # A separate job, not a last step of deploy: it must run after deploy-cloudfront and deploy-resume too, and a failed
   # step inside deploy would make deploy-cloudfront skip. Skipped when nothing was deployed.
   check-live:
-    needs: [changes, deploy, deploy-cloudfront]
+    needs: [changes, deploy, deploy-cloudfront, deploy-resume]
     if: ${{ !cancelled() && (needs.deploy.result != 'skipped' || needs.deploy-cloudfront.result != 'skipped') }}
     permissions:
       contents: read

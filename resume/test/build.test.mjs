@@ -218,8 +218,73 @@ test('an output that cannot be replaced leaves no temporary file', async (t) => 
   assert.deepEqual(await readdir(join(folder, 'out')), ['resume.pdf']);
 });
 
+// Asks for the key of a page, the repo's own when page is undefined. The browser it names does not exist, so a run
+// that starts one fails.
+async function keyOf(t, { stats = goodStats, page, font = true } = {}) {
+  const folder = await makeFolder(t);
+  const args = ['--stats', join(folder, 'stats.json'), '--key'];
+  await writeFile(join(folder, 'stats.json'), typeof stats === 'string' ? stats : JSON.stringify(stats));
+  if (page !== undefined) {
+    await writeFile(join(folder, 'page.html'), page);
+    if (font) await writeFile(join(folder, 'inter.woff2'), font === true ? await readFile(pathOf('inter.woff2')) : font);
+    args.push('--page', join(folder, 'page.html'));
+  }
+  return run(args, { channel: 'no-such-browser' });
+}
+
+async function goodKey(t, options) {
+  const { code, stdout, stderr } = await keyOf(t, options);
+  assert.equal(code, 0, stderr);
+  assert.equal(stderr, '');
+  assert.match(stdout, /^[0-9a-f]{64}\r?\n$/);
+  return stdout.trim();
+}
+
+test('key: it follows the rounded numbers', async (t) => {
+  const key = await goodKey(t);
+  assert.equal(await goodKey(t, { stats: { ...goodStats, best_week_merged_prs: 699 } }), key);
+  assert.equal(await goodKey(t, { stats: { ...goodStats, tests_on_main: 1900 } }), key);
+  assert.notEqual(await goodKey(t, { stats: { ...goodStats, best_week_merged_prs: 700 } }), key);
+  assert.notEqual(await goodKey(t, { stats: { ...goodStats, tests_on_main: 2000 } }), key);
+});
+
+test('key: it follows the text of the page and the font, not the placeholder numbers', async (t) => {
+  const key = await goodKey(t);
+  assert.equal(await goodKey(t, { page: pageSource }), key);
+  assert.equal(await goodKey(t, { page: change(pageSource, testsMark, '<span data-stat="tests_on_main">1+</span>') }), key);
+  assert.notEqual(await goodKey(t, { page: change(pageSource, 'SKILLS', 'SKILL') }), key);
+  assert.notEqual(await goodKey(t, { page: pageSource, font: 'another font' }), key);
+});
+
+test('key: CRLF and LF line ends give the same one', async (t) => {
+  const lf = pageSource.replaceAll('\r\n', '\n');
+  assert.equal(await goodKey(t, { page: lf }), await goodKey(t, { page: change(lf, /\n/g, '\r\n') }));
+});
+
+for (const [what, options, reason] of [
+  ['stats that are not JSON', { stats: '{' }, /is not JSON/],
+  ['schema 2', { stats: { ...goodStats, schema: 2 } }, /schema .* is not 3/],
+  ['a number under 100', { stats: { ...goodStats, tests_on_main: 99 } }, /tests_on_main .* at least 100/],
+  ['an unknown mark', { page: insertAtEndOfBox('<span data-stat="projects_total"></span>') }, /unknown mark.*projects_total/],
+  ['a missing mark', { page: change(pageSource, testsMark, '$1') }, /no mark.*tests_on_main/],
+  ['a mark it cannot fill', { page: insertAtEndOfBox("<span data-stat='tests_on_main'>1</span>") }, /cannot be filled/],
+  ['a missing font file', { page: pageSource, font: false }, /Inter/],
+  ['a page without the font rule', { page: change(pageSource, /<style>@font-face.*<\/style>/, '') }, /Inter/],
+]) {
+  test(`key: ${what} gives none`, async (t) => {
+    const { code, stdout, stderr } = await keyOf(t, options);
+    assert.equal(code, 1);
+    assert.equal(stdout, '');
+    assert.match(stderr, /^The resume key was not made: [^\r\n]+\r?\n$/);
+    assert.match(stderr, reason);
+  });
+}
+
 test('wrong use exits 2 with a usage line', async () => {
-  for (const args of [[], ['--stats', 'a.json'], ['--out', 'a.pdf'], ['--stats', 'a.json', '--out', 'a.pdf', '--other']]) {
+  for (const args of [
+    [], ['--stats', 'a.json'], ['--out', 'a.pdf'], ['--stats', 'a.json', '--out', 'a.pdf', '--other'],
+    ['--key'], ['--stats', 'a.json', '--key', '--out', 'a.pdf'],
+  ]) {
     const { code, stdout, stderr } = await run(args);
     assert.equal(code, 2);
     assert.equal(stdout, '');

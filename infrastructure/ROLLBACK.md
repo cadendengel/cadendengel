@@ -36,10 +36,13 @@ gh run rerun "$RUN"
 This runs all its jobs again, so it builds and deploys the same commit again as `main`. Its limits:
 
 - GitHub allows it only for 30 days after the run.
-- Do not re-run a run that has jobs other than `changes`, `deploy`, `deploy-cloudfront` and
-  `check-live / browser` (`check-live` in older runs): older ones also deployed the AWS counter, which has
-  since been deleted.
+- Do not re-run a run that has jobs other than `changes`, `deploy`, `deploy-resume`,
+  `deploy-cloudfront` and `check-live / browser` (`check-live` in older runs): older ones also deployed the
+  AWS counter, which has since been deleted.
 - If `deploy-cloudfront` ran in it, the older CloudFront template is deployed too.
+- The resume changes too. A run with `deploy-resume` prints it from that commit's page and numbers; a run without
+  that job uploads that commit's `client/public/img/Caden_Dengel_Resume.pdf`. The next release from `main` prints
+  the current one again.
 - Running the workflow from another branch does not work: the AWS role trusts only `main`.
 
 If a limit rules it out, go straight to the lasting way.
@@ -56,12 +59,18 @@ git restore --source="$GOOD" --staged --worktree -- client
 git diff --cached --stat   # what the rollback changes
 ```
 
-Two things to look at before you commit:
+The rollback of `client/` does not bring back an older resume: the `deploy-resume` job prints it from
+`resume/page.html`, which stays the newest. Only its two rounded numbers come from `client/public/stats.json`, so
+they can go back until the next update of that file. To go back to an older resume, restore `resume/page.html`.
+
+Three things to look at before you commit:
 
 - If the page title changed in between, set `EXPECTED_TITLE` in `.github/scripts/check-site.sh` back too.
   CI fails while the two differ.
 - `client/README.md` went back as well. If it lost its link to this runbook, keep the current one:
   `git restore --source=origin/main --staged --worktree -- client/README.md`
+- The repo's copy of the resume PDF, which goes live only when no PDF is up, went back as well. Keep the current one:
+  `git restore --source=origin/main --staged --worktree -- client/public/img/Caden_Dengel_Resume.pdf`
 
 ```sh
 git commit -m "fix: Roll the site back to the last good version"

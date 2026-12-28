@@ -17,10 +17,12 @@ site to S3", the `deploy` job); no workflow deploys the Worker.
   `node resume/build.mjs --stats FILE --out FILE [--page FILE]` fills the page's two `data-stat` numbers from
   a stats.json, such as `client/public/stats.json`, and prints the one-page PDF with the installed Chrome, or
   Edge on Windows (`RESUME_CHANNEL` names another). When a check fails it exits 1 and leaves the `--out` file
-  as it was. Its tests are `npm ci` and `npm test` in `resume/`.
+  as it was. With `--key` in place of `--out` it prints one line, a hash of the filled page and its font, and
+  starts no browser. Its tests are `npm ci` and `npm test` in `resume/`.
 - CI (the `test` job in `.github/workflows/ci.yml`) runs lint, build and `npm test` on every pull
   request, plus the CloudFront www-redirect and free-plan-check tests, the live check's test
-  (`node .github/scripts/check-live.test.mjs`), the browser check's tests (`npm ci` and `npm test` in
+  (`node .github/scripts/check-live.test.mjs`), the resume deploy script's test
+  (`node .github/scripts/deploy-resume.test.mjs`), the browser check's tests (`npm ci` and `npm test` in
   `.github/live-check/`, after the client build; they start the installed Chrome, or Edge on Windows),
   the resume command's tests (`npm ci` and `npm test` in `resume/`) and the counter Worker's node tests
   (`npm test` in `infrastructure/counter-worker/`). It ends with
@@ -39,11 +41,16 @@ site to S3", the `deploy` job); no workflow deploys the Worker.
   every new color goes through the variables, so both themes work.
 - Images and the resume PDF are files with fixed names, cached for an hour: a replaced file shows
   up after the deploy's CloudFront invalidation.
+- The live resume PDF is made by the `deploy-resume` job after each site deploy, when `resume/page.html`, its
+  font or one of the two rounded numbers changed. `client/public/img/Caden_Dengel_Resume.pdf` is only the
+  fallback for when no PDF is live, so replacing that file does not change the live resume.
+- A wording change in `resume/page.html` needs Caden's yes. It never comes by itself from the design doc.
 - The copy is Caden's own voice: change wording only where the card asks.
 
 ## High-risk areas (a person reviews these)
 
 - `.github/workflows/deploy.yml`: production deploys, the AWS role, the CloudFront invalidation.
+- `.github/scripts/deploy-resume.sh`: uploads the live resume PDF with the same AWS role.
 - `infrastructure/`: the counter Worker, the deploy role's IAM policy files (`infrastructure/github-actions/`)
   and the CloudFront runbooks.
 - Never commit secrets or AWS credentials.

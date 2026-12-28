@@ -95,7 +95,7 @@ test('the screenshots are kept 14 days, only when a step failed', () => {
 
 test('every deploy calls it from check-live, with the same needs, if and permissions', () => {
   assert.equal(block(deploy, 'check-live', 2), [
-    '    needs: [changes, deploy, deploy-cloudfront]',
+    '    needs: [changes, deploy, deploy-cloudfront, deploy-resume]',
     "    if: ${{ !cancelled() && (needs.deploy.result != 'skipped' || needs.deploy-cloudfront.result != 'skipped') }}",
     '    permissions:',
     '      contents: read',
@@ -110,12 +110,58 @@ test('a deploy uploads the assets, the other files, projects.html and index.html
   const forever = '--cache-control "public,max-age=31536000,immutable"';
   assert.deepEqual(commands, [
     `aws s3 sync dist/assets s3://cadendengel/assets ${forever}`,
-    'aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "projects.html" --cache-control "public,max-age=3600"',
+    'aws s3 sync dist/ s3://cadendengel/ --delete --exclude "assets/*" --exclude "index.html" --exclude "projects.html" --exclude "img/Caden_Dengel_Resume.pdf" --cache-control "public,max-age=3600"',
     `aws s3 cp dist/projects.html s3://cadendengel/projects.html ${page}`,
     'aws s3 rm s3://cadendengel/projects.html',
     `aws s3 cp dist/index.html s3://cadendengel/index.html ${page}`,
     `aws s3 sync dist/assets s3://cadendengel/assets --delete ${forever}`,
   ]);
+});
+
+const stepsOf = (job) => block(block(deploy, job, 2), 'steps', 4).split(/^ {6}- /m).slice(1).map((step) => step.trim());
+
+test('the resume has a job of its own after the deploy job, with the same role', () => {
+  const job = block(deploy, 'deploy-resume', 2);
+  assert.equal(job.slice(0, job.indexOf('    steps:')), [
+    '    needs: [changes, deploy]',
+    '    runs-on: ubuntu-latest',
+    '    timeout-minutes: 10',
+    '    permissions:',
+    '      id-token: write',
+    '      contents: read',
+    '',
+  ].join('\n'));
+  assert.doesNotMatch(job, /^\s*(- )?(if|continue-on-error):/m);
+
+  const [checkout, node, credentials, script, ...more] = stepsOf('deploy-resume');
+  assert.deepEqual(more, []);
+  assert.match(checkout, /uses: actions\/checkout@/);
+  assert.match(node, /uses: actions\/setup-node@/);
+  assert.match(node, /^ {10}node-version: 22$/m);
+  assert.match(credentials, /uses: aws-actions\/configure-aws-credentials@/);
+  assert.ok(stepsOf('deploy').includes(credentials), 'the credentials step is not that of the deploy job');
+  assert.match(script, /^ {8}run: bash \.github\/scripts\/deploy-resume\.sh$/m);
+});
+
+test('the site does not wait for the resume, and the deploy job does nothing with it but leave it out', () => {
+  assert.match(block(deploy, 'deploy', 2), /^ {4}needs: changes$/m);
+  assert.match(block(deploy, 'deploy-cloudfront', 2), /^ {4}needs: \[changes, deploy\]$/m);
+  const lines = block(deploy, 'deploy', 2).split('\n').filter((line) => /resume/i.test(line));
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /aws s3 sync dist\/ .*--exclude "img\/Caden_Dengel_Resume\.pdf"/);
+});
+
+test('a change to the resume or its script deploys the site too', () => {
+  const [, site] = deploy.match(/^ {12}site:\n((?: {14}- .*\n)+)/m);
+  assert.deepEqual(site.trim().split(/\n\s*/), [
+    "- 'client/**'", "- 'resume/**'", "- '.github/scripts/deploy-resume.sh'", "- '.github/workflows/deploy.yml'",
+  ]);
+});
+
+test('nothing deletes the live resume', () => {
+  const script = readFileSync(new URL('../../scripts/deploy-resume.sh', import.meta.url), 'utf8');
+  assert.doesNotMatch(script, /s3 (rm|mv|sync)|delete-object|--delete/);
+  assert.deepEqual(deploy.match(/aws s3 rm .*/g), ['aws s3 rm s3://cadendengel/projects.html']);
 });
 
 // The commands the projects.html step gives aws, in a client/ folder that holds only the given files.

@@ -64,7 +64,8 @@ client/
 
 The site is served from S3 behind CloudFront at cadendengel.com. Every merge to `main` runs the GitHub Actions workflow `.github/workflows/deploy.yml` ("Deploy Vite site to S3"):
 
-- The `deploy` job builds `client/`, syncs `dist/` to S3 and invalidates the CloudFront cache.
+- The `deploy` job builds `client/`, syncs `dist/` to S3 and invalidates the CloudFront cache. It leaves the resume PDF out.
+- The `deploy-resume` job runs after it and prints the resume from `resume/page.html` and the numbers in `public/stats.json`. It uploads a new PDF only when the page, its font or one of the two rounded numbers changed. When that fails, the run turns red, the site stays released and the live PDF stays up; `public/img/Caden_Dengel_Resume.pdf` is uploaded only when no PDF is live.
 - The last job, `check-live`, calls `.github/workflows/live-check.yml` ("Live check") and shows as `check-live / browser`. It checks that the apex and www homepages answer with the site's title, then opens both and `https://cadendengel.com/projects.html` in a browser and compares each with the same page of a fresh build of the same commit. It turns the run red if either check fails, and keeps screenshots of a failed browser check for 14 days. To run it by hand without deploying: `gh workflow run live-check.yml --ref main`. To put the last good version back, follow the [rollback runbook](../infrastructure/ROLLBACK.md).
 - The counter Worker (`infrastructure/counter-worker/`) is not deployed by this workflow; a person deploys it with wrangler ([switch-over runbook](../infrastructure/counter-worker/README.md#switch-over)).
 
