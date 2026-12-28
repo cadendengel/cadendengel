@@ -1,7 +1,7 @@
 # GitHub Actions deploy role: what to apply in AWS
 
-The GitHub Actions deploy (`.github/workflows/deploy.yml`, jobs `deploy` and `deploy-cloudfront`) assumes role
-`arn:aws:iam::271995868497:role/TrustPolicy_cadendengel`. The files below are the source of truth
+The GitHub Actions deploy (`.github/workflows/deploy.yml`, jobs `deploy`, `deploy-resume` and
+`deploy-cloudfront`) assumes role `arn:aws:iam::271995868497:role/TrustPolicy_cadendengel`. The files below are the source of truth
 for that role. Nothing applies them automatically: a person with admin rights in account
 271995868497 applies them in the AWS console.
 
@@ -9,6 +9,11 @@ for that role. Nothing applies them automatically: a person with admin rights in
 | --- | --- | --- |
 | `github-actions-iam-policy.json` | What the deploy can do: sync the `cadendengel` website bucket (list, get, put, delete and abort multipart uploads) and create invalidations on distribution `EEFOQLPBESWP`. It also updates the imported `cadendengel-cloudfront` stack (the job checks it exists first and never creates it in practice), with CloudFront writes scoped to distribution `EEFOQLPBESWP`, the `cadendengel-www-to-apex` function and response headers policies (`response-headers-policy/*`, because a policy's id is assigned when it is created). See *CloudFront stack rights* below. | Role `TrustPolicy_cadendengel`, its permissions policy |
 | `github-actions-trust-policy.json` | Who may assume the role: only GitHub Actions runs on `main` of this repo. The subject carries GitHub's owner and repo ids, the format GitHub uses for this repo since 2026-12-21. | Role `TrustPolicy_cadendengel`, its trust policy (Trust relationships tab) |
+
+The `deploy-resume` job reads and replaces one object, `img/Caden_Dengel_Resume.pdf`, and invalidates its
+address. The statements `WebsiteBucket` and `CloudFrontInvalidation` already allow that, so nothing has to be
+applied for it. `s3:ListBucket` is needed too: without it S3 answers 403 instead of 404 for a missing PDF, and
+the job would not upload the repo's copy.
 
 The visit counter is not deployed by any workflow: it is the Cloudflare Worker in
 `infrastructure/counter-worker/`, which a person deploys with wrangler. The role needs no rights
