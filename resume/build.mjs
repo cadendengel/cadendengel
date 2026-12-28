@@ -1,13 +1,16 @@
 // Fills the two numbers of the resume page from a stats.json and prints the page as a one-page PDF. The output file
 // is replaced only when every check has passed; on any failure it stays as it was. The page's text is never printed
 // in a message.
+// With --key it prints no PDF but the resume's key: one line that changes only when the filled page or its font does.
 // Usage: node resume/build.mjs --stats <file> --out <file> [--page <file>]
+//        node resume/build.mjs --stats <file> --key [--page <file>]
 //   --stats <file>            a stats.json with schema 3, such as client/public/stats.json
 //   --out <file>              the PDF to write
+//   --key                     print the SHA-256 of the filled page and its font instead; starts no browser
 //   --page <file>             the page to print (default page.html beside this file)
 //   RESUME_CHANNEL=<channel>  installed browser to start (default chrome, msedge on Windows)
-// Exit code: 0 the PDF is written, 1 it is not, with the reason on one line, 2 wrong use.
-import { randomUUID } from 'node:crypto';
+// Exit code: 0 the PDF is written or the key printed, 1 it is not, with the reason on one line, 2 wrong use.
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,7 +18,7 @@ import { parseArgs } from 'node:util';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { chromium } from 'playwright-core';
 
-const usage = 'Usage: node resume/build.mjs --stats FILE --out FILE [--page FILE]';
+const usage = 'Usage: node resume/build.mjs --stats FILE --out FILE [--page FILE], or --stats FILE --key [--page FILE]';
 // The data-stat marks the page must have. Each is also the name of its field in stats.json.
 const marks = ['best_week_merged_prs', 'tests_on_main'];
 // A Letter sheet in CSS pixels.
@@ -26,14 +29,17 @@ const firstLine = (error) => String(error?.message ?? error).split('\n')[0];
 
 function readOptions() {
   const { values } = parseArgs({
-    options: { stats: { type: 'string' }, out: { type: 'string' }, page: { type: 'string' } },
+    options: {
+      stats: { type: 'string' }, out: { type: 'string' }, page: { type: 'string' }, key: { type: 'boolean' },
+    },
   });
-  for (const name of ['stats', 'out']) {
-    if (!values[name]) throw new Error(`--${name} is missing`);
-  }
+  if (!values.stats) throw new Error('--stats is missing');
+  if (!values.key && !values.out) throw new Error('--out is missing');
+  if (values.key && values.out !== undefined) throw new Error('--key and --out do not go together');
   return {
+    key: values.key,
     stats: resolve(values.stats),
-    out: resolve(values.out),
+    out: values.key ? undefined : resolve(values.out),
     page: values.page ? resolve(values.page) : fileURLToPath(new URL('page.html', import.meta.url)),
   };
 }
@@ -61,12 +67,15 @@ async function readNumbers(file) {
   }));
 }
 
-async function fillMarks(page, numbers) {
-  const found = await page.$$eval('[data-stat]', (elements) => elements.map((element) => element.dataset.stat));
+function checkMarks(found) {
   const unknown = found.find((name) => !marks.includes(name));
   if (unknown !== undefined) throw new Error(`the page has an unknown mark, data-stat ${JSON.stringify(unknown)}`);
   const missing = marks.find((name) => !found.includes(name));
   if (missing) throw new Error(`the page has no mark data-stat "${missing}"`);
+}
+
+async function fillMarks(page, numbers) {
+  checkMarks(await page.$$eval('[data-stat]', (elements) => elements.map((element) => element.dataset.stat)));
   await page.$$eval('[data-stat]', (elements, texts) => {
     for (const element of elements) element.textContent = texts[element.dataset.stat];
   }, numbers);
@@ -127,6 +136,31 @@ async function checkPageCount(pdf) {
   }
 }
 
+// The key of the resume these numbers give. Two prints of the same page can differ in bytes, so what goes into the
+// PDF is compared instead. Line ends are made the same first: a checkout on Windows can have CRLF.
+async function makeKey(file, numbers) {
+  const source = (await readFile(file, 'utf8').catch((error) => {
+    throw new Error(`${file} cannot be read (${error.code})`);
+  })).replaceAll('\r\n', '\n');
+  const found = [];
+  const filled = source.replace(/(<[^<>]*\bdata-stat="([^"]*)"[^<>]*>)[^<]*(?=<\/)/g, (_, tag, name) => {
+    found.push(name);
+    return `${tag}${numbers[name]}`;
+  });
+  checkMarks(found);
+  // A mark written in another way would keep its old number, and the key would not follow the new one.
+  if (source.match(/data-stat/g).length !== found.length) throw new Error('the page has a data-stat mark that cannot be filled');
+  const hash = createHash('sha256').update(filled);
+  const fonts = [...source.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map(([, name]) => name);
+  if (fonts.length === 0) throw new Error('the page names no font file for Inter');
+  for (const name of fonts) {
+    hash.update(await readFile(join(dirname(file), name)).catch((error) => {
+      throw new Error(`the font file ${name} for Inter cannot be read (${error.code})`);
+    }));
+  }
+  return hash.digest('hex');
+}
+
 async function replaceFile(file, bytes) {
   const temporary = join(dirname(file), `.${basename(file)}.${randomUUID()}.tmp`);
   try {
@@ -150,12 +184,16 @@ async function main() {
   }
   try {
     const numbers = await readNumbers(options.stats);
+    if (options.key) {
+      console.log(await makeKey(options.page, numbers));
+      return;
+    }
     const pdf = await printPage(options.page, numbers);
     await checkPageCount(pdf);
     await replaceFile(options.out, pdf);
     console.log(`${options.out}: ${marks.map((name) => `${name} ${numbers[name]}`).join(', ')}`);
   } catch (error) {
-    console.error(`The resume was not printed: ${firstLine(error)}`);
+    console.error(`${options.key ? 'The resume key was not made' : 'The resume was not printed'}: ${firstLine(error)}`);
     process.exitCode = 1;
   }
 }
