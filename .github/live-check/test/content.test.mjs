@@ -1,7 +1,8 @@
 // Runs check.mjs against stub sites whose content, answers or files differ from client/dist.
 // Run `npm run build` in client first.
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   allLoads, assertFails, assertLoads, assertOnlyReads, check, copy, good, scriptName, startStub, withHtml,
@@ -12,6 +13,7 @@ const json = (body, status = 200) => ({ status, type: 'application/json', body }
 const isCounter = (path) => path.startsWith('/api/counter/');
 const loadsCounter = '/api/counter/v1/cadendengel-portfolio/website-page-loads/';
 const picture = '/img/Profile_Picture.jpg';
+const resume = '/img/Caden_Dengel_Resume.pdf';
 
 test('a complete page passes, and every file is compared', async (t) => {
   const stub = await startStub(t, good, (path) =>
@@ -26,7 +28,7 @@ test('a complete page passes, and every file is compared', async (t) => {
   const files = readdirSync(good, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   assert.equal(stub.fileLog.length, files.length);
   assert.deepEqual(stub.fileLog.filter(({ method, cacheControl }) => method !== 'GET' || cacheControl !== 'no-cache'), []);
-  assert.ok(stub.fileLog.some(({ path }) => path === '/img/Caden_Dengel_Resume.pdf'));
+  assert.ok(stub.fileLog.some(({ path }) => path === resume));
 });
 
 test('a missing project card fails by its title', async (t) => {
@@ -88,18 +90,40 @@ test('a counter that never answers fails only that load', async (t) => {
     (path, count) => (path === loadsCounter && count === 1 ? { hang: true } : undefined));
 });
 
-for (const [name, file, makeDir] of [
-  ['page', '/index.html', () => copy('index.html', (html) => html.replace('</body>', '<!-- older --></body>'))],
-  ['resume', '/img/Caden_Dengel_Resume.pdf', () => copy('img/Caden_Dengel_Resume.pdf', () => 'an older resume')],
-]) {
-  test(`an older ${name} fails as not the deployed version`, async (t) => {
-    const dir = makeDir();
-    const stub = await startStub(t, dir, undefined, dir);
-    const result = await check(['--dist', good, stub.url]);
-    assert.equal(result.code, 1, result.output);
-    assertLoads(result.ok, 'OK', stub.url, allLoads, result.output);
-    assert.equal(result.filesFail.length, 1, result.output);
-    assert.match(result.filesFail[0],
-      new RegExp(`the site does not serve the deployed version: ${file} differs \\(1 of \\d+ files differ\\)`));
-  });
+// Runs the check against a site that serves dir, to the browser and to the file comparison.
+async function checkSiteOf(t, dir) {
+  const stub = await startStub(t, dir, undefined, dir);
+  const result = await check(['--dist', good, stub.url]);
+  assertLoads(result.ok, 'OK', stub.url, allLoads, result.output);
+  return { stub, result };
 }
+
+function assertOneFileFails(result, difference) {
+  assert.equal(result.code, 1, result.output);
+  assert.equal(result.filesFail.length, 1, result.output);
+  assert.match(result.filesFail[0],
+    new RegExp(`the site does not serve the deployed version: ${difference} \\(1 of \\d+ files differ\\)`));
+}
+
+test('an older page fails as not the deployed version', async (t) => {
+  const { result } = await checkSiteOf(t, copy('index.html', (html) => html.replace('</body>', '<!-- older --></body>')));
+  assertOneFileFails(result, '/index.html differs');
+});
+
+test('a resume with other bytes that is a PDF passes', async (t) => {
+  const { stub, result } = await checkSiteOf(t, copy(resume.slice(1), () => '%PDF-1.7 another print'));
+  assert.equal(result.code, 0, result.output);
+  assert.deepEqual(result.filesOk, [`OK ${stub.url} files`]);
+});
+
+test('a resume that is not a PDF fails', async (t) => {
+  const { result } = await checkSiteOf(t, copy(resume.slice(1), () => '<!doctype html><title>Not the resume</title>'));
+  assertOneFileFails(result, `${resume} is not a PDF`);
+});
+
+test('a resume that answers 404 fails', async (t) => {
+  const dir = copy(resume.slice(1), () => '%PDF-1.7 removed below');
+  rmSync(join(dir, resume));
+  const { result } = await checkSiteOf(t, dir);
+  assertOneFileFails(result, `${resume} answered 404`);
+});
