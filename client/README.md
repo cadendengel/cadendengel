@@ -49,10 +49,14 @@ client/
 │   └── img/           # Images and static assets
 ├── src/
 │   ├── App.jsx        # Main application component
+│   ├── ProjectClip.jsx # Silent clip in place of a project's still picture
+│   ├── homepageProjects.js # Picks the projects the homepage shows
 │   ├── App.css        # Component-specific styles
 │   ├── index.css      # Global styles and theme variables
-│   └── main.jsx       # Application entry point
-├── index.html         # HTML template
+│   ├── main.jsx       # Homepage entry point
+│   └── projects.jsx   # Entry point of the page with every project
+├── index.html         # Homepage HTML template
+├── projects.html      # HTML template of /projects.html, the page with every project
 └── package.json       # Dependencies and scripts
 ```
 
@@ -61,7 +65,7 @@ client/
 The site is served from S3 behind CloudFront at cadendengel.com. Every merge to `main` runs the GitHub Actions workflow `.github/workflows/deploy.yml` ("Deploy Vite site to S3"):
 
 - The `deploy` job builds `client/`, syncs `dist/` to S3 and invalidates the CloudFront cache.
-- The last job, `check-live`, checks that the apex and www homepages answer with the site's title and turns the run red if they do not. To put the last good version back, follow the [rollback runbook](../infrastructure/ROLLBACK.md).
+- The last job, `check-live`, calls `.github/workflows/live-check.yml` ("Live check") and shows as `check-live / browser`. It checks that the apex and www homepages answer with the site's title, then opens both and `https://cadendengel.com/projects.html` in a browser and compares each with the same page of a fresh build of the same commit. It turns the run red if either check fails, and keeps screenshots of a failed browser check for 14 days. To run it by hand without deploying: `gh workflow run live-check.yml --ref main`. To put the last good version back, follow the [rollback runbook](../infrastructure/ROLLBACK.md).
 - The counter Worker (`infrastructure/counter-worker/`) is not deployed by this workflow; a person deploys it with wrangler ([switch-over runbook](../infrastructure/counter-worker/README.md#switch-over)).
 
 ### Counter API Proxy Requirement

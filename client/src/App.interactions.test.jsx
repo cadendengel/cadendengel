@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react'
-import App from './App'
+import { render, screen, cleanup, fireEvent, within, waitFor, act } from '@testing-library/react'
+import App, { projects } from './App'
 
 // jsdom has no matchMedia: answer the two queries the page asks.
 const stubMatchMedia = ({ dark = false, reduce = true } = {}) => {
@@ -29,7 +29,12 @@ beforeEach(() => {
   resetState()
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ value: 1 }) })))
   vi.stubGlobal('scrollTo', vi.fn())
+  // jsdom has no IntersectionObserver: no project clip comes into view.
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   stubMatchMedia()
+  // jsdom has no layout and plays no media: project clips stay out of view unless a test says otherwise.
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -46,19 +51,20 @@ describe('project pop-up', () => {
     render(<App />)
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
     const texts = (selector) => [...dialog.querySelectorAll(selector)].map((el) => el.textContent)
 
-    expect(within(dialog).getByRole('heading', { name: 'FiberSync' })).toBeTruthy()
-    expect(within(dialog).getByText('A real-time chat app with channels and DMs. Built with two and a half classmates.')).toBeTruthy()
-    expect(texts('.tech-badge')).toEqual(['React', 'Python', 'Flask', 'Socket.IO', 'MongoDB', 'Firebase Hosting', 'Render', 'Jest', 'Pytest'])
+    expect(within(dialog).getByRole('heading', { name: 'Meal Prep Pantry' })).toBeTruthy()
+    expect(within(dialog).getByText('A meal builder that tracks macros and cost using real grocery store product data.')).toBeTruthy()
+    expect(texts('.tech-badge')).toEqual(['React', 'Vite', 'Node.js', 'Vercel Serverless', 'MongoDB Atlas', 'Tesseract.js', 'JWT', 'Vitest', 'Playwright'])
     expect(texts('.project-features li')).toEqual([
-      'Messages show up for everyone in real time',
-      'Channels and DMs',
-      'Salted, hashed passwords',
-      'Tests on the frontend and backend',
+      'Save an ingredient once, reuse it in any meal',
+      'Scan a nutrition label or look up a barcode',
+      'Macros per meal and per serving',
+      'Tracks what each meal costs',
+      'Shopping list grouped by store',
     ])
-    expect(within(dialog).getByText(/^We started with regular API calls and moved to WebSockets/)).toBeTruthy()
+    expect(within(dialog).getByText(/^Nutrition labels come in a lot of layouts/)).toBeTruthy()
   })
 
   it.each([
@@ -69,7 +75,7 @@ describe('project pop-up', () => {
     render(<App />)
     expect(document.body.style.overflow).toBe('')
 
-    const { opener } = openProject('FiberSync')
+    const { opener } = openProject('Meal Prep Pantry')
     expect(document.body.style.overflow).toBe('hidden')
     expect(document.activeElement).toBe(closeButton())
 
@@ -81,18 +87,18 @@ describe('project pop-up', () => {
 
   it('stays open on a click inside the panel and on other keys', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
 
     fireEvent.click(dialog)
-    fireEvent.click(within(dialog).getByRole('heading', { name: 'FiberSync' }))
+    fireEvent.click(within(dialog).getByRole('heading', { name: 'Meal Prep Pantry' }))
     fireEvent.keyDown(document, { key: 'a' })
 
-    expect(screen.getByRole('dialog', { name: 'FiberSync' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Meal Prep Pantry' })).toBeTruthy()
   })
 
   it('wraps Tab and Shift+Tab inside the panel', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
     const lastLink = within(dialog).getAllByRole('link').at(-1)
 
     fireEvent.keyDown(closeButton(), { key: 'Tab', shiftKey: true })
@@ -104,7 +110,7 @@ describe('project pop-up', () => {
 
   it('has no Links section for a project with no links', () => {
     render(<App />)
-    const { dialog } = openProject('Sonar')
+    const { dialog } = openProject('Haystack')
 
     expect(within(dialog).getByRole('heading', { name: 'Challenge' })).toBeTruthy()
     expect(within(dialog).queryByRole('heading', { name: 'Links' })).toBeNull()
@@ -114,50 +120,238 @@ describe('project pop-up', () => {
   const techStackSection = (dialog) => within(dialog).getByRole('heading', { name: 'Tech Stack' }).parentElement
 
   it("shows the project's picture in the pop-up", () => {
-    render(<App />)
-    const { dialog } = openProject('FiberSync')
+    render(<App page="projects" />)
+    const { dialog } = openProject('Visionary')
     const images = dialog.querySelectorAll('img')
 
     expect(images).toHaveLength(1)
-    expect(images[0].getAttribute('src')).toBe('/img/fibersync-preview.jpg')
-    expect(images[0].getAttribute('width')).toBe('960')
-    expect(images[0].getAttribute('height')).toBe('477')
+    expect(images[0].getAttribute('src')).toBe('/img/visionary-preview.jpg')
+    expect(images[0].getAttribute('width')).toBe('720')
+    expect(images[0].getAttribute('height')).toBe('812')
     expect(images[0].previousElementSibling).toBe(dialog.querySelector('.modal-summary'))
     expect(images[0].nextElementSibling).toBe(techStackSection(dialog))
     expect(document.activeElement).toBe(closeButton())
   })
 
   it('has no picture for a project without one', () => {
-    render(<App />)
-    const { dialog } = openProject('Sonar')
+    render(<App page="projects" />)
+    const { dialog } = openProject('MLE Healthcare Extension')
 
-    expect(dialog.querySelector('img')).toBeNull()
+    expect(dialog.querySelector('img, video')).toBeNull()
     expect(dialog.querySelector('.modal-summary').nextElementSibling).toBe(techStackSection(dialog))
   })
 
+  // Visionary is the only project with a still picture, so its imageAlt is taken away to see the fallback.
   it.each([
-    ['Visionary', 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
-    ['FiberSync', 'FiberSync screenshot'],
-  ])('describes the picture of %s on its card and in its pop-up', (title, alt) => {
-    render(<App />)
-    const card = screen.getByRole('button', { name: `View details for ${title}` }).closest('article')
-    const { dialog } = openProject(title)
+    ['its imageAlt', true, 'Pan/tilt camera and laser mount wired to a breadboard and an Arduino on a table'],
+    ['its title when it has no imageAlt', false, 'Visionary screenshot'],
+  ])('describes a picture on the card and in the pop-up with %s', (_name, hasAlt, alt) => {
+    const visionary = projects.find((project) => project.id === 'visionary')
+    const { imageAlt } = visionary
+    if (!hasAlt) delete visionary.imageAlt
+    try {
+      render(<App page="projects" />)
+      const card = screen.getByRole('button', { name: 'View details for Visionary' }).closest('article')
+      const { dialog } = openProject('Visionary')
 
-    expect(card.querySelector('img').getAttribute('alt')).toBe(alt)
-    expect(dialog.querySelector('img').getAttribute('alt')).toBe(alt)
+      expect(card.querySelector('img').getAttribute('alt')).toBe(alt)
+      expect(dialog.querySelector('img').getAttribute('alt')).toBe(alt)
+    } finally {
+      visionary.imageAlt = imageAlt
+    }
   })
 
   it('hides a picture that fails to load', () => {
-    render(<App />)
-    const { dialog } = openProject('FiberSync')
+    render(<App page="projects" />)
+    const { dialog } = openProject('Visionary')
     const image = dialog.querySelector('img')
 
     fireEvent.error(image)
 
     expect(image.style.display).toBe('none')
-    expect(within(dialog).getByRole('heading', { name: 'FiberSync' })).toBeTruthy()
+    expect(within(dialog).getByRole('heading', { name: 'Visionary' })).toBeTruthy()
     expect(dialog.querySelector('.modal-summary')).toBeTruthy()
     expect(techStackSection(dialog)).toBeTruthy()
+  })
+})
+
+describe('project clip', () => {
+  const haystack = projects.find((project) => project.id === 'haystack')
+  const original = { ...haystack }
+  const PICTURE = '/img/made-up.jpg'
+  const CLIP = '/img/made-up.mp4'
+  let observers
+  let play
+
+  // jsdom has no layout: say by hand which clip is in view.
+  const setInView = (video, isIntersecting) => act(() => {
+    observers.filter((o) => o.targets.has(video)).forEach((o) => o.callback([{ target: video, isIntersecting }]))
+  })
+  const haystackCard = () => document.getElementById('project-haystack')
+  const clipIn = (root) => root.querySelector('video')
+  const clipButton = (root, action) => within(root).queryByRole('button', { name: `${action} the Haystack clip` })
+
+  beforeEach(() => {
+    Object.assign(haystack, { image: PICTURE, imageWidth: 960, imageHeight: 540, imageAlt: 'A made-up clip', clip: CLIP })
+    stubMatchMedia({ reduce: false })
+    observers = []
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback) {
+        this.callback = callback
+        this.targets = new Set()
+        observers.push(this)
+      }
+      observe(target) { this.targets.add(target) }
+      disconnect() { this.targets.clear() }
+    })
+    // jsdom does not play media: keep only the state and the events.
+    const running = new WeakSet()
+    play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function () {
+      if (!running.has(this)) {
+        running.add(this)
+        fireEvent.play(this)
+      }
+      return Promise.resolve()
+    })
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function () {
+      if (running.delete(this)) fireEvent.pause(this)
+    })
+  })
+
+  afterEach(() => {
+    cleanup()
+    for (const key of Object.keys(haystack)) delete haystack[key]
+    Object.assign(haystack, original)
+  })
+
+  it('is a muted, looping, inline video with the picture as poster, only on cards with a clip', () => {
+    render(<App page="projects" />)
+    const video = clipIn(haystackCard())
+
+    expect([...document.querySelectorAll('video')].map((el) => el.closest('article').id).sort())
+      .toEqual(projects.filter((project) => project.clip).map((project) => `project-${project.id}`).sort())
+    expect(video.muted).toBe(true)
+    expect(video.loop).toBe(true)
+    expect(video.hasAttribute('playsinline')).toBe(true)
+    expect(video.getAttribute('preload')).toBe('none')
+    expect(video.getAttribute('poster')).toBe(PICTURE)
+    expect(video.getAttribute('width')).toBe('960')
+    expect(video.getAttribute('height')).toBe('540')
+    expect(video.getAttribute('aria-label')).toBe('A made-up clip')
+    expect(haystackCard().querySelector('img')).toBeNull()
+  })
+
+  it('names no file before it is in view, plays in view and stops out of view', () => {
+    render(<App />)
+    const video = clipIn(haystackCard())
+    expect(video.hasAttribute('src')).toBe(false)
+    expect(play).not.toHaveBeenCalled()
+
+    setInView(video, true)
+    expect(video.getAttribute('src')).toBe(CLIP)
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+
+    setInView(video, false)
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+
+    setInView(video, true)
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+  })
+
+  it('pauses and starts with the button without opening the pop-up, and stays paused after scrolling', () => {
+    render(<App />)
+    const video = clipIn(haystackCard())
+    setInView(video, true)
+
+    fireEvent.click(clipButton(haystackCard(), 'Pause'))
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+    setInView(video, false)
+    setInView(video, true)
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+
+    fireEvent.click(clipButton(haystackCard(), 'Play'))
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    fireEvent.click(video)
+    expect(screen.getByRole('dialog', { name: 'Haystack' })).toBeTruthy()
+  })
+
+  it('waits for the button with reduced motion', () => {
+    stubMatchMedia({ reduce: true })
+    render(<App />)
+    const video = clipIn(haystackCard())
+
+    setInView(video, true)
+    expect(video.hasAttribute('src')).toBe(false)
+    expect(play).not.toHaveBeenCalled()
+
+    fireEvent.click(clipButton(haystackCard(), 'Play'))
+    expect(video.getAttribute('src')).toBe(CLIP)
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+  })
+
+  it('keeps the button on Play when the browser refuses to start the clip', async () => {
+    play.mockImplementation(() => Promise.reject(new DOMException('Not allowed', 'NotAllowedError')))
+    render(<App />)
+
+    setInView(clipIn(haystackCard()), true)
+    await act(async () => {})
+    expect(play).toHaveBeenCalled()
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+  })
+
+  it('plays in the pop-up while the clip on the card is stopped', () => {
+    render(<App />)
+    setInView(clipIn(haystackCard()), true)
+    const { dialog } = openProject('Haystack')
+    const video = clipIn(dialog)
+
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+    expect(video.getAttribute('poster')).toBe(PICTURE)
+    expect(video.hasAttribute('src')).toBe(false)
+    setInView(video, true)
+    expect(video.getAttribute('src')).toBe(CLIP)
+
+    // Haystack has no links, so the clip's button is the last stop.
+    const button = clipButton(dialog, 'Pause')
+    button.focus()
+    fireEvent.keyDown(button, { key: 'Tab' })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close details' }))
+
+    fireEvent.click(button)
+    expect(clipButton(dialog, 'Play')).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+  })
+
+  it('shows the still picture when the clip fails, and keeps the focus in place', () => {
+    render(<App />)
+    const { dialog } = openProject('Haystack')
+
+    for (const [root, focusName] of [[haystackCard(), 'View details for Haystack'], [dialog, 'Close details']]) {
+      clipButton(root, 'Play').focus()
+      fireEvent.error(clipIn(root))
+
+      expect(clipIn(root)).toBeNull()
+      expect(clipButton(root, 'Play')).toBeNull()
+      expect(root.querySelector('img').getAttribute('src')).toBe(PICTURE)
+      expect(root.querySelector('img').getAttribute('alt')).toBe('A made-up clip')
+      expect(document.activeElement).toBe(within(root).getByRole('button', { name: focusName }))
+    }
+  })
+
+  it('ignores a clip without a picture', () => {
+    delete haystack.image
+    render(<App />)
+    const { dialog } = openProject('Haystack')
+
+    expect(clipIn(haystackCard())).toBeNull()
+    expect(clipIn(dialog)).toBeNull()
+    expect(haystackCard().querySelector('.project-image-placeholder').textContent).toBe('Haystack')
+    expect(dialog.querySelector('.modal-clip')).toBeNull()
   })
 })
 
@@ -226,7 +420,7 @@ describe('links', () => {
 
   it('are safe when they open a new tab, in the page and in a pop-up', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
     const newTabLinks = [...document.querySelectorAll('a[target="_blank"]')]
 
     expect(newTabLinks.some((link) => dialog.contains(link))).toBe(true)
@@ -238,18 +432,25 @@ describe('links', () => {
 
   it('match the project in its pop-up', () => {
     render(<App />)
-    const { dialog } = openProject('FiberSync')
+    const { dialog } = openProject('Meal Prep Pantry')
 
-    expect(within(dialog).getByRole('link', { name: /Live Demo/ }).getAttribute('href')).toBe('https://fibersync-fd2e2.web.app/')
-    expect(within(dialog).getByRole('link', { name: /GitHub/ }).getAttribute('href')).toBe('https://github.com/cadendengel/FiberSync/')
+    expect(within(dialog).getByRole('link', { name: /Live Demo/ }).getAttribute('href')).toBe('https://meal-prep-pantry.vercel.app/')
+    expect(within(dialog).getByRole('link', { name: /GitHub/ }).getAttribute('href')).toBe('https://github.com/cadendengel/meal-prep-pantry/')
   })
 
-  it('open the project pop-up from How I Work', () => {
+  it.each(['FiberSync', 'Visionary', 'MLE Healthcare Extension'])('open the pop-up of %s, which has no card, from How I Work and take the focus back', async (title) => {
     render(<App />)
+    expect(screen.queryByRole('button', { name: `View details for ${title}` })).toBeNull()
     const howIWork = screen.getByRole('heading', { name: 'How I Work' }).closest('section')
+    const link = within(howIWork).getByRole('link', { name: title })
 
-    fireEvent.click(within(howIWork).getByRole('link', { name: 'FiberSync' }))
-    expect(screen.getByRole('dialog', { name: 'FiberSync' })).toBeTruthy()
+    link.focus()
+    fireEvent.click(link)
+    expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close details' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(link))
   })
 
   it('scroll to the projects with View My Work', () => {

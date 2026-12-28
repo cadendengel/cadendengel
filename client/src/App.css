@@ -164,7 +164,7 @@ main > section + section::before,
   background: linear-gradient(135deg, var(--accent) 0%, var(--muted) 100%);
 }
 
-.project-image-wrap img {
+.project-image-wrap :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -172,11 +172,19 @@ main > section + section::before,
   transition: transform 0.35s ease;
 }
 
-#project-pricewatch .project-image-wrap img {
-  object-position: left center;
+#project-pricewatch .project-image-wrap :is(img, video) {
+  object-position: center top;
 }
 
-.project-card:hover .project-image-wrap img {
+#project-factory .project-image-wrap :is(img, video) {
+  object-position: center top;
+}
+
+#project-meal-prep-pantry .project-image-wrap :is(img, video) {
+  object-position: center top;
+}
+
+.project-card:hover .project-image-wrap :is(img, video) {
   transform: scale(1.04);
 }
 
@@ -225,7 +233,8 @@ main > section + section::before,
   flex: 1;
 }
 
-.project-details-btn {
+.project-details-btn,
+.all-projects-label {
   align-self: flex-start;
   margin-top: 0.5rem;
   background: transparent;
@@ -239,9 +248,24 @@ main > section + section::before,
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.project-details-btn:hover {
+.project-details-btn:hover,
+.all-projects-label:hover {
   background: var(--accent);
   color: var(--accent-contrast);
+}
+
+/* A button does not take the page's font: give the label the font of View Details. */
+.all-projects-label {
+  font-family: Arial, sans-serif;
+}
+
+/* The homepage's last card is a link: keep the global link color and underline off its text. */
+.all-projects-card {
+  color: var(--text);
+}
+
+.all-projects-card:hover {
+  text-decoration: none;
 }
 
 .project-tech {
@@ -326,6 +350,40 @@ main > section + section::before,
   max-height: 320px;
   margin: 0 auto;
   border-radius: 8px;
+}
+
+/* A clip in the pop-up: the box has its final size before anything loads */
+.modal-clip {
+  position: relative;
+  width: min(100%, 320px * var(--clip-ratio));
+  aspect-ratio: var(--clip-ratio);
+  margin: 0 auto;
+}
+
+.modal-clip :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.clip-toggle {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 1; /* above .project-image-overlay */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 .modal-section {
@@ -418,6 +476,19 @@ main > section + section::before,
 
 .skip-link:focus {
   top: 0;
+}
+
+/* Projects page */
+.back-link {
+  display: inline-block;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+
+.projects h2 {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+  font-size: 1.75rem;
 }
 
 /* Hero Meta Information */
@@ -513,6 +584,130 @@ main > section + section::before,
   color: var(--muted);
 }
 
+/* My Software Factory: the numbers of /stats.json */
+.factory-stats {
+  padding: 40px 0;
+}
+
+/* Keeps the section's space until the numbers are there */
+.factory-stats-loading {
+  visibility: hidden;
+}
+
+.factory-stats h3 {
+  margin-bottom: 0.5rem;
+  font-size: 28px;
+}
+
+/* No single word alone on a last line */
+.factory-stats p {
+  text-wrap: balance;
+}
+
+.factory-stats-intro {
+  max-width: 640px;
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.factory-stats-card {
+  background: var(--card);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 36px 36px 22px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+.factory-stats-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.factory-stats-big {
+  margin: 0;
+  font-size: min(116px, 10vw);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--accent-text);
+}
+
+.factory-stats-big-label {
+  margin: 0.75rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.factory-stats-numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 24px;
+}
+
+.factory-stats-value {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.factory-stats-label {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.factory-stats-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .factory-stats-bottom {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+.factory-stats-bottom p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+@media (max-width: 940px) {
+  .factory-stats-card {
+    padding: 28px 24px 18px;
+  }
+
+  .factory-stats-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .factory-stats-big {
+    font-size: min(116px, 20vw);
+  }
+}
+
+@media (max-width: 520px) {
+  .factory-stats-numbers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
 /* Footer Enhancement */
 .footer-content {
   display: flex;
@@ -568,6 +763,8 @@ main > section + section::before,
 }
 
 .project-image-placeholder {
+  padding: 0 1rem;
+  text-align: center;
   position: absolute;
   inset: 0;
   display: flex;
