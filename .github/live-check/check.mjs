@@ -13,7 +13,8 @@
 //   WAIT=<seconds>                wait between tries (default 20)
 //   LIVE_CHECK_TIME_LIMIT=<s>     seconds for the whole run (default 600); then it starts nothing new and fails
 //   LIVE_CHECK_CHANNEL=<channel>  installed browser to start (default chrome, msedge on Windows)
-//   LIVE_CHECK_SCREENSHOTS=<dir>  where a failed load's screenshot goes (default screenshots/ beside this file)
+//   LIVE_CHECK_SCREENSHOTS=<dir>  where the screenshot of a load's latest failed try goes (default screenshots/
+//                                 beside this file); it is removed when the load passes later
 //   LIVE_CHECK_LINKS=on|off       whether to check the links (default on)
 //   LIVE_CHECK_LISTS_BASE=<url>   where easylist.txt and easyprivacy.txt are (default https://easylist.to/easylist)
 // Exit code: 0 every load, file comparison and link is good, 1 one never was, 2 wrong use. A link to another
@@ -345,10 +346,16 @@ function findProblems(site, reference, expected) {
   return problems;
 }
 
-async function saveScreenshot(page, folder, load) {
+function screenshotPath(folder, load) {
   const name = `${load.number}-${new URL(load.url).host}-${load.theme}-${load.width}${load.engine ? '-adblock' : ''}.png`.replace(/[^\w.-]/g, '_');
-  const path = join(folder, name);
+  return join(folder, name);
+}
+
+async function saveScreenshot(page, path, load) {
   try {
+    // page.screenshot() waits for a stylesheet that is still loading, so the loading is stopped first. Not with
+    // window.stop(): page.evaluate() hangs when the page itself never answered.
+    await within(renderTimeout, page.context().newCDPSession(page).then((session) => session.send('Page.stopLoading')), 'stopping the page');
     await page.screenshot({ path, fullPage: true });
     console.log(`Screenshot: ${path}`);
   } catch (error) {
@@ -382,7 +389,9 @@ async function tryItems(browser, referenceUrl, dist, entries, limit, screenshots
     }
     const problems = await open(browser, load.url, load, async (site) => {
       const found = findProblems(site, references.get(key), pages.get(path));
-      if (found.length > 0 && screenshots) await saveScreenshot(site.page, screenshots, load);
+      const screenshot = screenshotPath(screenshots, load);
+      if (found.length > 0) await saveScreenshot(site.page, screenshot, load);
+      else await rm(screenshot, { force: true });
       return found;
     }).catch((error) => [firstLine(error)]);
     report(entry, problems);
@@ -484,7 +493,7 @@ async function run({ dist, urls, lists, checkLinks, attempts, wait, timeLimit, c
         console.log(`Try ${attempt - 1} of ${attempts}: ${count(failed.length)} not good yet, trying again in ${wait} s`);
         await sleep(wait * 1000);
       }
-      failed = await tryItems(browser, referenceUrl, dist, failed, limit, attempt === attempts && screenshots);
+      failed = await tryItems(browser, referenceUrl, dist, failed, limit, screenshots);
       await tryLinks(browser, linkState, limit);
     }
 
