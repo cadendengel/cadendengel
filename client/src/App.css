@@ -379,11 +379,72 @@ main > section + section::before,
   width: 44px;
   height: 44px;
   padding: 0;
-  background: var(--card);
-  color: var(--text);
-  border: 1px solid var(--muted);
-  border-radius: 50%;
+  background: none;
+  color: #fff; /* the same in both themes */
+  border: 0;
   cursor: pointer;
+  opacity: 0; /* stays reachable with Tab */
+  transition: opacity 0.2s ease;
+}
+
+.clip-toggle svg {
+  filter: drop-shadow(0 1px 3px rgba(43, 10, 11, 0.7));
+  transition: transform 0.2s ease;
+}
+
+/* Keeps the symbol readable where it shows without the maroon hover */
+.clip-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 88px;
+  background: linear-gradient(transparent, rgba(43, 20, 20, 0.38) 45%, rgba(43, 20, 20, 0.78));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.modal-clip .clip-fade {
+  border-radius: 0 0 8px 8px;
+}
+
+.project-card:hover .clip-toggle,
+.clip-toggle:focus-visible,
+.clip-toggle:focus-visible ~ .clip-fade,
+.modal-clip:hover :is(.clip-toggle, .clip-fade) {
+  opacity: 1;
+}
+
+/* Keyboard focus anywhere in the card; a mouse click alone does not count */
+.project-card:has(:focus-visible) :is(.clip-toggle, .clip-fade) {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .clip-toggle:hover svg {
+    transform: scale(1.2);
+  }
+}
+
+@media (hover: none) {
+  .clip-toggle,
+  .clip-fade {
+    opacity: 1;
+  }
+}
+
+/* No fade under the maroon hover: keep this after the rules that show it */
+.project-card:hover .clip-fade {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-toggle,
+  .clip-toggle svg,
+  .clip-fade {
+    transition: none;
+  }
 }
 
 .modal-section {

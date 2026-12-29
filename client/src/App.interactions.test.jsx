@@ -241,6 +241,22 @@ describe('project clip', () => {
     expect(haystackCard().querySelector('img')).toBeNull()
   })
 
+  it('has a 28 px symbol and a fade only where there is a clip', () => {
+    render(<App page="projects" />)
+
+    for (const card of document.querySelectorAll('article')) {
+      const hasClip = card.querySelector('video') !== null
+      expect(card.querySelectorAll('.clip-toggle')).toHaveLength(hasClip ? 1 : 0)
+      expect(card.querySelectorAll('.clip-fade')).toHaveLength(hasClip ? 1 : 0)
+    }
+    const symbol = clipButton(haystackCard(), 'Play').querySelector('svg')
+    expect([symbol.getAttribute('width'), symbol.getAttribute('height')]).toEqual(['28', '28'])
+    // The stylesheet reaches the fade from the focused button, and it is not spoken.
+    const fade = clipButton(haystackCard(), 'Play').nextElementSibling
+    expect(fade.className).toBe('clip-fade')
+    expect(fade.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('names no file before it is in view, plays in view and stops out of view', () => {
     render(<App />)
     const video = clipIn(haystackCard())
@@ -337,6 +353,7 @@ describe('project clip', () => {
 
       expect(clipIn(root)).toBeNull()
       expect(clipButton(root, 'Play')).toBeNull()
+      expect(root.querySelector('.clip-fade')).toBeNull()
       expect(root.querySelector('img').getAttribute('src')).toBe(PICTURE)
       expect(root.querySelector('img').getAttribute('alt')).toBe('A made-up clip')
       expect(document.activeElement).toBe(within(root).getByRole('button', { name: focusName }))
