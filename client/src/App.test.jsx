@@ -228,7 +228,7 @@ describe('projects', () => {
       expect(videos[0].getAttribute('poster')).toBe('/img/caughtondash-preview.jpg')
       expect(videos[0].getAttribute('width')).toBe('1600')
       expect(videos[0].getAttribute('height')).toBe('800')
-      expect(videos[0].getAttribute('aria-label')).toBe('CaughtOnDash clip page: a dashcam video of a city street plays, then the page moves down to the summary the app wrote, which says cars, traffic signs, traffic lights and buses are in view, followed by the tags and viewer comments')
+      expect(videos[0].getAttribute('aria-label')).toBe('CaughtOnDash feed with dashcam videos of a snowy road, a rainy road and a bridge, then a search for bus that finds one video: it opens with the summary the app wrote and a list of what was seen and when, and a click on the time next to bus jumps the video to a bus on a city street')
     }
 
     expect(projects.find((project) => project.id === 'caughtondash').clip).toBe('/img/caughtondash-preview.mp4')
