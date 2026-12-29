@@ -24,6 +24,8 @@ export function watch(page) {
   page.on('requestfailed', (request) => {
     // An error status says more than the browser giving up on the same request.
     if (requests.has(request)) return;
+    // Browsers cancel requests for a clip as a normal part of loading and playing it.
+    if (request.resourceType() === 'media' && request.failure()?.errorText === 'net::ERR_ABORTED') return;
     requests.set(request, isRead(request) ? `failed (${request.failure()?.errorText ?? 'no reason given'})` : null);
   });
   return { errors, requests };
