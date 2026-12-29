@@ -11,6 +11,7 @@
 //   --lists <file>                use the ad-block rules in this file and download none
 //   ATTEMPTS=<n>                  tries per check and link (default 5); only failed ones are tried again
 //   WAIT=<seconds>                wait between tries (default 20)
+//   LIVE_CHECK_TIME_LIMIT=<s>     seconds for the whole run (default 600); then it starts nothing new and fails
 //   LIVE_CHECK_CHANNEL=<channel>  installed browser to start (default chrome, msedge on Windows)
 //   LIVE_CHECK_SCREENSHOTS=<dir>  where a failed load's screenshot goes (default screenshots/ beside this file)
 //   LIVE_CHECK_LINKS=on|off       whether to check the links (default on)
@@ -93,6 +94,10 @@ function readOptions() {
   if (!/^[1-9]\d*$/.test(attempts)) throw new Error('ATTEMPTS must be a whole number of at least 1');
   const wait = process.env.WAIT || '20';
   if (!/^\d+(\.\d+)?$/.test(wait)) throw new Error('WAIT must be a number of seconds, 0 or more');
+  const timeLimit = process.env.LIVE_CHECK_TIME_LIMIT || '600';
+  if (!/^\d+(\.\d+)?$/.test(timeLimit) || Number(timeLimit) === 0) {
+    throw new Error('LIVE_CHECK_TIME_LIMIT must be a number of seconds above 0');
+  }
   const checkLinks = process.env.LIVE_CHECK_LINKS || 'on';
   if (!['on', 'off'].includes(checkLinks)) throw new Error('LIVE_CHECK_LINKS must be on or off');
   // A rollback can bring back a build from before projects.html, while the workflow still names the page.
@@ -109,6 +114,7 @@ function readOptions() {
     lists: values.lists === undefined ? null : readFileSync(values.lists, 'utf8'),
     attempts: Number(attempts),
     wait: Number(wait),
+    timeLimit: Number(timeLimit),
     channel: process.env.LIVE_CHECK_CHANNEL || (process.platform === 'win32' ? 'msedge' : 'chrome'),
     screenshots: resolve(process.env.LIVE_CHECK_SCREENSHOTS || fileURLToPath(new URL('screenshots/', import.meta.url))),
   };
