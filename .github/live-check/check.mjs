@@ -505,7 +505,7 @@ async function run({ dist, urls, lists, checkLinks, attempts, wait, timeLimit, c
     ].map((line) => line.replace(/\s+/g, ' '));
     for (const line of failures) console.log(`FAIL ${line}`);
     if (limit.gaveUp) {
-      return fail(`Live check failed: ${count(failed.length)} are wrong, gave up after the time limit of ${timeLimit} s: ${failures[0]}`.slice(0, summaryLength));
+      return fail(`Live check failed: ${count(failed.length)} are wrong, gave up after the time limit of ${timeLimit} s: ${failures[0]}`.slice(0, summaryLength).trimEnd());
     }
     if (failures.length > 0) {
       return fail(`Live check failed: ${count(failed.length)} are wrong after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
