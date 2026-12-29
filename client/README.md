@@ -50,6 +50,7 @@ client/
 ├── src/
 │   ├── App.jsx        # Main application component
 │   ├── ProjectClip.jsx # Silent clip in place of a project's still picture
+│   ├── clipsContext.js # One pause or play for every project clip
 │   ├── homepageProjects.js # Picks the projects the homepage shows
 │   ├── App.css        # Component-specific styles
 │   ├── index.css      # Global styles and theme variables
