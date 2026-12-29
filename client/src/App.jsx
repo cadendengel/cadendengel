@@ -37,7 +37,7 @@ export const projects = [
     image: '/img/caughtondash-preview.jpg',
     imageWidth: 1600,
     imageHeight: 800,
-    imageAlt: 'CaughtOnDash clip page: a dashcam video of a city street plays, then the page moves down to the summary the app wrote, which says cars, traffic signs, traffic lights and buses are in view, followed by the tags and viewer comments'
+    imageAlt: 'CaughtOnDash feed with dashcam videos of a snowy road, a rainy road and a bridge, then a search for bus that finds one video: it opens with the summary the app wrote and a list of what was seen and when, and a click on the time next to bus jumps the video to a bus on a city street'
   },
   {
     id: 'factory',
