@@ -14,6 +14,8 @@ const isCounter = (path) => path.startsWith('/api/counter/');
 const loadsCounter = '/api/counter/v1/cadendengel-portfolio/website-page-loads/';
 const picture = '/img/Profile_Picture.jpg';
 const resume = '/img/Caden_Dengel_Resume.pdf';
+const still = '/img/software-factory-preview.jpg';
+const clip = '/img/software-factory-preview.mp4';
 
 test('a complete page passes, and every file is compared', async (t) => {
   const stub = await startStub(t, good, (path) =>
@@ -53,6 +55,49 @@ test('a broken picture fails, although the page hides it', async (t) => {
 test('a picture whose answer is not a picture fails', async (t) => {
   await assertFails(t, good, allLoads, new RegExp(`picture ${picture} is broken`), (path) =>
     path === picture ? { type: 'image/jpeg', body: 'not a picture' } : undefined);
+});
+
+test('a broken still image of a clip fails', async (t) => {
+  await assertFails(t, good, allLoads, new RegExp(`still ${still} is broken`), (path) =>
+    path === still ? { type: 'image/jpeg', body: 'not a picture' } : undefined);
+});
+
+test('a clip that is not there fails', async (t) => {
+  await assertFails(t, good, allLoads, new RegExp(`clip ${clip} is broken.*request \\S+${clip} answered 404`), (path) =>
+    path === clip ? { status: 404, type: 'text/plain', body: 'Not Found' } : undefined);
+});
+
+test('a clip whose answer is not a video fails', async (t) => {
+  await assertFails(t, good, allLoads, new RegExp(`clip ${clip} is broken`), (path) =>
+    path === clip ? { type: 'video/mp4', body: 'not a video' } : undefined);
+});
+
+test('a clip missing from the build and the site fails', async (t) => {
+  const dir = copy(clip.slice(1), () => 'removed below');
+  rmSync(join(dir, clip));
+  const stub = await startStub(t, dir, undefined, dir);
+  const result = await check(['--dist', dir, stub.url]);
+  assert.equal(result.code, 1, result.output);
+  assertLoads(result.fail, 'FAIL', stub.url, allLoads, result.output);
+  for (const line of result.fail) assert.match(line, new RegExp(`clip ${clip} is broken`));
+  assert.deepEqual(result.filesOk, [`OK ${stub.url} files`], result.output);
+});
+
+// The page asks for the clip first and the check second, so only the first load waits the 15 seconds.
+test('a clip that never answers fails by its address', async (t) => {
+  const result = await assertFails(t, good, ['light 390'], new RegExp(`clip ${clip} did not load in 15 s`),
+    (path, count) => (path === clip && count <= 2 ? { hang: true } : undefined));
+  assert.deepEqual(result.output.match(/clip "?\/img\/[^\s"]+/g), [`clip ${clip}`], result.output);
+  assert.doesNotMatch(result.output, /measuring the page took over/);
+});
+
+test('a page without clips passes', async (t) => {
+  const dir = withScript((script) => script.replace(/\bclip:(?=[`"']\/img\/)/g, 'noClip:'));
+  const stub = await startStub(t, dir, undefined, dir);
+  const result = await check(['--dist', dir, stub.url]);
+  assert.equal(result.code, 0, result.output);
+  assertLoads(result.ok, 'OK', stub.url, allLoads, result.output);
+  assert.deepEqual(stub.log.filter(({ path }) => path.endsWith('.mp4')), []);
 });
 
 // Thrown later: thrown at once, it would stop the page's entry file, which imports this script, before it renders.
