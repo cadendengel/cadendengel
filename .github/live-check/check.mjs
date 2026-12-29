@@ -233,6 +233,20 @@ function recordFiles(page) {
   return files;
 }
 
+// The time limit of the whole run. performance.now() counts from the start of the process. Ask stops() only when
+// there is something left to start: true means that the time is up, or would be after ms more.
+function startLimit(seconds) {
+  return {
+    gaveUp: false,
+    stops(ms = 0) {
+      if (performance.now() + ms >= seconds * 1000) this.gaveUp = true;
+      return this.gaveUp;
+    },
+  };
+}
+
+const notChecked = 'was not checked: the time was up';
+
 const firstLine = (error) => String(error?.message ?? error).split('\n')[0];
 
 // page.evaluate has no timeout of its own.
@@ -343,18 +357,20 @@ async function saveScreenshot(page, folder, load) {
 const describe = ({ url, theme, width, engine }) =>
   (theme ? `${url} ${theme} ${width} px${engine ? ' with an ad blocker' : ''}` : `${url} files`);
 
-// Tries every load once, then every file comparison (an item without a theme), and returns the ones that
-// failed, with their problems.
-async function tryItems(browser, referenceUrl, dist, items, screenshots) {
-  const failed = [];
-  const report = (item, problems) => {
-    if (problems.length > 0) failed.push({ item, problems });
-    else console.log(`OK ${describe(item)}`);
+// Tries every load once, then every file comparison (an item without a theme), and returns the entries that
+// still have problems. An entry the time limit leaves out keeps the problems it had.
+async function tryItems(browser, referenceUrl, dist, entries, limit, screenshots) {
+  const report = (entry, problems) => {
+    entry.problems = problems;
+    if (problems.length === 0) console.log(`OK ${describe(entry.item)}`);
   };
   // Measured again on every try: a web font the reference missed once must not fail all later tries. It is
   // opened without the ad-block lists, or a file they block would be missing on both sides.
   const references = new Map();
-  for (const load of items.filter(({ theme }) => theme)) {
+  for (const entry of entries.filter(({ item }) => item.theme)) {
+    // Once for the reference and the site together, so that a slow reference does not leave the site unopened.
+    if (limit.stops()) break;
+    const load = entry.item;
     const { theme, width } = load;
     const path = pathOf(load.url);
     const key = `${path} ${theme} ${width}`;
@@ -367,19 +383,20 @@ async function tryItems(browser, referenceUrl, dist, items, screenshots) {
       if (found.length > 0 && screenshots) await saveScreenshot(site.page, screenshots, load);
       return found;
     }).catch((error) => [firstLine(error)]);
-    report(load, problems);
+    report(entry, problems);
   }
-  for (const item of items.filter(({ theme }) => !theme)) {
-    report(item, await version.check(item.url, dist).catch((error) => [firstLine(error)]));
+  for (const entry of entries.filter(({ item }) => !item.theme)) {
+    if (limit.stops()) break;
+    report(entry, await version.check(entry.item.url, dist).catch((error) => [firstLine(error)]));
   }
-  return failed;
+  return entries.filter(({ problems }) => problems.length > 0);
 }
 
 // What is known about the links so far. pages holds the URLs whose links are still to be read, addresses every
 // address found, with the page it is on; both with the last problem, which is null once an address is settled.
 function startLinks(urls) {
   return {
-    pages: new Map(urls.map((url) => [url, []])),
+    pages: new Map(urls.map((url) => [url, [notChecked]])),
     addresses: new Map(),
     ownHosts: new Set(urls.map((url) => new URL(url).host)),
     // One check per page, for its in-page links and pop-ups, and one per address.
@@ -390,22 +407,25 @@ function startLinks(urls) {
 }
 
 // Reads the links of the pages that are left, then asks every address that is not settled once.
-async function tryLinks(browser, state) {
+async function tryLinks(browser, state, limit) {
   for (const url of [...state.pages.keys()]) {
+    if (limit.stops()) return;
     const problems = await open(browser, url, { theme: 'light', width: 1280 }, async (site) => {
       // Nothing was measured: the page did not open.
       if (site.measured.length === 0) return site.problems;
       state.ownHosts.add(new URL(site.page.url()).host);
       const found = await within(collectTimeout, links.collect(site.page), 'reading the links');
       for (const address of found.addresses) {
-        if (!state.addresses.has(address)) state.addresses.set(address, { page: url, problem: 'was not asked' });
+        if (!state.addresses.has(address)) state.addresses.set(address, { page: url, problem: notChecked });
       }
       return [...site.problems, ...found.problems];
     }).catch((error) => [firstLine(error)]);
     if (problems.length > 0) state.pages.set(url, problems);
     else state.pages.delete(url);
   }
-  await Promise.all(state.unsettled().map(async ([address, link]) => {
+  const unsettled = state.unsettled();
+  if (unsettled.length === 0 || limit.stops()) return;
+  await Promise.all(unsettled.map(async ([address, link]) => {
     const { problem = null, warning } = await links.ask(address, state.ownHosts);
     link.problem = problem;
     if (warning) warn(`${address}: ${warning} (linked from ${link.page})`);
@@ -428,7 +448,8 @@ function fail(summary) {
   return 1;
 }
 
-async function run({ dist, urls, lists, checkLinks, attempts, wait, channel, screenshots }) {
+async function run({ dist, urls, lists, checkLinks, attempts, wait, timeLimit, channel, screenshots }) {
+  const limit = startLimit(timeLimit);
   let started;
   try {
     started = await startBrowser(channel);
@@ -454,16 +475,15 @@ async function run({ dist, urls, lists, checkLinks, attempts, wait, channel, scr
     const count = (bad) => `${bad} of ${items.length} checks`
       + (checkLinks ? ` and ${linkState.failed()} of ${linkState.total()} link checks` : '');
 
-    let failed = [];
-    let remaining = items;
-    for (let attempt = 1; attempt <= attempts && (remaining.length > 0 || linkState.failed() > 0); attempt += 1) {
+    let failed = items.map((item) => ({ item, problems: [notChecked] }));
+    for (let attempt = 1; attempt <= attempts && (failed.length > 0 || linkState.failed() > 0); attempt += 1) {
       if (attempt > 1) {
-        console.log(`Try ${attempt - 1} of ${attempts}: ${count(remaining.length)} not good yet, trying again in ${wait} s`);
+        if (limit.stops(wait * 1000)) break;
+        console.log(`Try ${attempt - 1} of ${attempts}: ${count(failed.length)} not good yet, trying again in ${wait} s`);
         await sleep(wait * 1000);
       }
-      failed = await tryItems(browser, referenceUrl, dist, remaining, attempt === attempts && screenshots);
-      remaining = failed.map(({ item }) => item);
-      await tryLinks(browser, linkState);
+      failed = await tryItems(browser, referenceUrl, dist, failed, limit, attempt === attempts && screenshots);
+      await tryLinks(browser, linkState, limit);
     }
 
     for (const { item, problems } of failed) {
