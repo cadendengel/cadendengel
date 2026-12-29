@@ -59,6 +59,8 @@ const pathOf = (url) => new URL(url).pathname;
 
 const themes = ['light', 'dark'];
 const widths = [390, 1280];
+// How long the last line of a run that gave up may be.
+const summaryLength = 400;
 const loadTimeout = 30_000;
 const renderTimeout = 10_000;
 const collectTimeout = 120_000;
@@ -486,17 +488,17 @@ async function run({ dist, urls, lists, checkLinks, attempts, wait, timeLimit, c
       await tryLinks(browser, linkState, limit);
     }
 
-    for (const { item, problems } of failed) {
-      // On one line, so text from the page cannot start a line of its own in the CI log.
-      console.log(`FAIL ${describe(item)}: ${problems.join('; ').replace(/\s+/g, ' ')}`);
+    // Each on one line, so text from the page cannot start a line of its own in the CI log.
+    const failures = [
+      ...failed.map(({ item, problems }) => `${describe(item)}: ${problems.join('; ')}`),
+      ...[...linkState.pages].map(([url, problems]) => `links on ${url}: ${problems.join('; ')}`),
+      ...linkState.unsettled().map(([address, { page, problem }]) => `${address}: ${problem} (linked from ${page})`),
+    ].map((line) => line.replace(/\s+/g, ' '));
+    for (const line of failures) console.log(`FAIL ${line}`);
+    if (limit.gaveUp) {
+      return fail(`Live check failed: ${count(failed.length)} are wrong, gave up after the time limit of ${timeLimit} s: ${failures[0]}`.slice(0, summaryLength));
     }
-    for (const [url, problems] of linkState.pages) {
-      console.log(`FAIL links on ${url}: ${problems.join('; ').replace(/\s+/g, ' ')}`);
-    }
-    for (const [address, { page, problem }] of linkState.unsettled()) {
-      console.log(`FAIL ${address}: ${problem.replace(/\s+/g, ' ')} (linked from ${page})`);
-    }
-    if (failed.length > 0 || linkState.failed() > 0) {
+    if (failures.length > 0) {
       return fail(`Live check failed: ${count(failed.length)} are wrong after ${attempts} ${attempts === 1 ? 'try' : 'tries'}`);
     }
     console.log(`Live check passed: all ${items.length} checks are good${checkLinks ? ` and none of ${linkState.total()} link checks failed` : ''}`);
