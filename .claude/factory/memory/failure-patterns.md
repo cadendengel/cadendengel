@@ -317,3 +317,9 @@ Symptom: a section that did not change differs from its approved screenshot by a
 Symptom: a search of git log -p or git diff for words that may only be in the resume PDF finds matches, although no text file has them. Cause: Git for Windows on the factory PC converts PDFs to text in diffs (textconv), so the PDF's own text shows up as added lines. Fix: add --no-textconv to git log -p and git diff in such searches. (FAC-1427)
 
 *2026-12-28, from FAC-1427.*
+
+## Symptom: a .github/live-check test that counts screenshots finds one too few when sever...
+
+Symptom: a .github/live-check test that counts screenshots finds one too few when several test files run at once (seen in adblock.test.mjs, 3 instead of 4). Likely cause: under load the browser sometimes answers page.screenshot with 'Protocol error (Page.captureScreenshot): Unable to capture screenshot'; origin/dev's check.mjs did so in 2 of 88 screenshots on 2026-12-29. Fix: rerun that test alone and look for a 'No screenshot of' line before treating it as a regression. (FAC-1471)
+
+*2026-12-29, from FAC-1471.*
