@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import factoryNumbers from 'virtual:factory-numbers'
 import FactoryStats from './FactoryStats'
 import ProjectClip from './ProjectClip'
+import { ClipsContext } from './clipsContext'
 import { pickHomepageProjects } from './homepageProjects'
 import './App.css'
 
@@ -820,7 +821,13 @@ function ProjectsPage() {
 }
 
 function App({ page }) {
-  return page === 'projects' ? <ProjectsPage /> : <HomePage />;
+  const clips = useState({ paused: false });
+
+  return (
+    <ClipsContext value={clips}>
+      {page === 'projects' ? <ProjectsPage /> : <HomePage />}
+    </ClipsContext>
+  );
 }
 
 export default App

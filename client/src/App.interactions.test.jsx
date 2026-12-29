@@ -182,14 +182,16 @@ describe('project clip', () => {
   const CLIP = '/img/made-up.mp4'
   let observers
   let play
+  let running
 
   // jsdom has no layout: say by hand which clip is in view.
   const setInView = (video, isIntersecting) => act(() => {
     observers.filter((o) => o.targets.has(video)).forEach((o) => o.callback([{ target: video, isIntersecting }]))
   })
   const haystackCard = () => document.getElementById('project-haystack')
+  const isPlaying = (video) => running.has(video)
   const clipIn = (root) => root.querySelector('video')
-  const clipButton = (root, action) => within(root).queryByRole('button', { name: `${action} the Haystack clip` })
+  const clipButton = (root, action) => within(root).queryByRole('button', { name: `${action} all clips` })
 
   beforeEach(() => {
     Object.assign(haystack, { image: PICTURE, imageWidth: 960, imageHeight: 540, imageAlt: 'A made-up clip', clip: CLIP })
@@ -205,7 +207,7 @@ describe('project clip', () => {
       disconnect() { this.targets.clear() }
     })
     // jsdom does not play media: keep only the state and the events.
-    const running = new WeakSet()
+    running = new WeakSet()
     play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function () {
       if (!running.has(this)) {
         running.add(this)
@@ -241,6 +243,22 @@ describe('project clip', () => {
     expect(haystackCard().querySelector('img')).toBeNull()
   })
 
+  it('has a 28 px symbol and a fade only where there is a clip', () => {
+    render(<App page="projects" />)
+
+    for (const card of document.querySelectorAll('article')) {
+      const hasClip = card.querySelector('video') !== null
+      expect(card.querySelectorAll('.clip-toggle')).toHaveLength(hasClip ? 1 : 0)
+      expect(card.querySelectorAll('.clip-fade')).toHaveLength(hasClip ? 1 : 0)
+    }
+    const symbol = clipButton(haystackCard(), 'Pause').querySelector('svg')
+    expect([symbol.getAttribute('width'), symbol.getAttribute('height')]).toEqual(['28', '28'])
+    // The stylesheet reaches the fade from the focused button, and it is not spoken.
+    const fade = clipButton(haystackCard(), 'Pause').nextElementSibling
+    expect(fade.className).toBe('clip-fade')
+    expect(fade.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('names no file before it is in view, plays in view and stops out of view', () => {
     render(<App />)
     const video = clipIn(haystackCard())
@@ -251,11 +269,13 @@ describe('project clip', () => {
     expect(video.getAttribute('src')).toBe(CLIP)
     expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
 
+    expect(isPlaying(video)).toBe(true)
+
     setInView(video, false)
-    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+    expect(isPlaying(video)).toBe(false)
 
     setInView(video, true)
-    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+    expect(isPlaying(video)).toBe(true)
   })
 
   it('pauses and starts with the button without opening the pop-up, and stays paused after scrolling', () => {
@@ -277,37 +297,117 @@ describe('project clip', () => {
     expect(screen.getByRole('dialog', { name: 'Haystack' })).toBeTruthy()
   })
 
-  it('waits for the button with reduced motion', () => {
+  it('starts by itself with reduced motion too', () => {
     stubMatchMedia({ reduce: true })
     render(<App />)
     const video = clipIn(haystackCard())
 
     setInView(video, true)
-    expect(video.hasAttribute('src')).toBe(false)
-    expect(play).not.toHaveBeenCalled()
-
-    fireEvent.click(clipButton(haystackCard(), 'Play'))
     expect(video.getAttribute('src')).toBe(CLIP)
+    expect(isPlaying(video)).toBe(true)
     expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
   })
 
-  it('keeps the button on Play when the browser refuses to start the clip', async () => {
-    play.mockImplementation(() => Promise.reject(new DOMException('Not allowed', 'NotAllowedError')))
-    render(<App />)
+  describe('when the browser refuses the start', () => {
+    const refuse = () => play.mockImplementationOnce(() => Promise.reject(new DOMException('Not allowed', 'NotAllowedError')))
 
-    setInView(clipIn(haystackCard()), true)
-    await act(async () => {})
-    expect(play).toHaveBeenCalled()
-    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+    it.each([
+      ['tap', () => fireEvent.touchEnd(document.body)],
+      ['click', () => fireEvent.click(document.body)],
+      ['key press', () => fireEvent.keyDown(document.body, { key: 'a' })],
+      ['return to the page', () => fireEvent(document, new Event('visibilitychange'))],
+    ])('shows Play, then starts at the first %s anywhere', async (_, action) => {
+      refuse()
+      render(<App />)
+      const video = clipIn(haystackCard())
+
+      setInView(video, true)
+      await act(async () => {})
+      expect(isPlaying(video)).toBe(false)
+      expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+
+      action()
+      expect(isPlaying(video)).toBe(true)
+      expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+
+      // Started: later actions leave it alone.
+      const calls = play.mock.calls.length
+      action()
+      expect(play).toHaveBeenCalledTimes(calls)
+    })
+
+    it('starts every clip with one press on a button', async () => {
+      refuse()
+      refuse()
+      render(<App page="projects" />)
+      const [first, second] = [...document.querySelectorAll('video')]
+      setInView(first, true)
+      setInView(second, true)
+      await act(async () => {})
+
+      const button = clipButton(first.closest('article'), 'Play')
+      fireEvent.touchEnd(button)
+      fireEvent.click(button)
+      expect([first, second].map(isPlaying)).toEqual([true, true])
+      expect(screen.queryAllByRole('button', { name: 'Play all clips' })).toEqual([])
+    })
+
+    it('stays stopped after the visitor paused the clips', async () => {
+      refuse()
+      render(<App page="projects" />)
+      const [first, second] = [...document.querySelectorAll('video')]
+      setInView(first, true)
+      setInView(second, true)
+      await act(async () => {})
+
+      fireEvent.click(clipButton(second.closest('article'), 'Pause'))
+      fireEvent.touchEnd(document.body)
+      fireEvent.keyDown(document.body, { key: 'a' })
+      expect([first, second].map(isPlaying)).toEqual([false, false])
+    })
   })
 
-  it('plays in the pop-up while the clip on the card is stopped', () => {
+  it('shows Play when the browser stops the clip by itself', () => {
     render(<App />)
-    setInView(clipIn(haystackCard()), true)
-    const { dialog } = openProject('Haystack')
-    const video = clipIn(dialog)
+    const video = clipIn(haystackCard())
+    setInView(video, true)
 
+    act(() => video.pause())
     expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+    fireEvent.click(clipButton(haystackCard(), 'Play'))
+    expect(isPlaying(video)).toBe(true)
+  })
+
+  it('pauses every clip with one press and starts them all with another', () => {
+    render(<App page="projects" />)
+    const videos = [...document.querySelectorAll('video')]
+    const [first, second, later] = videos
+    const named = (name) => screen.queryAllByRole('button', { name }).length
+    setInView(first, true)
+    setInView(second, true)
+
+    fireEvent.click(clipButton(first.closest('article'), 'Pause'))
+    expect([first, second].map(isPlaying)).toEqual([false, false])
+    expect([named('Play all clips'), named('Pause all clips')]).toEqual([videos.length, 0])
+
+    // A clip that comes into view later stays paused.
+    setInView(later, true)
+    expect(isPlaying(later)).toBe(false)
+
+    // Any button starts them all, not only the one that paused them.
+    fireEvent.click(clipButton(later.closest('article'), 'Play'))
+    expect([first, second, later].map(isPlaying)).toEqual([true, true, true])
+    expect([named('Play all clips'), named('Pause all clips')]).toEqual([0, videos.length])
+  })
+
+  it('plays in the pop-up while the clip on the card is stopped, and shares one pause with it', () => {
+    render(<App />)
+    const cardVideo = clipIn(haystackCard())
+    setInView(cardVideo, true)
+    let { dialog } = openProject('Haystack')
+    let video = clipIn(dialog)
+
+    expect(isPlaying(cardVideo)).toBe(false)
     expect(video.getAttribute('poster')).toBe(PICTURE)
     expect(video.hasAttribute('src')).toBe(false)
     setInView(video, true)
@@ -322,9 +422,21 @@ describe('project clip', () => {
     fireEvent.click(button)
     expect(clipButton(dialog, 'Play')).toBeTruthy()
 
+    // The pause outlives the pop-up, and holds in the next one.
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(clipButton(haystackCard(), 'Pause')).toBeTruthy()
+    expect(isPlaying(cardVideo)).toBe(false)
+    expect(clipButton(haystackCard(), 'Play')).toBeTruthy()
+
+    ;({ dialog } = openProject('Haystack'))
+    video = clipIn(dialog)
+    setInView(video, true)
+    expect(isPlaying(video)).toBe(false)
+
+    fireEvent.click(clipButton(dialog, 'Play'))
+    expect(isPlaying(video)).toBe(true)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(isPlaying(cardVideo)).toBe(true)
   })
 
   it('shows the still picture when the clip fails, and keeps the focus in place', () => {
@@ -332,11 +444,12 @@ describe('project clip', () => {
     const { dialog } = openProject('Haystack')
 
     for (const [root, focusName] of [[haystackCard(), 'View details for Haystack'], [dialog, 'Close details']]) {
-      clipButton(root, 'Play').focus()
+      clipButton(root, 'Pause').focus()
       fireEvent.error(clipIn(root))
 
       expect(clipIn(root)).toBeNull()
-      expect(clipButton(root, 'Play')).toBeNull()
+      expect(root.querySelector('.clip-toggle')).toBeNull()
+      expect(root.querySelector('.clip-fade')).toBeNull()
       expect(root.querySelector('img').getAttribute('src')).toBe(PICTURE)
       expect(root.querySelector('img').getAttribute('alt')).toBe('A made-up clip')
       expect(document.activeElement).toBe(within(root).getByRole('button', { name: focusName }))
