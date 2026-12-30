@@ -71,7 +71,7 @@ describe('the numbers', () => {
     await loaded()
 
     expect(screen.getByRole('heading', { name: 'My Software Factory', level: 3 })).toBeTruthy()
-    expect(screen.getByText('AI agents plan, build and test changes to my projects while I set the direction.')).toBeTruthy()
+    expect(screen.getByText("This is the coolest thing I've built. It's capable of planning, building, testing, shipping, and much more.")).toBeTruthy()
     const big = section().querySelector('.factory-stats-big')
     expect([big.textContent, big.nextElementSibling.textContent]).toEqual(['1,637', 'pull requests merged in my best week'])
     expect(pairs()).toEqual([

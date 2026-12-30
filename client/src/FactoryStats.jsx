@@ -73,7 +73,7 @@ function FactoryStats() {
       aria-hidden={isLoading ? 'true' : undefined}
     >
       <h3>My Software Factory</h3>
-      <p className="factory-stats-intro">AI agents plan, build and test changes to my projects while I set the direction.</p>
+      <p className="factory-stats-intro">This is the coolest thing I&apos;ve built. It&apos;s capable of planning, building, testing, shipping, and much more.</p>
       <div className="factory-stats-card">
         <div className="factory-stats-columns">
           <div>
