@@ -666,7 +666,6 @@ main > section + section::before,
 }
 
 .factory-stats-intro {
-  max-width: 640px;
   margin: 0 0 1.5rem;
   color: var(--muted);
 }
