@@ -221,6 +221,134 @@ describe('while the file loads', () => {
   })
 })
 
+describe('coming back to the tab', () => {
+  const HOUR = 60 * 60 * 1000
+  const NEWER = { ...FILE, best_week_merged_prs: 1702, as_of: '2026-12-30T11:45:14Z' }
+  const NEWER_DATES = 'Since Dec 12, 2026. Numbers last updated Dec 30, 2026.'
+
+  const turn = (state) => {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    return act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+  }
+  const comeBackAfter = async (ms) => {
+    await turn('hidden')
+    await flush(ms)
+    await turn('visible')
+    await flush()
+  }
+  const big = () => section().querySelector('.factory-stats-big').textContent
+  const open = async () => {
+    vi.useFakeTimers()
+    const fetchMock = stubFetch(() => okJson(FILE))
+    const view = render(<FactoryStats />)
+    await flush()
+    expect(big()).toBe('1,637')
+    return { fetchMock, ...view }
+  }
+  const answerNext = (fetchMock, answer) => fetchMock.mockImplementationOnce(answer)
+
+  it('asks the server every time whether there is a newer file', async () => {
+    const { fetchMock } = await open()
+    await comeBackAfter(HOUR + 1)
+
+    expect(fetchMock.mock.calls.map(([url, options]) => [url, options.cache]))
+      .toEqual([['/stats.json', 'no-cache'], ['/stats.json', 'no-cache']])
+  })
+
+  it('shows the new numbers and date in the same elements after more than an hour', async () => {
+    const { fetchMock } = await open()
+    const elements = [...section().querySelectorAll('*')]
+    answerNext(fetchMock, () => okJson(NEWER))
+    await comeBackAfter(HOUR + 1)
+
+    expect(big()).toBe('1,702')
+    expect(bottom()[1]).toBe(NEWER_DATES)
+    expect(isLoading()).toBe(false)
+    expect([...section().querySelectorAll('*')]).toEqual(elements)
+  })
+
+  it('loads nothing when someone comes back within an hour', async () => {
+    const { fetchMock } = await open()
+    await comeBackAfter(HOUR / 2)
+    await comeBackAfter(HOUR / 2)
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads nothing and runs no timer while the tab is in the background', async () => {
+    const { fetchMock } = await open()
+    await turn('hidden')
+
+    expect(vi.getTimerCount()).toBe(0)
+    await flush(24 * HOUR)
+    await turn('hidden')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts the hour from the last load', async () => {
+    const { fetchMock } = await open()
+    await comeBackAfter(HOUR + 1)
+    await comeBackAfter(HOUR)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    await comeBackAfter(1)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([
+    ['a network error', networkError],
+    ['status 404', () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(NEWER) })],
+    ['text that is not JSON', () => Promise.resolve({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('Unexpected token')) })],
+    ['an unusable file', () => okJson({ ...NEWER, schema: 4 })],
+    ['no answer', never],
+  ])('keeps the old numbers as they are after %s, and tries again next time', async (_name, answer) => {
+    const { fetchMock } = await open()
+    const before = section().outerHTML
+    answerNext(fetchMock, answer)
+    await comeBackAfter(HOUR + 1)
+    await flush(20_000)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(section().outerHTML).toBe(before)
+
+    answerNext(fetchMock, () => okJson(NEWER))
+    await comeBackAfter(0)
+    expect(big()).toBe('1,702')
+  })
+
+  it('stops a load that is still waiting when the next one starts', async () => {
+    const { fetchMock } = await open()
+    answerNext(fetchMock, never)
+    await comeBackAfter(HOUR + 1)
+    await comeBackAfter(0)
+
+    expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(true)
+    expect(fetchMock.mock.calls[2][1].signal.aborted).toBe(false)
+  })
+
+  it('does not bring back a section whose first load failed', async () => {
+    vi.useFakeTimers()
+    const fetchMock = stubFetch(networkError)
+    render(<FactoryStats />)
+    await flush()
+    await comeBackAfter(HOUR + 1)
+
+    expect(section()).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops listening and stops the load when it unmounts', async () => {
+    const { fetchMock, unmount } = await open()
+    answerNext(fetchMock, never)
+    await comeBackAfter(HOUR + 1)
+    unmount()
+    await comeBackAfter(HOUR + 1)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(true)
+  })
+})
+
 describe('on the page', () => {
   it('is between Projects and About Me, also with a pop-up open, and loads the file once', async () => {
     const fetchMock = stubFetch(() => okJson(FILE))

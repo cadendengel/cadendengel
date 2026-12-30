@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { publicStats } from './publicStats'
 
 const TIMEOUT_MS = 8000
+const RELOAD_AFTER_MS = 60 * 60 * 1000
 
 // Never visible: while the file loads, these texts keep the space the real ones will need.
 const SPACER = publicStats({
@@ -16,41 +17,63 @@ const SPACER = publicStats({
   qa_first_try_percent_7_days: 88,
 })
 
+// null when the file cannot be loaded or used
+async function loadStats(signal) {
+  try {
+    // 'no-cache': the browser asks every time whether there is a newer file.
+    const response = await fetch('/stats.json', { cache: 'no-cache', signal })
+    return response.ok ? publicStats(await response.json()) : null
+  } catch {
+    return null
+  }
+}
+
 function FactoryStats() {
   // undefined while the file loads, null when it cannot be used
   const [stats, setStats] = useState(undefined)
 
   useEffect(() => {
-    const controller = new AbortController()
+    let controller = new AbortController()
     let isDone = false
     let timer = null
+    // When the numbers on screen were loaded; null while there are none
+    let loadedAt = null
+
+    const show = (value) => {
+      if (value) loadedAt = Date.now()
+      setStats(value)
+    }
 
     const finish = (value) => {
       if (isDone) return
       isDone = true
       clearTimeout(timer)
-      setStats(value)
+      show(value)
     }
 
-    const load = async () => {
-      try {
-        const response = await fetch('/stats.json', { signal: controller.signal })
-        finish(response.ok ? publicStats(await response.json()) : null)
-      } catch {
-        finish(null)
-      }
+    // On coming back to the tab. A load that fails changes nothing, and the next return tries again.
+    // It needs no time limit: the next one stops it.
+    const reloadOldNumbers = async () => {
+      if (document.visibilityState !== 'visible') return
+      if (loadedAt === null || Date.now() - loadedAt <= RELOAD_AFTER_MS) return
+      controller.abort()
+      controller = new AbortController()
+      const value = await loadStats(controller.signal)
+      if (value) show(value)
     }
 
     timer = setTimeout(() => {
       finish(null)
       controller.abort()
     }, TIMEOUT_MS)
-    load()
+    loadStats(controller.signal).then(finish)
+    document.addEventListener('visibilitychange', reloadOldNumbers)
 
     return () => {
       isDone = true
       clearTimeout(timer)
       controller.abort()
+      document.removeEventListener('visibilitychange', reloadOldNumbers)
     }
   }, [])
 
