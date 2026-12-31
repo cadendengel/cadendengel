@@ -1,16 +1,16 @@
 {
   "schema": 3,
-  "as_of": "2026-12-30T11:45:06Z",
+  "as_of": "2026-12-31T11:45:00Z",
   "since": "2026-12-12",
-  "merged_prs_total": 1165,
+  "merged_prs_total": 1217,
   "best_week_merged_prs": 669,
   "best_day_merged_prs": 171,
-  "features_built_total": 443,
-  "cards_finished_total": 1224,
+  "features_built_total": 465,
+  "cards_finished_total": 1288,
   "projects_total": 7,
   "machines_last_30_days": 2,
   "median_minutes_start_to_done": 60,
-  "median_sample": 1149,
-  "qa_first_try_percent_7_days": 93,
-  "tests_on_main": 4989
+  "median_sample": 1201,
+  "qa_first_try_percent_7_days": 92,
+  "tests_on_main": 5128
 }
