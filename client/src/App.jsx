@@ -56,7 +56,7 @@ export const projects = [
   {
     id: 'pricewatch',
     title: 'PriceWatch',
-    summary: 'A personal AI agent that tracks PC part prices on eBay, Amazon and other stores, checks Facebook Marketplace when I ask, then uses Claude to summarize the deals and chart prices.',
+    summary: 'A personal AI agent that tracks prices on any product I add across eBay, Amazon and other stores, checks Facebook Marketplace when I ask, then uses Claude to summarize the deals and chart prices.',
     tech: ['Claude Code', 'AI Agents', 'Python', 'eBay API', 'RSS', 'Claude Artifacts', 'Windows Task Scheduler', 'GitHub Actions'],
     keyFeatures: ['Checks eBay and Slickdeals every hour during the day', 'Checks Amazon and other stores in a full sweep once a day', 'Checks Facebook Marketplace only when I ask, not automatically', 'Throws out broken, bid-only and out-of-stock listings', "Tracks what my old PC's parts are worth, about every 10 minutes", 'Dashboard with price charts and written reports'],
     challenge: "Most deals aren't real deals. For-parts listings, ended auctions, out-of-stock items, and old parts all show up. I gave the agent strict rules so the charts only show listings I could actually buy when it checked.",
@@ -467,7 +467,7 @@ function SiteFooter({ emailNudgeKey = 0, onEmailNudgeEnd }) {
           </span>
         </div>
         <div className="footer-location">
-          DFW, Austin and San Antonio, TX
+          DFW, Austin, and San Antonio, TX
         </div>
         <small>© {new Date().getFullYear()} Caden Dengel. All rights reserved.</small>
       </div>
@@ -667,9 +667,9 @@ function HomePage() {
                 I build and test software with AI agents.
               </h2>
               <p className="lead">I build full-stack apps and the infrastructure that runs them. These days I build most of it with AI agents, and then I make sure it actually works.</p>
-              <p className="lead">At work I set up AI agents to help with QA testing. With them, I handle QA for all of our client projects: 973 tickets in six months, and up to 274 in a month. That was every ticket that came in, and I had room for more.</p>
+              <p className="lead">At work I built an AI QA assistant, and with it I took over QA for all of our projects. I've QA'd 973 tickets in six months, up to 274 in a month, and I give 93% of our client QA verdicts. On the automated side, it QA'd about 2,300 internal tickets in 11 weeks with no one in the loop.</p>
               <div className="hero-meta">
-                <span className="location">DFW, Austin and San Antonio, TX</span>
+                <span className="location">DFW, Austin, and San Antonio, TX</span>
               </div>
               <p>
                 <a className="primary-btn" href="#projects" onClick={handleViewWorkClick}>View My Work</a>
@@ -736,7 +736,7 @@ function HomePage() {
               <p>I graduated from Texas State University with a CS degree in December 2025. I started out as a full-stack developer, mostly React, Node.js, Python, and MongoDB, plus C++ and Java from school and side projects.</p>
               <p>Now I&apos;m a software engineer focused on QA, and I don&apos;t write much code by hand anymore. Since I work with AI agents, I&apos;m not tied to one stack. I can work in whatever framework or language a project uses.</p>
               <p>I want to see how much I can hand off to agents, and I build whatever tools I need along the way. I&apos;ve also built my own software factory, where AI agents plan, build and test changes to my projects while I set the direction. If something turns out useful, I clean it up and share it.</p>
-              <p>Outside of work, I like building PCs and messing with hardware. I built PriceWatch to find deals on parts for my current PC. I also like to play guitar, work out, read, and cook.</p>
+              <p>Outside of work, I like building PCs and messing with hardware. I built PriceWatch to find deals on parts for my current PC, and now it tracks just about anything. I also like to play guitar, work out, read, and cook.</p>
             </div>
 
             <aside className="traffic-card" aria-live="polite">

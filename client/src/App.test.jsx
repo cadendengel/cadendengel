@@ -377,6 +377,16 @@ describe('projects', () => {
     expect(document.querySelectorAll('#projects article.project-card')).toHaveLength(5)
   })
 
+  it('shows the hero, location, PriceWatch and About Me wording', () => {
+    render(<App />)
+
+    expect(screen.getByText("At work I built an AI QA assistant, and with it I took over QA for all of our projects. I've QA'd 973 tickets in six months, up to 274 in a month, and I give 93% of our client QA verdicts. On the automated side, it QA'd about 2,300 internal tickets in 11 weeks with no one in the loop.")).toBeTruthy()
+    // the hero and the footer
+    expect(screen.getAllByText('DFW, Austin, and San Antonio, TX')).toHaveLength(2)
+    expect(within(cardFor('PriceWatch')).getByText('A personal AI agent that tracks prices on any product I add across eBay, Amazon and other stores, checks Facebook Marketplace when I ask, then uses Claude to summarize the deals and chart prices.')).toBeTruthy()
+    expect(screen.getByText('Outside of work, I like building PCs and messing with hardware. I built PriceWatch to find deals on parts for my current PC, and now it tracks just about anything. I also like to play guitar, work out, read, and cook.')).toBeTruthy()
+  })
+
   it('describes the FiberSync picture', () => {
     expect(projects.find((project) => project.id === 'fibersync').clip).toBe('/img/fibersync-preview.mp4')
     render(<App page="projects" />)
