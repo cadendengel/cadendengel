@@ -329,3 +329,9 @@ Symptom: a .github/live-check test that counts screenshots finds one too few whe
 Symptom: a .github/live-check test fails in CI with a passing-load count one short (7 !== 8), and the output shows 'measuring the page took over 75 s' plus a screenshot timeout for one load. Likely cause: headless Chrome stalled on the runner (not established); the same test passed locally in 8 s against 117 s in CI. The CI log tail does not name the failing test: use gh run view <id> --log and search for 'not ok'. (FAC-1667)
 
 *2026-12-31, from FAC-1667.*
+
+## Symptom: a .github/live-check test fails in CI with one load reporting 'measuring the p...
+
+Symptom: a .github/live-check test fails in CI with one load reporting 'measuring the page took over 75 s' and then 'No screenshot of ... Timeout 30000ms', while it passes locally (seen 2026-12-31 in projects-page.test.mjs, 'a dead link on the projects page fails with its address'). Cause: not established; the test runs check.mjs with one try, so a single stalled load fails it. Fix: none in the card's code if the card does not touch live-check or the projects page; re-run the failed CI job. (FAC-1667)
+
+*2027-01-01, from FAC-1667.*
