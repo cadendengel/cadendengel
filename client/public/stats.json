@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "as_of": "2027-01-01T11:45:07Z",
+  "as_of": "2027-01-02T11:45:07Z",
   "since": "2026-12-12",
   "merged_prs_total": 1249,
   "best_week_merged_prs": 669,
@@ -11,6 +11,6 @@
   "machines_last_30_days": 2,
   "median_minutes_start_to_done": 64,
   "median_sample": 1232,
-  "qa_first_try_percent_7_days": 91,
+  "qa_first_try_percent_7_days": 89,
   "tests_on_main": 5419
 }
